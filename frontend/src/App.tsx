@@ -1,0 +1,52 @@
+// frontend/src/App.tsx
+import React from "react";
+import { Routes, Route } from "react-router-dom";
+
+import PublicLayout from "./layouts/PublicLayout";
+import AdminLayout from "./layouts/AdminLayout";
+
+import HomePage from "./pages/public/HomePage";
+import LoginPage from "./pages/auth/LoginPage";
+import RegisterPage from "./pages/auth/RegisterPage";
+import ChangePasswordPage from "./pages/public/ChangePasswordPage";
+import PublicBookingPage from "./pages/public/PublicBookingPage";
+
+
+import DashboardPage from "./pages/dashboard/DashboardPage";
+import FieldsPage from "./pages/dashboard/FieldsPage";
+import OwnersPage from "./pages/dashboard/OwnersPage";
+import BookingPage from"./pages/dashboard/BookingPage";
+import IssuesPage from "./pages/dashboard/IssuesPage";
+import PaymentsPage from "./pages/dashboard/PaymentsPage";
+
+import ProtectedRoute from "./components/routes/ProtectedRoute";
+
+function App() {
+  return (
+    <Routes>
+      {/* PUBLIC */}
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<HomePage />} />{" "}
+      </Route>
+      {/* AUTH */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/change-password" element={<ChangePasswordPage />} />
+      <Route path="/booknow" element={<PublicBookingPage />} />
+
+      {/* PROTECTED DASHBOARD */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/dashboard/fields" element={<FieldsPage />} />
+          <Route path="/dashboard/owners" element={<OwnersPage />} />
+          <Route path="/dashboard/bookings" element={<BookingPage />} />
+          <Route path="/dashboard/issues" element={<IssuesPage />} />
+          <Route path="/dashboard/payments" element={<PaymentsPage />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}
+
+export default App;

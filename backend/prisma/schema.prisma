@@ -1,0 +1,144 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  Admin
+  Owner
+  Agent
+  User
+}
+
+enum IssueStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+model User {
+  id               String    @id @default(uuid())
+  full_name        String
+  email            String    @unique
+  phone            String    @unique
+  password         String?
+  additional_phone String?   @unique
+  first_login      Boolean   @default(true)
+  role             UserRole  @default(User)  
+  approval         String    @default("pending")
+  fields           Field[] // One-to-many: user owns fields
+  bookings         Booking[] // One-to-many: user bookings
+  issues           Issue[]   @relation("UserCreatedIssues") // One-to-many: user issues
+  assignedIssues   Issue[]   @relation("AgentAssignedIssues")
+  createdAt        DateTime  @default(now())
+
+  @@index([role])
+  @@index([approval])
+}
+
+model Field {
+  id              String    @id @default(uuid())
+  ownerId         String
+  owner           User      @relation(fields: [ownerId], references: [id])
+  field_name      String
+  field_location  String
+  field_latitude  Float?
+  field_longitude Float?
+  opening_time    DateTime  @db.Time
+  closing_time    DateTime  @db.Time
+  break_start     DateTime? @db.Time
+  break_end       DateTime? @db.Time
+  size            Int
+  price           Int
+  createdAt       DateTime  @default(now())
+
+  bookings  Booking[] // One-to-many: field bookings
+  issues    Issue[] // One-to-many: field issues
+  slots     Slot[] // One-to-many: slots
+  slotLocks SlotLock[] // One-to-many: slot locks
+
+  @@index([ownerId])
+  @@index([createdAt])
+}
+
+model Slot {
+  id        String   @id @default(uuid())
+  fieldId   String
+  field     Field    @relation(fields: [fieldId], references: [id])
+  startTime DateTime
+  endTime   DateTime
+  userId    String? // optional, assign when booked
+  createdAt DateTime @default(now())
+
+  bookings  Booking[] // opposite relation to Booking
+  slotLocks SlotLock[] // opposite relation to SlotLock
+
+  @@unique([fieldId, startTime, endTime])
+  @@index([fieldId])
+  @@index([startTime])
+  @@index([fieldId, startTime])
+}
+
+model Booking {
+  id          String   @id @default(uuid())
+  fieldId     String
+  slotId      String
+  userId      String
+  totalPrice  Float
+  paymentCode String? // 6-digit payment verification code
+  status      String   @default("pending") // pending / confirmed / cancelled
+  date        DateTime // booking date
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  field Field @relation(fields: [fieldId], references: [id])
+  slot  Slot  @relation(fields: [slotId], references: [id])
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@index([fieldId])
+  @@index([slotId])
+  @@index([userId])
+  @@index([status])
+  @@index([date])
+}
+
+model SlotLock {
+  id          String   @id @default(uuid())
+  fieldId     String
+  slotId      String
+  date        DateTime
+  lockedUntil DateTime
+  createdAt   DateTime @default(now())
+
+  // Relations
+  field Field @relation(fields: [fieldId], references: [id])
+  slot  Slot  @relation(fields: [slotId], references: [id])
+
+  @@index([fieldId])
+  @@index([slotId])
+  @@index([date])
+}
+
+model Issue {
+  id          String      @id @default(uuid())
+  title       String
+  description String
+  status      IssueStatus @default(OPEN)
+  fieldId     String?
+  field       Field?      @relation(fields: [fieldId], references: [id])
+
+  userId String?
+  user   User?   @relation("UserCreatedIssues", fields: [userId], references: [id])
+
+  agentId   String?
+  agent     User?    @relation("AgentAssignedIssues", fields: [agentId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status])
+}

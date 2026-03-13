@@ -1,0 +1,37 @@
+// frontend/src/services/field.service.ts
+import baseAPI from "../api/baseAPI";
+
+export interface Field {
+  id: string;
+  ownerId?: string;
+  field_name: string;
+  field_location: string;
+  field_latitude?: number;
+  field_longitude?: number;
+  opening_hour?: number;
+  closing_hour?: number;
+  break_start_hour?: number;
+  break_end_hour?: number;
+  size?: number;
+  price: number;
+}
+
+// Unified fetch for admin & owner
+export const getFields = async (): Promise<Field[]> => {
+  const res = await baseAPI.get("/fields");
+  return res.data;
+};
+
+// Admin-only operations remain the same
+export const createField = async (data: Partial<Field>) => {
+  const res = await baseAPI.post("/fields", data);
+  return res.data;
+};
+export const updateField = async (id: string, data: Partial<Field>) => {
+  const res = await baseAPI.put(`/fields/${id}`, data);
+  return res.data;
+};
+export const deleteField = async (id: string) => {
+  const res = await baseAPI.delete(`/fields/${id}`);
+  return res.data;
+};

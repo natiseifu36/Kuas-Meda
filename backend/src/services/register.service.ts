@@ -1,0 +1,79 @@
+// backend/src/services/register.service.ts
+import prisma from "../config/prisma";
+import { Prisma, UserRole } from "@prisma/client";
+import { numberToHour } from "../config/number_to_hour";
+
+export interface RegisterRequest {
+  full_name: string;
+  email: string;
+  phone: string;
+  additional_phone?: string | null;
+  role: UserRole;
+  fields?: Array<{
+    field_name: string;
+    field_location: string;
+    field_latitude?: number | null;
+    field_longitude?: number | null;
+    opening_time: number;
+    closing_time: number;
+    break_start?: number | null;
+    break_end?: number | null;
+    size: number;
+    price: number;
+  }>;
+}
+
+/**
+ * Create a new user with their fields in a transaction
+ */
+export async function createUserWithFields(data: RegisterRequest) {
+  const { full_name, email, phone, additional_phone, fields = [] } = data;
+
+  const user = await prisma.user.create({
+    data: {
+      full_name,
+      email,
+      phone: String(phone),
+      role: UserRole.Owner,
+      additional_phone:
+        additional_phone === "" || additional_phone == null
+          ? null
+          : String(additional_phone),
+      fields: fields.length
+        ? {
+            create: fields.map((field) => ({
+              field_name: field.field_name,
+              field_location: field.field_location,
+              field_latitude: field.field_latitude ?? null,
+              field_longitude: field.field_longitude ?? null,
+              opening_time: numberToHour(field.opening_time),
+              closing_time: numberToHour(field.closing_time),
+              break_start:
+                field.break_start != null
+                  ? numberToHour(field.break_start)
+                  : null,
+              break_end:
+                field.break_end != null ? numberToHour(field.break_end) : null,
+              size: field.size,
+              price: field.price,
+            })),
+          }
+        : undefined,
+    },
+    include: {
+      fields: true,
+    },
+  });
+
+  return user;
+}
+
+/**
+ * Check if error is a Prisma unique constraint violation
+ */
+export function isUniqueConstraintError(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  );
+}
