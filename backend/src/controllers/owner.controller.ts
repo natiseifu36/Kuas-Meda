@@ -4,7 +4,7 @@ import prisma from "../config/prisma";
 
 export const getOwnerDashboard = async (
   req: Request & { user?: { id: string } },
-  res: Response, 
+  res: Response,
 ) => {
   try {
     const ownerId = req.user?.id;
@@ -36,13 +36,16 @@ export const getOwnerDashboard = async (
       },
     });
 
-    // Slots for today (booked/unbooked)
+    const now = new Date();
+
+    // Slots for today (booked / missed / unbooked)
     const totalSlotsToday = await prisma.slot.count({
       where: {
         field: { ownerId },
         startTime: { gte: startOfToday, lt: endOfToday },
       },
     });
+
     const bookedSlotsToday = await prisma.slot.count({
       where: {
         field: { ownerId },
@@ -50,7 +53,18 @@ export const getOwnerDashboard = async (
         userId: { not: null },
       },
     });
-    const unBookedSlotsToday = totalSlotsToday - bookedSlotsToday;
+
+    const missedSlotsToday = await prisma.slot.count({
+      where: {
+        field: { ownerId },
+        startTime: { gte: startOfToday, lt: endOfToday },
+        endTime: { lte: now },
+        userId: null,
+      },
+    });
+
+    const unBookedSlotsToday =
+      totalSlotsToday - bookedSlotsToday - missedSlotsToday;
 
     // 3️⃣ Payments
     const paymentsToday = await prisma.booking.aggregate({
@@ -87,13 +101,12 @@ export const getOwnerDashboard = async (
         totalSlotsToday,
         bookedToday: bookedSlotsToday,
         unBookedToday: unBookedSlotsToday,
-        missedToday: 0,
+        missedToday: missedSlotsToday,
       },
       payments: {
         todayIncome: paymentsToday._sum.totalPrice || 0,
         weekIncome: weekIncomeResult._sum.totalPrice || 0,
         totalIncome: totalIncome._sum.totalPrice || 0,
-        revenue: totalIncome._sum.totalPrice || 0,
       },
     });
   } catch (error) {

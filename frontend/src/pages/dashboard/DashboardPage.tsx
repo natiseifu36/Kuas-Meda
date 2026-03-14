@@ -25,8 +25,7 @@ export default function DashboardPage() {
     if (!data?.fields) return { totalFields: 0, booked: 0, notBooked: 0 };
     return {
       totalFields: data.fields.totalFields ?? 0,
-      booked: data.fields.booked ?? 0,
-      notBooked: data.fields.notBooked ?? 0,
+      registeredToday: data.fields.registeredToday ?? 0,
     };
   };
 
@@ -48,8 +47,10 @@ export default function DashboardPage() {
         link: "/dashboard/fields",
         stats: [
           { label: "Total", value: data?.fields?.totalFields ?? 0 },
-          { label: "Booked today", value: data?.fields?.booked ?? 0 },
-          { label: "Unbooked today", value: data?.fields?.notBooked ?? 0 },
+          {
+            label: "Registered today",
+            value: data?.fields?.registeredToday ?? 0,
+          },
         ],
       },
       {
@@ -155,7 +156,6 @@ export default function DashboardPage() {
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">{role} Dashboard</h1>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        
         {cards.map((card, idx) => (
           <DashboardCard
             key={idx}

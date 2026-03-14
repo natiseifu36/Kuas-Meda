@@ -7,14 +7,11 @@ export interface DashboardData {
     approved: number;
     pending: number;
     rejected: number;
-    pendingList: any[]; // keep as any[] since pendingList now handled separately
   };
   fields: {
     totalFields: number;
-    booked: number;
-    notBooked: number;
-    bookingsToday: number;
-    allFields?: any[];
+    registeredToday: number;
+    unRegisteredToday: number;
   };
   bookings: {
     totalSlotsToday: number;

@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   getDashboard,
   getFieldsWithBookingStatus,
+  getSlotsForField,
 } from "../controllers/admin.controller";
 import {
   getPendingOwnersService,
@@ -22,13 +23,22 @@ router.get("/dashboard", requireRoles(UserRole.Admin), getDashboard);
 
 // Fields with booking status - Admins and Owners
 router.get(
-  "/fields-booking-status",
+  "/fields",
   requireRoles(UserRole.Admin, UserRole.Owner),
   getFieldsWithBookingStatus,
 );
+router.get(
+  "/fields/slots/:fieldId",
+  requireRoles(UserRole.Admin, UserRole.Owner),
+  getSlotsForField,
+);
 
 // Approve/reject owners - Admins only
-router.get("/owners/pending", requireRoles(UserRole.Admin), getPendingOwnersService);
+router.get(
+  "/owners/pending",
+  requireRoles(UserRole.Admin),
+  getPendingOwnersService,
+);
 router.post("/owners/:id/approve", requireRoles(UserRole.Admin), approveOwner);
 router.post("/owners/:id/reject", requireRoles(UserRole.Admin), rejectOwner);
 

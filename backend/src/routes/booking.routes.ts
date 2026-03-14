@@ -11,4 +11,4 @@ router.post("/create", createBooking);
 
 router.post("/verify-payment", verifyPayment);
 
-export default router; 
+export default router;

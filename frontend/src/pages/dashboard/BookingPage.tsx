@@ -5,7 +5,9 @@ import dayjs, { Dayjs } from "dayjs";
 import { useLoginStore } from "../../store/loginStore";
 import {
   FieldWithBookingStatus,
+  SlotWithStatus,
   getFieldsWithBookingStatus,
+  getSlotsForField,
 } from "../../api/adminApi";
 import SlotGrid from "../../components/ui/SlotGrid";
 import { bookSlot } from "../../services/slot.service";
@@ -17,7 +19,7 @@ const BookingPage: React.FC = () => {
 
   const isAdmin = role === "Admin";
   const isOwner = role === "Owner";
-  const isUser = role === "Agent";
+  const isAgent = role === "Agent";
 
   const [date, setDate] = useState<Dayjs>(dayjs());
   const [fieldsWithStatus, setFieldsWithStatus] = useState<
@@ -25,50 +27,40 @@ const BookingPage: React.FC = () => {
   >([]);
   const [selectedField, setSelectedField] =
     useState<FieldWithBookingStatus | null>(null);
+  const [selectedFieldSlots, setSelectedFieldSlots] = useState<
+    SlotWithStatus[]
+  >([]);
   const [loading, setLoading] = useState(false);
   const [fetchingSlots, setFetchingSlots] = useState(false);
   const [view, setView] = useState<"list" | "slots">("list");
 
   useEffect(() => {
-    if (isAdmin || isOwner || isUser) {
-      fetchFields(date);
-    }
-  }, [date, role]);
+    if (user) fetchFields(date);
+  }, [date, user]);
 
-  // Fetch all fields (for list view)
+  // ---------- Fetch Fields ----------
   const fetchFields = async (selectedDate: Dayjs) => {
     try {
       setLoading(true);
-
       let data = await getFieldsWithBookingStatus(
         selectedDate.format("YYYY-MM-DD"),
       );
+
       if (!Array.isArray(data)) data = [];
 
       // Filter by owner if needed
       if (isOwner && user) {
-        data = data.filter(
-          (field) => field.owner && field.owner.id === user.id,
-        );
+        data = data.filter((field) => field.owner?.id === user.id);
       }
-
-      // Normalize owner data
-      data = data.map((field) => ({
-        ...field,
-        owner: field.owner
-          ? { id: field.owner.id, name: field.owner.name || "N/A" }
-          : undefined,
-      }));
 
       setFieldsWithStatus(data);
 
-      // If a field is already selected, update its slots for the new date
       if (selectedField) {
         const updatedField = data.find((f) => f.id === selectedField.id);
         if (updatedField) setSelectedField(updatedField);
       }
     } catch (err: any) {
-      console.error("Error fetching fields:", err);
+      console.error(err);
       message.error(err.response?.data?.message || "Failed to fetch fields");
       setFieldsWithStatus([]);
     } finally {
@@ -76,15 +68,33 @@ const BookingPage: React.FC = () => {
     }
   };
 
-  const handleFieldSelect = (fieldId: string) => {
+  // ---------- Select Field & Fetch Slots ----------
+  const handleFieldSelect = async (fieldId: string) => {
     const field = fieldsWithStatus.find((f) => f.id === fieldId) || null;
     setSelectedField(field);
     setView("slots");
+
+    if (!field) {
+      setSelectedFieldSlots([]);
+      return message.warning("Selected field not found");
+    }
+
+    setFetchingSlots(true);
+    try {
+      const slots = await getSlotsForField(date.format("YYYY-MM-DD"), field.id);
+      setSelectedFieldSlots(slots);
+    } catch (err: any) {
+      setSelectedFieldSlots([]);
+      message.error(err.response?.data?.message || "Failed to fetch slots");
+    } finally {
+      setFetchingSlots(false);
+    }
   };
 
   const handleBackToList = () => {
     setView("list");
     setSelectedField(null);
+    setSelectedFieldSlots([]);
   };
 
   const handleBook = async (slotId: string) => {
@@ -92,10 +102,13 @@ const BookingPage: React.FC = () => {
       await bookSlot(slotId);
       message.success("Slot booked successfully");
 
-      // Refresh fields and selected field after booking
       if (selectedField) {
         setFetchingSlots(true);
-        await fetchFields(date);
+        const slots = await getSlotsForField(
+          date.format("YYYY-MM-DD"),
+          selectedField.id,
+        );
+        setSelectedFieldSlots(slots);
         setFetchingSlots(false);
       }
     } catch (err: any) {
@@ -107,10 +120,8 @@ const BookingPage: React.FC = () => {
 
   // ---------- Slots View ----------
   if (view === "slots" && selectedField) {
-    // Normalize slots for SlotGrid
-    const normalizedSlots = selectedField.slots.map((slot) => ({
-      id: slot.id,
-      startTime: slot.startTime,
+    const normalizedSlots = selectedFieldSlots.map((slot) => ({
+      ...slot,
       endTime: dayjs(slot.startTime).add(1, "hour").toISOString(),
       userId: slot.isBooked ? "booked" : slot.isMissed ? "missed" : null,
       status: slot.isMissed ? "missed" : slot.isBooked ? "booked" : "available",

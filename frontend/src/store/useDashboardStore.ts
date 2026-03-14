@@ -63,18 +63,18 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
       // --- Normalize fields safely ---
       const defaultFields: DashboardData["fields"] = {
         totalFields: 0,
-        booked: 0,
-        notBooked: 0,
-        bookingsToday: 0,
+        registeredToday: 0,
+        unRegisteredToday: 0,
       };
 
       const fields = (data.fields ?? {}) as Partial<DashboardData["fields"]>;
 
       data.fields = {
         totalFields: fields.totalFields ?? defaultFields.totalFields,
-        booked: fields.booked ?? defaultFields.booked,
-        notBooked: fields.notBooked ?? defaultFields.notBooked,
-        bookingsToday: fields.bookingsToday ?? defaultFields.bookingsToday,
+        registeredToday:
+          fields.registeredToday ?? defaultFields.registeredToday,
+        unRegisteredToday:
+          fields.unRegisteredToday ?? defaultFields.unRegisteredToday,
       };
 
       // --- Extract owner counts only (no pending list) ---

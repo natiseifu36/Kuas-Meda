@@ -78,7 +78,6 @@ export interface FieldWithBookingStatus {
     id: string;
     name?: string;
   };
-  slots: SlotWithStatus[];
 }
 
 // ----- API Functions -----
@@ -106,6 +105,15 @@ export const rejectOwner = async (id: string): Promise<void> => {
 };
 
 export const getFieldsWithBookingStatus = async (date: string) => {
-  const res = await baseAPI.get<FieldWithBookingStatus[]>(`/admin/fields-booking-status?date=${date}`);
+  const res = await baseAPI.get<FieldWithBookingStatus[]>(
+    `/admin/fields?date=${date}`,
+  );
+  return res.data;
+};
+
+export const getSlotsForField = async (date: string, fieldId: string) => {
+  const res = await baseAPI.get<SlotWithStatus[]>(
+    `/admin/fields/slots/${fieldId}?date=${date}`,
+  );
   return res.data;
 };

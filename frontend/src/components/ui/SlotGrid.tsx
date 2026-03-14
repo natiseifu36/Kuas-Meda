@@ -45,9 +45,17 @@ const SlotGrid: React.FC<SlotGridProps> = ({ slots, onBook, columns = 6 }) => {
     }
   };
 
+  if (!slots || slots.length === 0) {
+    return (
+      <div className="text-center py-10 text-gray-500">
+        No slots available for this date.
+      </div>
+    );
+  }
+
   return (
     <div
-      className={`grid gap-4`}
+      className="grid gap-4"
       style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
     >
       {slots.map((slot) => {
@@ -77,7 +85,7 @@ const SlotGrid: React.FC<SlotGridProps> = ({ slots, onBook, columns = 6 }) => {
                   ? "bg-green-800"
                   : status === "booked"
                     ? "bg-gray-700"
-                    : "bg-red-700"
+                    : "bg-blue-700"
               }`}
             >
               {status.toUpperCase()}
