@@ -1,20 +1,13 @@
 // frontend/src/services/dashboard.service.ts
 import baseApi from "../api/baseAPI";
 
-export interface Owner {
-  id: string;
-  full_name: string;
-  createdAt: string;
-  status: "Pending" | "Approved" | "Rejected";
-}
-
 export interface DashboardData {
   owners: {
     total: number;
     approved: number;
     pending: number;
     rejected: number;
-    pendingList: Owner[];
+    pendingList: any[]; // keep as any[] since pendingList now handled separately
   };
   fields: {
     totalFields: number;
@@ -72,18 +65,4 @@ export const getAgentDashboard = async (
 ): Promise<DashboardData> => {
   const response = await baseApi.get("/agent/dashboard");
   return response.data;
-};
-
-// New: Owners API
-export const getDashboardOwners = async () => {
-  const response = await baseApi.get("/admin/owners/pending");
-  return response.data;
-};
- 
-export const approveOwner = async (ownerId: string): Promise<void> => {
-  await baseApi.post(`/admin/owners/${ownerId}/approve`);
-};
-
-export const rejectOwner = async (ownerId: string): Promise<void> => {
-  await baseApi.post(`/owners/${ownerId}/reject`);
 };

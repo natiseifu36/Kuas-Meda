@@ -2,10 +2,13 @@
 import { Router } from "express";
 import {
   getDashboard,
-  approveOwner,
-  rejectOwner,
   getFieldsWithBookingStatus,
 } from "../controllers/admin.controller";
+import {
+  getPendingOwnersService,
+  approveOwner,
+  rejectOwner,
+} from "../controllers/owners.controller";
 import { authMiddleware, requireRoles } from "../middlewares/auth.middleware";
 import { UserRole } from "@prisma/client";
 
@@ -25,6 +28,7 @@ router.get(
 );
 
 // Approve/reject owners - Admins only
+router.get("/owners/pending", requireRoles(UserRole.Admin), getPendingOwnersService);
 router.post("/owners/:id/approve", requireRoles(UserRole.Admin), approveOwner);
 router.post("/owners/:id/reject", requireRoles(UserRole.Admin), rejectOwner);
 

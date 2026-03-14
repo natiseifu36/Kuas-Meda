@@ -2,9 +2,6 @@
 import { Request, Response } from "express";
 import prisma from "../config/prisma";
 import { IssueStatus } from "@prisma/client";
-import otpService from "../services/otp.service";
-import emailService from "../services/email.service";
-import { hashPassword } from "../config/hash";
 import dayjs from "dayjs";
 
 export const getDashboard = async (req: Request, res: Response) => {
@@ -227,104 +224,6 @@ export const getFieldsWithBookingStatus = async (
   } catch (error) {
     console.error("Error fetching fields with booking status:", error);
     res.status(500).json({ message: "Failed to fetch fields" });
-  }
-};
-
-// Approve owner
-export const approveOwner = async (req: Request, res: Response) => {
-  const ownerId = Array.isArray(req.params.id)
-    ? req.params.id[0]
-    : req.params.id;
-
-  if (!ownerId) {
-    return res.status(400).json({ message: "Owner ID is required" });
-  }
-
-  try {
-    // 1️⃣ Generate OTP
-    const otp = otpService.generateOtp(6);
-
-    // 2️⃣ Hash OTP
-    const hashedPassword = await hashPassword(otp);
-
-    // 3️⃣ Update owner in DB
-    const owner = await prisma.user.update({
-      where: { id: ownerId },
-      data: {
-        approval: "approved",
-        password: hashedPassword,
-        first_login: true,
-      },
-    });
-
-    // 4️⃣ Send email (DO NOT break approval if email fails)
-    try {
-      await emailService.sendEmail({
-        from: process.env.FROM_EMAIL,
-        to: owner.email,
-        subject: "Your Request Has Been Approved 🎉",
-        html: `
-          <h2>Hello ${owner.full_name},</h2>
-          <p>Your Request has been approved.</p>
-          <p>Your temporary password is:</p>
-          <h1>${otp}</h1>
-          <p>Please log in and change your password immediately.</p>
-          <br/>
-          <strong>Kuas-Meda Team</strong>
-        `,
-      });
-    } catch (emailError) {
-      console.error("Email failed but owner approved:", emailError);
-    }
-
-    res.json({ message: "Owner approved and OTP sent", owner });
-  } catch (error) {
-    console.error("Error approving owner:", error);
-    res.status(500).json({ message: "Failed to approve owner" });
-  }
-};
-
-// Reject owner
-export const rejectOwner = async (req: Request, res: Response) => {
-  const ownerId = Array.isArray(req.params.id)
-    ? req.params.id[0]
-    : req.params.id;
-
-  if (!ownerId) {
-    return res.status(400).json({ message: "Owner ID is required" });
-  }
-
-  try {
-    // Update owner approval status to "rejected"
-    const owner = await prisma.user.update({
-      where: { id: ownerId },
-      data: {
-        approval: "rejected",
-      },
-    });
-
-    // Send rejection email (don't fail if email fails)
-    try {
-      await emailService.sendEmail({
-        from: process.env.FROM_EMAIL,
-        to: owner.email,
-        subject: "Your Request Has Been Rejected",
-        html: `
-          <h2>Hello ${owner.full_name},</h2>
-          <p>We regret to inform you that your Request has been rejected.</p>
-          <p>If you have any questions, please contact support.</p>
-          <br/>
-          <strong>Kuas-Meda Team</strong>
-        `,
-      });
-    } catch (emailError) {
-      console.error("Rejection email failed but owner rejected:", emailError);
-    }
-
-    res.json({ message: "Owner rejected and email sent", owner });
-  } catch (error) {
-    console.error("Error rejecting owner:", error);
-    res.status(500).json({ message: "Failed to reject owner" });
   }
 };
 

@@ -4,41 +4,28 @@ import {
   getAdminDashboard,
   getOwnerDashboard,
   getAgentDashboard,
-  approveOwner,
-  rejectOwner,
   DashboardData,
-  Owner as ServiceOwner,
 } from "../services/dashboard.service";
 import { useLoginStore } from "./loginStore";
 
-export interface Owner {
-  id: string;
-  full_name: string;
-  createdAt: string;
-  status?: "pending" | "approved" | "rejected";
-}
-
-export interface OwnersState {
+export interface OwnersCounts {
   total: number;
   approved: number;
   pending: number;
   rejected: number;
-  pendingList: Owner[];
 }
 
 interface DashboardState {
   data?: DashboardData;
-  owners?: OwnersState;
+  ownersCounts?: OwnersCounts; // only counts, no pendingList
   loading: boolean;
   error?: string;
   fetchDashboard: () => Promise<void>;
-  approveOwner: (ownerId: string) => Promise<void>;
-  rejectOwner: (ownerId: string) => Promise<void>;
 }
 
 export const useDashboardStore = create<DashboardState>((set, get) => ({
   data: undefined,
-  owners: undefined,
+  ownersCounts: undefined,
   loading: false,
   error: undefined,
 
@@ -46,7 +33,11 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
     const user = useLoginStore.getState().user;
 
     if (!user) {
-      set({ error: "No user logged in", data: undefined, owners: undefined });
+      set({
+        error: "No user logged in",
+        data: undefined,
+        ownersCounts: undefined,
+      });
       return;
     }
 
@@ -69,7 +60,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
           throw new Error(`Unknown user role: ${user.role}`);
       }
 
-      // --- Safe normalization of fields ---
+      // --- Normalize fields safely ---
       const defaultFields: DashboardData["fields"] = {
         totalFields: 0,
         booked: 0,
@@ -77,7 +68,6 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
         bookingsToday: 0,
       };
 
-      // cast to partial first to avoid TS errors
       const fields = (data.fields ?? {}) as Partial<DashboardData["fields"]>;
 
       data.fields = {
@@ -87,56 +77,25 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
         bookingsToday: fields.bookingsToday ?? defaultFields.bookingsToday,
       };
 
-      // --- Safe normalization of owners ---
-      const owners: OwnersState | undefined = data.owners
+      // --- Extract owner counts only (no pending list) ---
+      const ownersCounts: OwnersCounts | undefined = data.owners
         ? {
             total: data.owners.total ?? 0,
             approved: data.owners.approved ?? 0,
             pending: data.owners.pending ?? 0,
             rejected: data.owners.rejected ?? 0,
-            pendingList: Array.isArray(data.owners.pendingList)
-              ? data.owners.pendingList.map((owner: ServiceOwner) => ({
-                  ...owner,
-                  status: owner.status?.toLowerCase() as
-                    | "pending"
-                    | "approved"
-                    | "rejected",
-                }))
-              : [],
           }
         : undefined;
 
-      set({ data, owners, loading: false });
+      set({ data, ownersCounts, loading: false });
     } catch (err: any) {
       console.error("Dashboard fetch error:", err);
       set({
         error: err?.message || "Failed to fetch dashboard",
         loading: false,
         data: undefined,
-        owners: undefined,
+        ownersCounts: undefined,
       });
-    }
-  },
-
-  approveOwner: async (id: string) => {
-    try {
-      await approveOwner(id);
-
-      // refresh dashboard so pendingList updates
-      await get().fetchDashboard();
-    } catch (error) {
-      console.error("Approve owner failed:", error);
-    }
-  },
-
-  rejectOwner: async (id: string) => {
-    try {
-      await rejectOwner(id);
-
-      // refresh dashboard
-      await get().fetchDashboard();
-    } catch (error) {
-      console.error("Reject owner failed:", error);
     }
   },
 }));

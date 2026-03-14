@@ -1,20 +1,22 @@
-// frontend/src/pages/dashboard/OwnersPage.tsx
+// frontend/src/pages/dashboard/OwnerPage.tsx
 import React, { useEffect } from "react";
-import { useDashboardStore } from "../../store/useDashboardStore";
+import { useOwnerStore } from "../../store/useOwnerStore";
 import { Link } from "react-router-dom";
 
 export default function OwnersPage() {
-  const { owners, fetchDashboard, approveOwner, rejectOwner, loading } =
-    useDashboardStore();
- 
+  const {
+    pendingOwners,
+    fetchPendingOwners,
+    approveOwner,
+    rejectOwner,
+    loading,
+  } = useOwnerStore();
+
   useEffect(() => {
-    fetchDashboard();
+    fetchPendingOwners();
   }, []);
 
-  // Show loading when owners is undefined or still loading
-  if (!owners || loading) {
-    return <div className="p-6">Loading owners...</div>;
-  }
+  if (loading) return <div className="p-6">Loading pending owners...</div>;
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
@@ -36,33 +38,34 @@ export default function OwnersPage() {
           </thead>
 
           <tbody>
-            {(owners.pendingList ?? []).map((owner) => (
-              <tr key={owner.id} className="border-t hover:bg-gray-50">
-                <td className="py-3 px-6">{owner.full_name}</td>
-                <td className="py-3 px-6">
-                  {new Date(owner.createdAt).toLocaleDateString()}
-                </td>
-                <td className="py-3 px-6 text-yellow-600 font-semibold">
-                  Pending
-                </td>
-                <td className="py-3 px-6 space-x-2">
-                  <button
-                    disabled={loading}
-                    className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 disabled:opacity-50"
-                    onClick={() => approveOwner(owner.id)}
-                  >
-                    Approve
-                  </button>
-                  <button
-                    className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600"
-                    onClick={() => rejectOwner(owner.id)}
-                  >
-                    Reject
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {(owners.pendingList ?? []).length === 0 && (
+            {pendingOwners.length > 0 ? (
+              pendingOwners.map((owner) => (
+                <tr key={owner.id} className="border-t hover:bg-gray-50">
+                  <td className="py-3 px-6">{owner.full_name}</td>
+                  <td className="py-3 px-6">
+                    {new Date(owner.createdAt).toLocaleDateString()}
+                  </td>
+                  <td className="py-3 px-6 text-yellow-600 font-semibold">
+                    Pending
+                  </td>
+                  <td className="py-3 px-6 ">
+                    <button
+                      disabled={loading}
+                      className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 disabled:opacity-50"
+                      onClick={() => approveOwner(owner.id)}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 ml-4"
+                      onClick={() => rejectOwner(owner.id)}
+                    >
+                      Reject
+                    </button>
+                  </td>
+                </tr>
+              ))
+            ) : (
               <tr>
                 <td colSpan={4} className="py-4 text-center text-gray-500">
                   No pending owners

@@ -1,6 +1,5 @@
 // src/service/authService.ts
-import axios from "axios";
-import { API_BASE_URL } from "../config/baseAPI";
+import baseAPI from "../api/baseAPI";
 
 export const changePasswordService = async (
   oldPassword: string,
@@ -9,8 +8,8 @@ export const changePasswordService = async (
   const token = localStorage.getItem("token");
   if (!token) throw new Error("User not logged in");
 
-  const res = await axios.post(
-    `${API_BASE_URL}/auth/change-password`,
+  const res = await baseAPI.post(
+    "/auth/change-password",
     { oldPassword, newPassword },
     {
       headers: { Authorization: `Bearer ${token}` },
