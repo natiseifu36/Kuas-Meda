@@ -129,74 +129,14 @@ const BookingPage: React.FC = () => {
         data = data.filter((field) => field.owner?.id === user.id);
       }
 
-      // For each field, check if slots need to be generated
-      // and filter out fields with no available slots or past slots
-      const filteredFields: FieldWithBookingStatus[] = [];
-      const now = new Date();
-      const selectedDateOnly = selectedDate.startOf("day");
-
-      for (const field of data) {
-        try {
-          let slots = await getSlotsForField(
-            selectedDate.format("YYYY-MM-DD"),
-            field.id,
-          );
-
-          // If no slots, generate them
-          if (!slots || slots.length === 0) {
-            try {
-              await generateSlotsForField(
-                field.id,
-                selectedDate.format("YYYY-MM-DD"),
-              );
-              slots = await getSlotsForField(
-                selectedDate.format("YYYY-MM-DD"),
-                field.id,
-              );
-            } catch (genErr) {
-              console.error(
-                `Failed to generate slots for field ${field.id}:`,
-                genErr,
-              );
-            }
-          }
-
-          // Filter: Keep field only if it has available (unbooked) slots
-          // and those slots are not in the past
-          if (slots && slots.length > 0) {
-            // Check if any slot is available (not booked, not missed) and not in the past
-            const hasAvailableFutureSlot = slots.some((slot) => {
-              if (slot.isBooked || slot.isMissed) return false;
-
-              const slotTime = new Date(slot.startTime);
-              // Show if the date is today and time is future, or if date is in future
-              if (selectedDateOnly.isSame(dayjs(now), "day")) {
-                return slotTime > now;
-              }
-              return true; // Future dates always have available slots to show
-            });
-
-            if (hasAvailableFutureSlot) {
-              filteredFields.push(field);
-            }
-          }
-        } catch (err) {
-          console.error(`Error processing field ${field.id}:`, err);
-        }
-      }
-
-      setFieldsWithStatus(filteredFields);
+      // Admin/owner dashboard: show ALL fields with booking stats.
+      // Do not hide fields when all slots are booked or missed.
+      setFieldsWithStatus(data);
 
       if (selectedField) {
-        const updatedField = filteredFields.find(
-          (f) => f.id === selectedField.id,
-        );
+        const updatedField = data.find((f) => f.id === selectedField.id);
         if (updatedField) {
           setSelectedField(updatedField);
-        } else {
-          // Selected field was filtered out
-          setSelectedField(null);
-          setView("list");
         }
       }
     } catch (err: any) {

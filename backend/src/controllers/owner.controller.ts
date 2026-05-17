@@ -77,14 +77,15 @@ export const getOwnerDashboard = async (
 
     const weekIncomeResult = await prisma.payment.aggregate({
       _sum: { total: true },
-      where: { booking:{field: { ownerId }},
+      where: {
+        booking: { field: { ownerId } },
         createdAt: { gte: startOfWeek, lt: endOfToday },
       },
     });
 
     const totalIncome = await prisma.payment.aggregate({
       _sum: { total: true },
-      where: { booking:{ field: { ownerId }}},
+      where: { booking: { field: { ownerId } } },
     });
 
     // 4️⃣ Send structured response
