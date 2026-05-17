@@ -2,10 +2,11 @@
 import React from "react";
 import { Card, Button } from "antd";
 import { useBooking } from "../../hooks/useBooking";
+import { resolvePaymentDetails } from "../../utils/paymentCalc";
 
 export default function BookingReview() {
   const { slot, userInfo, setStep, confirmBooking } = useBooking();
-  const totalPrice = Number(slot?.payment?.total ?? slot?.price ?? 0);
+  const payment = resolvePaymentDetails(slot);
   const fieldLabel =
     slot?.fieldName ||
     (slot as any)?.field_name ||
@@ -66,22 +67,17 @@ export default function BookingReview() {
             })}
       </p>
 
-      {/* Payment breakdown if available */}
-      {slot?.payment ? (
+      {payment && (
         <div className="mt-4">
           <p className="text-green-600 font-bold">
-            Total Payment: {totalPrice.toFixed(2)} ETB
+            Total Price: {payment.total.toFixed(2)} ETB
           </p>
           <div className="text-sm text-gray-600 dark:text-gray-300">
-            <p>Amount: {slot.payment.amount.toFixed(2)} ETB</p>
-            <p>VAT: {slot.payment.vat.toFixed(2)} ETB</p>
-            <p>Service Charge: {slot.payment.serviceCharge.toFixed(2)} ETB</p>
+            <p>Amount: {payment.amount.toFixed(2)} ETB</p>
+            <p>VAT: {payment.vat.toFixed(2)} ETB</p>
+            <p>Service Charge: {payment.serviceCharge.toFixed(2)} ETB</p>
           </div>
         </div>
-      ) : (
-        <p className="text-green-600 font-bold mt-4">
-          Total Price: {totalPrice.toFixed(2)} ETB
-        </p>
       )}
 
       <div className="flex gap-2 mt-6">

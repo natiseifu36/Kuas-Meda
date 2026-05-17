@@ -3,6 +3,8 @@
 import { Request, Response } from "express";
 import { getAvailableFields } from "../services/publicService";
 import prisma from "../config/prisma";
+import { generateSlotsForFieldOnDate } from "../services/slot.service";
+import { getDayBounds } from "../utils/dateBounds";
 
 /**
  * GET /api/public/available-fields
@@ -34,21 +36,35 @@ export const availableSlots = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "fieldId and date are required" });
   }
 
-  const startOfDay = new Date(date as string);
-  startOfDay.setHours(0, 0, 0, 0);
-  const endOfDay = new Date(date as string);
-  endOfDay.setHours(23, 59, 59, 999);
+  const dateStr = date as string;
+  const { startOfDay, endOfDay } = getDayBounds(dateStr);
   const now = new Date();
-  const minTime =
-    startOfDay.toDateString() === now.toDateString() ? now : startOfDay;
 
-  const slots = await prisma.slot.findMany({
+  let slots = await prisma.slot.findMany({
     where: {
       fieldId: fieldId as string,
-      startTime: { gte: minTime, lte: endOfDay },
+      startTime: { gte: startOfDay, lte: endOfDay },
     },
     orderBy: { startTime: "asc" },
   });
+
+  // If no slots exist for this day, generate them once for this field.
+  if (slots.length === 0) {
+    const field = await prisma.field.findUnique({
+      where: { id: fieldId as string },
+    });
+    if (field) {
+      await generateSlotsForFieldOnDate(field, dateStr);
+      slots = await prisma.slot.findMany({
+        where: {
+          fieldId: fieldId as string,
+          startTime: { gte: startOfDay, lte: endOfDay },
+        },
+        orderBy: { startTime: "asc" },
+      });
+    }
+  }
+
   const result = slots.map((slot) => ({
     id: slot.id,
     startTime: slot.startTime,

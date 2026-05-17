@@ -2,6 +2,7 @@
 import React from "react";
 import { Button, Result } from "antd";
 import { useBooking } from "../../hooks/useBooking";
+import { resolvePaymentDetails } from "../../utils/paymentCalc";
 
 interface Props {
   onFinish: () => void;
@@ -9,6 +10,7 @@ interface Props {
 
 export default function BookingReceipt({ onFinish }: Props) {
   const { slot, userInfo } = useBooking();
+  const payment = resolvePaymentDetails(slot);
   const fieldLabel =
     slot?.fieldName ||
     (slot as any)?.field_name ||
@@ -61,16 +63,17 @@ export default function BookingReceipt({ onFinish }: Props) {
               minute: "2-digit",
             }) || "N/A"}
           </p>
-          <p className="text-green-600 font-bold">
-            Total Price: {(slot?.payment?.total ?? slot?.price ?? 0).toFixed(2)}{" "}
-            ETB
-          </p>
-          {slot?.payment && (
-            <div className="text-sm text-gray-600 dark:text-gray-300">
-              <p>Amount: {slot.payment.amount.toFixed(2)} ETB</p>
-              <p>VAT: {slot.payment.vat.toFixed(2)} ETB</p>
-              <p>Service Charge: {slot.payment.serviceCharge.toFixed(2)} ETB</p>
-            </div>
+          {payment && (
+            <>
+              <p className="text-green-600 font-bold">
+                Total Price: {payment.total.toFixed(2)} ETB
+              </p>
+              <div className="text-sm text-gray-600 dark:text-gray-300">
+                <p>Amount: {payment.amount.toFixed(2)} ETB</p>
+                <p>VAT: {payment.vat.toFixed(2)} ETB</p>
+                <p>Service Charge: {payment.serviceCharge.toFixed(2)} ETB</p>
+              </div>
+            </>
           )}
         </div>
       }

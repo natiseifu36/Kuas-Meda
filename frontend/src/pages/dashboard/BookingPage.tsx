@@ -418,7 +418,7 @@ const BookingPage: React.FC = () => {
         <h3 className="mb-4 font-medium">
           Daily Booking Analytics (last 7 days)
         </h3>
-        <div className="w-full h-[300px] flex items-center justify-center">
+        <div className="w-full h-75 flex items-center justify-center">
           {chartLoading ? (
             <Spin />
           ) : graphData.length > 0 ? (
