@@ -102,10 +102,9 @@ export const getDashboard = async (req: Request, res: Response) => {
           startTime: {
             gte: startOfToday,
             lt: endOfToday,
-          },
-          endTime: {
             lte: now,
           },
+
           userId: null,
         },
       }),
