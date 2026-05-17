@@ -9,46 +9,47 @@ export const getAvailableFields = async (date: string, time?: string) => {
   endOfDay.setHours(23, 59, 59, 999);
 
   const now = new Date();
-
-  // If user selects today → don't show past slots
-  // If user selects future day → show full day
   const minTime =
     startOfDay.toDateString() === now.toDateString() ? now : startOfDay;
 
+  // Fetch fields
   const fields = await prisma.field.findMany({
     include: {
+      // Count only available slots
       slots: {
         where: {
           startTime: {
-            gte: minTime, // future slots only
+            gte: minTime,
             lte: endOfDay,
           },
-          userId: null, // not booked
+          userId: null,
         },
-        orderBy: {
-          startTime: "asc",
+      },
+      payments: {
+        where: {
+          booking: {
+            date: {
+              gte: startOfDay,
+              lte: endOfDay,
+            },
+          },
         },
+        select: {
+          total: true,
+        },
+        take: 1, // just need price of a typical slot
       },
     },
   });
 
-  const filteredFields = fields
-    .map((field) => {
-      const slots = field.slots.filter((slot) => {
-        if (!time) return true;
-
-        const slotDate = new Date(slot.startTime);
-        const [hour, minute] = time.split(":").map(Number);
-
-        return slotDate.getHours() === hour && slotDate.getMinutes() === minute;
-      });
-
-      return {
-        ...field,
-        slots,
-      };
-    })
-    .filter((field) => field.slots.length > 0); // fields must have future slots
-
-  return filteredFields;
+  return fields
+    .map((field) => ({
+      id: field.id,
+      field_name: field.field_name,
+      field_location: field.field_location,
+      slotsCount: field.slots.length,
+      // Always expose the configured field price for public listing/review.
+      price: Number(field.price ?? 0),
+    }))
+    .filter((field) => field.slotsCount > 0);
 };

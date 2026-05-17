@@ -16,6 +16,7 @@ const Navbar: React.FC = () => {
     if (darkMode) root.classList.add("dark");
     else root.classList.remove("dark");
     localStorage.setItem("theme", darkMode ? "dark" : "light");
+    window.dispatchEvent(new Event("theme-change"));
   }, [darkMode]);
 
   const isActive = (path: string) =>

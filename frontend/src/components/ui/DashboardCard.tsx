@@ -53,13 +53,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
       <Card
         hoverable
         title={
-          <span
-            style={{
-              fontSize: 18,
-              fontWeight: 600,
-              color: "rgba(0, 0, 0, 0.88)",
-            }}
-          >
+          <span className="text-[18px] font-semibold text-slate-900 dark:text-slate-100">
             {title}
           </span>
         }
@@ -67,7 +61,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
         styles={{ body: { padding: "16px 24px" } }}
         extra={
           <Link
-            style={{ fontSize: 13 }}
+            className="text-[13px]"
             onClick={(e) => {
               e.stopPropagation(); // prevent double navigation
               navigate(link);
@@ -88,16 +82,16 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
                 flexDirection: "column",
                 alignItems: "center",
                 padding: 8,
-                background: "rgba(0, 0, 0, 0.02)",
                 borderRadius: 8,
               }}
+              className="bg-slate-100/60 dark:bg-slate-800/60"
             >
               <Text
                 style={{
                   fontSize: 12,
-                  color: "rgba(0, 0, 0, 0.45)",
                   marginBottom: 4,
                 }}
+                className="text-slate-700/70 dark:text-slate-300/70"
               >
                 {stat.label}
               </Text>

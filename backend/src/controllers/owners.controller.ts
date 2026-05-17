@@ -16,7 +16,7 @@ export interface PendingOwner {
 export const getPendingOwnersService = async (req: Request, res: Response) => {
   try {
     const owners = await prisma.user.findMany({
-      where: { approval: "pending" },
+      where: { role: "Owner", approval: "pending" },
       select: {
         id: true,
         full_name: true,

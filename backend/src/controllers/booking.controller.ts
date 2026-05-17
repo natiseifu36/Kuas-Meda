@@ -13,7 +13,8 @@ export const createBooking = async (req: Request, res: Response) => {
       });
     }
 
-    const booking = await bookingService.createBookingWithUser({
+    // 1️⃣ Create booking AND payment in one call
+    const { booking, payment } = await bookingService.createBookingWithPayment({
       fullName,
       email,
       phone,
@@ -26,6 +27,7 @@ export const createBooking = async (req: Request, res: Response) => {
     res.status(201).json({
       message: "Booking created, OTP sent",
       booking,
+      payment, // payment details included
     });
   } catch (err: any) {
     console.error(err);
@@ -42,15 +44,18 @@ export const verifyPayment = async (req: Request, res: Response) => {
 
     if (!bookingId || !code) {
       return res.status(400).json({
-        message: "bookingId and code are required", 
+        message: "bookingId and code are required",
       });
     }
 
-    const updatedBooking = await bookingService.verifyPayment(bookingId, code);
+    // 1️⃣ Verify OTP and confirm booking
+    const { updatedBooking, payment } =
+      await bookingService.verifyPaymentWithDetails(bookingId, code);
 
     res.json({
       message: "Payment verified, booking confirmed",
       booking: updatedBooking,
+      payment, // now contains the updated payment with status "CONFIRMED"
     });
   } catch (err: any) {
     console.error(err);
@@ -59,4 +64,4 @@ export const verifyPayment = async (req: Request, res: Response) => {
       message: err.message || "OTP verification failed",
     });
   }
-}; 
+};

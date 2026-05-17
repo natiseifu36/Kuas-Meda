@@ -5,6 +5,13 @@ import { useBooking } from "../../hooks/useBooking";
 
 export default function BookingReview() {
   const { slot, userInfo, setStep, confirmBooking } = useBooking();
+  const totalPrice = Number(slot?.payment?.total ?? slot?.price ?? 0);
+  const fieldLabel =
+    slot?.fieldName ||
+    (slot as any)?.field_name ||
+    (slot as any)?.field?.field_name ||
+    slot?.fieldId ||
+    "Selected Field";
 
   const goBack = () => setStep(0);
 
@@ -28,7 +35,7 @@ export default function BookingReview() {
       )}
       <hr className="my-4 border-slate-300 dark:border-slate-600" />
       <p>
-        <strong>Field:</strong> {slot?.fieldName || "Selected Field"}
+        <strong>Field:</strong> {fieldLabel}
       </p>
       <p>
         <strong>Date:</strong>{" "}
@@ -58,9 +65,24 @@ export default function BookingReview() {
               minute: "2-digit",
             })}
       </p>
-      <p className="text-green-600 font-bold mt-4">
-        Total Price: {slot?.price} ETB
-      </p>
+
+      {/* Payment breakdown if available */}
+      {slot?.payment ? (
+        <div className="mt-4">
+          <p className="text-green-600 font-bold">
+            Total Payment: {totalPrice.toFixed(2)} ETB
+          </p>
+          <div className="text-sm text-gray-600 dark:text-gray-300">
+            <p>Amount: {slot.payment.amount.toFixed(2)} ETB</p>
+            <p>VAT: {slot.payment.vat.toFixed(2)} ETB</p>
+            <p>Service Charge: {slot.payment.serviceCharge.toFixed(2)} ETB</p>
+          </div>
+        </div>
+      ) : (
+        <p className="text-green-600 font-bold mt-4">
+          Total Price: {totalPrice.toFixed(2)} ETB
+        </p>
+      )}
 
       <div className="flex gap-2 mt-6">
         <Button onClick={goBack}>Back</Button>

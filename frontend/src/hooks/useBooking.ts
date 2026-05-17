@@ -1,6 +1,11 @@
 // frontend/src/hooks/useBooking.ts
 import { message } from "antd";
-import { useBookingStore, Slot, UserInfo } from "../store/bookingStore";
+import {
+  useBookingStore,
+  Slot,
+  UserInfo,
+  Payment,
+} from "../store/bookingStore";
 import {
   bookingService,
   BookingResponse,
@@ -57,20 +62,28 @@ export const useBooking = () => {
         additionalPhone: booking.user.additional_phone,
       });
 
-      // Update slot in store with price & fieldName
+      const payment: Payment | undefined = booking.payment
+        ? {
+            amount: booking.payment.amount,
+            vat: booking.payment.vat,
+            serviceCharge: booking.payment.serviceCharge,
+            total: booking.payment.total,
+          }
+        : undefined;
+
+      // Keep total from payment.total as requested.
       setSlot({
         id: booking.slot.id,
         fieldId: booking.field.id,
         fieldName: booking.field.field_name,
         startTime: booking.slot.startTime,
         endTime: booking.slot.endTime,
-        price: booking.field.price,
+        price: payment?.total ?? booking.totalPrice ?? booking.field.price,
+        payment,
       });
 
-      // Store booking ID
       setBookingId(booking.id);
 
-      // Move to OTP step
       setStep(2);
       message.success("Booking created! OTP sent to your email.");
     } catch (err: any) {
@@ -85,6 +98,7 @@ export const useBooking = () => {
     }
 
     try {
+      // The service now returns booking with included payment object
       const updatedBooking: BookingResponse =
         await bookingService.verifyPayment(bookingId, code);
 
@@ -92,14 +106,23 @@ export const useBooking = () => {
         return message.error("Booking data incomplete.");
       }
 
-      // Update slot with confirmed booking details
+      const payment: Payment | undefined = updatedBooking.payment
+        ? {
+            amount: updatedBooking.payment.amount,
+            vat: updatedBooking.payment.vat,
+            serviceCharge: updatedBooking.payment.serviceCharge,
+            total: updatedBooking.payment.total,
+          }
+        : undefined;
+
       setSlot({
         id: updatedBooking.slot.id,
         fieldId: updatedBooking.field.id,
         fieldName: updatedBooking.field.field_name,
         startTime: updatedBooking.slot.startTime,
         endTime: updatedBooking.slot.endTime,
-        price: updatedBooking.field.price,
+        price: payment?.total ?? updatedBooking.field.price,
+        payment,
       });
 
       setStep(3);

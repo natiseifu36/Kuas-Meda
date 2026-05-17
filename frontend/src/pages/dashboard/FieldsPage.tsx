@@ -46,7 +46,7 @@ const FieldsPage: React.FC = () => {
   const fetchAllFields = async () => {
     try {
       setLoading(true);
-      const data = await getFields(); // backend decides what to return
+      const data = await getFields();
       setFields(data);
     } catch (err: any) {
       message.error(err.response?.data?.message || "Failed to fetch fields");
@@ -93,7 +93,6 @@ const FieldsPage: React.FC = () => {
     { title: "Location", dataIndex: "field_location" },
     { title: "Size", dataIndex: "size" },
     { title: "Price", dataIndex: "price" },
-    // Admin-only column to show owner name
     ...(isAdmin
       ? [
           {
@@ -108,6 +107,7 @@ const FieldsPage: React.FC = () => {
         isAdmin ? (
           <Space>
             <Button
+              size="small"
               onClick={() => {
                 setEditingField(record);
                 form.setFieldsValue(record);
@@ -121,7 +121,9 @@ const FieldsPage: React.FC = () => {
               title="Delete this field?"
               onConfirm={() => handleDeleteField(record.id)}
             >
-              <Button danger>Delete</Button>
+              <Button size="small" danger>
+                Delete
+              </Button>
             </Popconfirm>
           </Space>
         ) : null,
@@ -131,34 +133,42 @@ const FieldsPage: React.FC = () => {
   if (!user) return null;
 
   return (
-    <div>
-      <h2 className="text-xl font-semibold mb-4">Fields Management</h2>
+    <div className="p-6 space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold">Fields Management</h2>
+          <Link to="/dashboard" className="text-blue-500 text-sm">
+            ← Back to Dashboard
+          </Link>
+        </div>
 
-      <Link to="/dashboard" className="text-blue-500 mb-4 inline-block m-2">
-        ← Back to Dashboard
-      </Link>
+        {isAdmin && (
+          <Button
+            type="primary"
+            onClick={() => {
+              setEditingField(null);
+              form.resetFields();
+              setModalOpen(true);
+            }}
+          >
+            + Add Field
+          </Button>
+        )}
+      </div>
 
-      {isAdmin && (
-        <Button
-          type="primary"
-          className="mb-4"
-          onClick={() => {
-            setEditingField(null);
-            form.resetFields();
-            setModalOpen(true);
-          }}
-        >
-          Add Field
-        </Button>
-      )}
+      {/* Table Container */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={fields}
+          loading={loading}
+          pagination={{ pageSize: 8 }}
+        />
+      </div>
 
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={fields}
-        loading={loading}
-      />
-
+      {/* Modal */}
       <Modal
         title={editingField ? "Edit Field" : "Create Field"}
         open={modalOpen}
@@ -182,13 +192,15 @@ const FieldsPage: React.FC = () => {
             <Input />
           </Form.Item>
 
-          <Form.Item label="Size" name="size">
-            <InputNumber style={{ width: "100%" }} />
-          </Form.Item>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Form.Item label="Size" name="size">
+              <InputNumber className="w-full" />
+            </Form.Item>
 
-          <Form.Item label="Price" name="price" rules={[{ required: true }]}>
-            <InputNumber style={{ width: "100%" }} />
-          </Form.Item>
+            <Form.Item label="Price" name="price" rules={[{ required: true }]}>
+              <InputNumber className="w-full" />
+            </Form.Item>
+          </div>
         </Form>
       </Modal>
     </div>

@@ -9,11 +9,30 @@ interface Props {
 
 export default function BookingReceipt({ onFinish }: Props) {
   const { slot, userInfo } = useBooking();
+  const fieldLabel =
+    slot?.fieldName ||
+    (slot as any)?.field_name ||
+    (slot as any)?.field?.field_name ||
+    slot?.fieldId ||
+    "Selected Field";
 
   const handleFinish = () => {
     onFinish();
     window.location.reload();
   };
+
+  // Parse start and end times
+  const startDate = slot?.startTime
+    ? slot.startTime instanceof Date
+      ? slot.startTime
+      : new Date(slot.startTime)
+    : null;
+
+  const endDate = slot?.endTime
+    ? slot.endTime instanceof Date
+      ? slot.endTime
+      : new Date(slot.endTime)
+    : null;
 
   return (
     <Result
@@ -25,39 +44,34 @@ export default function BookingReceipt({ onFinish }: Props) {
             <strong>Name:</strong> {userInfo?.fullName}
           </p>
           <p>
-            <strong>Field:</strong> {slot?.fieldName || "Selected Field"}
+            <strong>Field:</strong> {fieldLabel}
           </p>
           <p>
-            <strong>Date:</strong>{" "}
-            {slot?.startTime instanceof Date
-              ? slot.startTime.toLocaleDateString()
-              : new Date(slot?.startTime || "").toLocaleDateString()}
+            <strong>Date:</strong> {startDate?.toLocaleDateString() || "N/A"}
           </p>
           <p>
             <strong>Time:</strong>{" "}
-            {slot?.startTime instanceof Date
-              ? slot.startTime.toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })
-              : new Date(slot?.startTime || "").toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}{" "}
+            {startDate?.toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }) || "N/A"}{" "}
             -{" "}
-            {slot?.endTime instanceof Date
-              ? slot.endTime.toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })
-              : new Date(slot?.endTime || "").toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+            {endDate?.toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }) || "N/A"}
           </p>
           <p className="text-green-600 font-bold">
-            Total Price: {slot?.price.toFixed(2)} ETB
+            Total Price: {(slot?.payment?.total ?? slot?.price ?? 0).toFixed(2)}{" "}
+            ETB
           </p>
+          {slot?.payment && (
+            <div className="text-sm text-gray-600 dark:text-gray-300">
+              <p>Amount: {slot.payment.amount.toFixed(2)} ETB</p>
+              <p>VAT: {slot.payment.vat.toFixed(2)} ETB</p>
+              <p>Service Charge: {slot.payment.serviceCharge.toFixed(2)} ETB</p>
+            </div>
+          )}
         </div>
       }
       extra={[

@@ -28,7 +28,7 @@ export interface DashboardData {
     todayIncome: number;
     totalIncome: number;
     weekIncome: number;
-    revenue: number;
+    profit: number;
   };
   agents: {
     totalAgents: number;

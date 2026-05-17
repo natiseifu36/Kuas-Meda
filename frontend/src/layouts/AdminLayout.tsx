@@ -26,14 +26,12 @@ const AdminLayout: React.FC = () => {
         <TopNavbar />
 
         <Content
-          className="p-6"
+          className="p-6 bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100"
           style={{
             flex: 1,
             minHeight: 0,
             overflow: "auto",
             display: "block",
-            background: "#f5f5f5",
-            color: "rgba(0, 0, 0, 0.88)",
           }}
         >
           <Outlet /> {/* nested routes render here */}

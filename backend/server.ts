@@ -1,41 +1,62 @@
 // backend/server.ts
 import "dotenv/config";
-import express from "express";
+import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
+
+// Routes
 import registerRoutes from "./src/routes/register.routes";
 import authRoutes from "./src/routes/auth.routes";
 import adminRoutes from "./src/routes/admin.routes";
-import { authMiddleware } from "./src/middlewares/auth.middleware";
-import { changePasswordController } from "./src/controllers/changePassword.controller";
-import fieldRoutes from "./src/routes/fieldRoutes";
 import ownerRoutes from "./src/routes/owner.routes";
 import agentRoutes from "./src/routes/agent.routes";
+import fieldRoutes from "./src/routes/fieldRoutes";
 import slotRoutes from "./src/routes/slot.routes";
-import publicRoutes from "./src/routes/publicRoutes"
+import publicRoutes from "./src/routes/publicRoutes";
 import bookingRoutes from "./src/routes/booking.routes";
 import issueRoutes from "./src/routes/issue.routes";
 import paymentRoutes from "./src/routes/payment.routes";
 
+// Controllers
+import { changePasswordController } from "./src/controllers/changePassword.controller";
+
+// Middleware
+import { authMiddleware } from "./src/middlewares/auth.middleware";
 
 const app = express();
-const PORT = process.env.PORT || 5000; 
+const PORT = process.env.PORT || 5000;
 
-// CORS configuration
+// ====================
+// Middleware
+// ====================
+const allowedOrigins = [
+  process.env.FRONTEND_URL || "http://localhost:5173",
+  "http://localhost:5174",
+];
+
 app.use(
   cors({
-    origin: "http://localhost:5173", // frontend origin
-    credentials: true, // allow cookies/auth headers
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
+    credentials: true,
   }),
 );
-
 app.use(express.json());
 
-// Health check
-app.get("/", (req, res) => {
+// ====================
+// Health Check
+// ====================
+app.get("/", (req: Request, res: Response) => {
   res.json({ message: "API is running 🚀" });
 });
 
+// ====================
 // Routes
+// ====================
 app.use("/api", registerRoutes);
 app.use("/api/auth", authRoutes);
 
@@ -44,6 +65,7 @@ app.use("/api/owner", ownerRoutes);
 app.use("/api/agent", agentRoutes);
 
 app.post("/api/change-password", authMiddleware, changePasswordController);
+
 app.use("/api/fields", fieldRoutes);
 app.use("/api/slots", slotRoutes);
 app.use("/api/public", publicRoutes);
@@ -51,9 +73,19 @@ app.use("/api/bookings", bookingRoutes);
 app.use("/api/issues", issueRoutes);
 app.use("/api/payments", paymentRoutes);
 
+// ====================
+// Global Error Handler
+// ====================
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  console.error("Global Error:", err);
+  res
+    .status(err.status || 500)
+    .json({ message: err.message || "Internal Server Error" });
+});
 
-
-// Start server
+// ====================
+// Start Server
+// ====================
 app.listen(PORT, () => {
   console.log(`✅ Server running on port ${PORT}`);
 });

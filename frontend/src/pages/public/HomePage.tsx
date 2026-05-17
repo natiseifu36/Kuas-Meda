@@ -1,10 +1,13 @@
 // frontend/src/pages/public/HomePage.tsx
-import React from "react";
+import React, { useEffect } from "react";
 import Banner from "../../components/ui/banner";
 import ContactSection from "../../components/ui/Contact";
 import Sponsors from "../../components/ui/Sponsors";
 
 const HomePage: React.FC = () => {
+  useEffect(() => {
+    localStorage.removeItem("selectedDate");
+  }, []);
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-slate-900 transition-colors duration-300">
       <Banner />

@@ -17,6 +17,9 @@ export const getDashboard = async (req: Request, res: Response) => {
 
     const now = new Date();
 
+    const startOfWeek = new Date(startOfToday);
+    startOfWeek.setDate(startOfToday.getDate() - startOfToday.getDay());
+
     const fieldFilter = role === "Owner" ? { ownerId } : {};
     const slotOwnerFilter = role === "Owner" ? { field: { ownerId } } : {};
 
@@ -41,6 +44,8 @@ export const getDashboard = async (req: Request, res: Response) => {
 
       paymentsToday,
       totalIncome,
+      weeklyIncome,
+      profit,
     ] = await Promise.all([
       // OWNER INFO (admin only)
       prisma.user.count({ where: { role: "Owner" } }),
@@ -121,21 +126,52 @@ export const getDashboard = async (req: Request, res: Response) => {
         where: { role: "Agent" },
       }),
 
-      // PAYMENTS TODAY
-      prisma.booking.aggregate({
-        _sum: { totalPrice: true },
+      // ✅ TODAY
+      prisma.payment.aggregate({
+        _sum: { total: true },
         where: {
+          status: "CONFIRMED",
           createdAt: { gte: startOfToday },
           ...(role === "Owner" && {
-            slot: { field: { ownerId } },
+            booking: { field: { ownerId } },
           }),
         },
       }),
 
-      // TOTAL PAYMENTS
-      prisma.booking.aggregate({
-        _sum: { totalPrice: true },
-        where: role === "Owner" ? { slot: { field: { ownerId } } } : {},
+      // ✅ TOTAL
+      prisma.payment.aggregate({
+        _sum: { total: true },
+        where: {
+          status: "CONFIRMED",
+          ...(role === "Owner" && {
+            booking: { field: { ownerId } },
+          }),
+        },
+      }),
+
+      // ✅ WEEKLY
+      prisma.payment.aggregate({
+        _sum: { total: true },
+        where: {
+          status: "CONFIRMED",
+          createdAt: { gte: startOfWeek, lt: endOfToday },
+          ...(role === "Owner" && {
+            booking: { field: { ownerId } },
+          }),
+        },
+      }),
+
+      // profit
+      prisma.payment.aggregate({
+        _sum: { total: true },
+        where: {
+          status: "CONFIRMED",
+          serviceCharge: { gt: 0 },
+          createdAt: { gte: startOfToday },
+          ...(role === "Owner" && {
+            booking: { field: { ownerId } },
+          }),
+        },
       }),
     ]);
 
@@ -171,9 +207,10 @@ export const getDashboard = async (req: Request, res: Response) => {
       },
 
       payments: {
-        todayIncome: paymentsToday._sum.totalPrice || 0,
-        totalIncome: totalIncome._sum.totalPrice || 0,
-        revenue: totalIncome._sum.totalPrice || 0,
+        todayIncome: paymentsToday._sum.total || 0,
+        totalIncome: totalIncome._sum.total || 0,
+        weeklyIncome: weeklyIncome._sum.total || 0,
+        profit: profit._sum.total || 0,
       },
 
       agents: {

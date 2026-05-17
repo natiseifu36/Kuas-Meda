@@ -67,25 +67,24 @@ export const getOwnerDashboard = async (
       totalSlotsToday - bookedSlotsToday - missedSlotsToday;
 
     // 3️⃣ Payments
-    const paymentsToday = await prisma.booking.aggregate({
-      _sum: { totalPrice: true },
+    const paymentsToday = await prisma.payment.aggregate({
+      _sum: { total: true },
       where: {
-        field: { ownerId },
         createdAt: { gte: startOfToday, lt: endOfToday },
+        booking: { field: { ownerId } },
       },
     });
 
-    const weekIncomeResult = await prisma.booking.aggregate({
-      _sum: { totalPrice: true },
-      where: {
-        field: { ownerId },
+    const weekIncomeResult = await prisma.payment.aggregate({
+      _sum: { total: true },
+      where: { booking:{field: { ownerId }},
         createdAt: { gte: startOfWeek, lt: endOfToday },
       },
     });
 
-    const totalIncome = await prisma.booking.aggregate({
-      _sum: { totalPrice: true },
-      where: { field: { ownerId } },
+    const totalIncome = await prisma.payment.aggregate({
+      _sum: { total: true },
+      where: { booking:{ field: { ownerId }}},
     });
 
     // 4️⃣ Send structured response
@@ -104,9 +103,9 @@ export const getOwnerDashboard = async (
         missedToday: missedSlotsToday,
       },
       payments: {
-        todayIncome: paymentsToday._sum.totalPrice || 0,
-        weekIncome: weekIncomeResult._sum.totalPrice || 0,
-        totalIncome: totalIncome._sum.totalPrice || 0,
+        todayIncome: paymentsToday._sum.total || 0,
+        weekIncome: weekIncomeResult._sum.total || 0,
+        totalIncome: totalIncome._sum.total || 0,
       },
     });
   } catch (error) {

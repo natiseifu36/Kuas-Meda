@@ -13,3 +13,28 @@
 .animate-scroll {
   animation: scroll 25s linear infinite;
 }
+
+/* Ant Design table dark-mode consistency */
+.dark .ant-table {
+  background: transparent;
+  color: rgb(226 232 240); /* slate-200 */
+}
+
+.dark .ant-table-thead > tr > th {
+  background: rgb(15 23 42); /* slate-900 */
+  color: rgb(226 232 240); /* slate-200 */
+  border-bottom-color: rgb(71 85 105); /* slate-600 */
+}
+
+.dark .ant-table-tbody > tr > td {
+  border-bottom-color: rgb(51 65 85); /* slate-700 */
+  color: rgb(226 232 240); /* slate-200 */
+}
+
+.dark .ant-table-tbody > tr:hover > td {
+  background: rgb(30 41 59); /* slate-800 */
+}
+
+.dark .ant-table-pagination.ant-pagination {
+  color: rgb(226 232 240);
+}

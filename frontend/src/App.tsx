@@ -1,6 +1,7 @@
 // frontend/src/App.tsx
 import React from "react";
 import { Routes, Route } from "react-router-dom";
+import { ConfigProvider, theme as antdTheme } from "antd";
 
 import PublicLayout from "./layouts/PublicLayout";
 import AdminLayout from "./layouts/AdminLayout";
@@ -22,30 +23,48 @@ import PaymentsPage from "./pages/dashboard/PaymentsPage";
 import ProtectedRoute from "./components/routes/ProtectedRoute";
 
 function App() {
-  return (
-    <Routes>
-      {/* PUBLIC */}
-      <Route element={<PublicLayout />}>
-        <Route path="/" element={<HomePage />} />{" "}
-      </Route>
-      {/* AUTH */}
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/change-password" element={<ChangePasswordPage />} />
-      <Route path="/booknow" element={<PublicBookingPage />} />
+  const [isDark, setIsDark] = React.useState(
+    localStorage.getItem("theme") === "dark",
+  );
 
-      {/* PROTECTED DASHBOARD */}
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AdminLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/dashboard/fields" element={<FieldsPage />} />
-          <Route path="/dashboard/owners" element={<OwnersPage />} />
-          <Route path="/dashboard/bookings" element={<BookingPage />} />
-          <Route path="/dashboard/issues" element={<IssuesPage />} />
-          <Route path="/dashboard/payments" element={<PaymentsPage />} />
+  React.useEffect(() => {
+    const onThemeChange = () =>
+      setIsDark(document.documentElement.classList.contains("dark"));
+
+    window.addEventListener("theme-change", onThemeChange);
+    return () => window.removeEventListener("theme-change", onThemeChange);
+  }, []);
+
+  return (
+    <ConfigProvider
+      theme={{
+        algorithm: isDark ? antdTheme.darkAlgorithm : undefined,
+      }}
+    >
+      <Routes>
+        {/* PUBLIC */}
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<HomePage />} />{" "}
         </Route>
-      </Route>
-    </Routes>
+        {/* AUTH */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/change-password" element={<ChangePasswordPage />} />
+        <Route path="/booknow" element={<PublicBookingPage />} />
+
+        {/* PROTECTED DASHBOARD */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AdminLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard/fields" element={<FieldsPage />} />
+            <Route path="/dashboard/owners" element={<OwnersPage />} />
+            <Route path="/dashboard/bookings" element={<BookingPage />} />
+            <Route path="/dashboard/issues" element={<IssuesPage />} />
+            <Route path="/dashboard/payments" element={<PaymentsPage />} />
+          </Route>
+        </Route>
+      </Routes>
+    </ConfigProvider>
   );
 }
 

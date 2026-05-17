@@ -28,7 +28,7 @@ model User {
   password         String?
   additional_phone String?   @unique
   first_login      Boolean   @default(true)
-  role             UserRole  @default(User)  
+  role             UserRole  @default(User)
   approval         String    @default("pending")
   fields           Field[] // One-to-many: user owns fields
   bookings         Booking[] // One-to-many: user bookings
@@ -60,6 +60,7 @@ model Field {
   issues    Issue[] // One-to-many: field issues
   slots     Slot[] // One-to-many: slots
   slotLocks SlotLock[] // One-to-many: slot locks
+  payments  Payment[]
 
   @@index([ownerId])
   @@index([createdAt])
@@ -76,6 +77,7 @@ model Slot {
 
   bookings  Booking[] // opposite relation to Booking
   slotLocks SlotLock[] // opposite relation to SlotLock
+  issues    Issue[]
 
   @@unique([fieldId, startTime, endTime])
   @@index([fieldId])
@@ -84,16 +86,17 @@ model Slot {
 }
 
 model Booking {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   fieldId     String
   slotId      String
   userId      String
   totalPrice  Float
   paymentCode String? // 6-digit payment verification code
-  status      String   @default("pending") // pending / confirmed / cancelled
+  status      String    @default("pending") // pending / confirmed / cancelled
   date        DateTime // booking date
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  payments    Payment[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   // Relations
   field Field @relation(fields: [fieldId], references: [id])
@@ -129,16 +132,38 @@ model Issue {
   title       String
   description String
   status      IssueStatus @default(OPEN)
-  fieldId     String?
-  field       Field?      @relation(fields: [fieldId], references: [id])
+  fieldId     String
+  field       Field       @relation(fields: [fieldId], references: [id])
+  slotId      String
+  slot        Slot        @relation(fields: [slotId], references: [id])
+  attachments Json?
 
   userId String?
   user   User?   @relation("UserCreatedIssues", fields: [userId], references: [id])
 
-  agentId   String?
-  agent     User?    @relation("AgentAssignedIssues", fields: [agentId], references: [id])
+  agentId String?
+  agent   User?   @relation("AgentAssignedIssues", fields: [agentId], references: [id])
+
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+  @@index([status])
+}
+
+model Payment {
+  id            String   @id @default(uuid())
+  booking       Booking  @relation(fields: [bookingId], references: [id])
+  bookingId     String
+  field         Field    @relation(fields: [fieldId], references: [id])
+  fieldId       String
+  amount        Float
+  vat           Float
+  serviceCharge Float
+  total         Float
+  status        String   @default("PENDING")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([bookingId])
   @@index([status])
 }

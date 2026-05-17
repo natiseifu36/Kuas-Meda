@@ -43,6 +43,18 @@ export interface BookingResponse {
     field_name: string;
     price: number;
   };
+  payment?: {
+    id: string;
+    bookingId: string;
+    fieldId: string;
+    amount: number;
+    vat: number;
+    serviceCharge: number;
+    total: number;
+    status: string;
+    createdAt: string;
+    updatedAt: string;
+  };
 }
 
 /**
@@ -51,7 +63,11 @@ export interface BookingResponse {
 export const bookingService = {
   createBooking: async (data: BookingData): Promise<BookingResponse> => {
     const res = await baseApi.post("/bookings/create", data);
-    return res.data.booking;
+    const booking: BookingResponse = {
+      ...res.data.booking,
+      payment: res.data.payment,
+    };
+    return booking;
   },
 
   verifyPayment: async (
@@ -62,6 +78,13 @@ export const bookingService = {
       bookingId,
       code,
     });
-    return res.data.booking;
+
+    // The backend returns booking and payment separately; merge them
+    const booking: BookingResponse = {
+      ...res.data.booking,
+      payment: res.data.payment,
+    };
+
+    return booking;
   },
 };

@@ -1,17 +1,20 @@
 // frontend/src/store/bookingStore.ts
 import { create } from "zustand";
 
-// Type for slot object
+// Slot object
 export interface Slot {
   id: string;
   fieldId: string;
-  fieldName?: string; // <-- add this
+  fieldName?: string;
   startTime: string | Date;
   endTime: string | Date;
   price: number;
+
+  // ✅ Attach confirmed payment
+  payment?: Payment;
 }
 
-// Type for user info
+// User info
 export interface UserInfo {
   fullName: string;
   email: string;
@@ -19,19 +22,30 @@ export interface UserInfo {
   additionalPhone?: string;
 }
 
-// Type for booking state
+// Payment object
+export interface Payment {
+  amount: number;
+  vat: number;
+  serviceCharge: number;
+  total: number;
+}
+
+// Booking state
 interface BookingState {
-  step: number; // 0: select slot, 1: user info, 2: confirm booking, 3: verify OTP, 4: receipt
+  step: number;
   slot: Slot | null;
   userInfo: UserInfo | null;
   paymentCode: string;
   bookingId?: string;
+
+  payment?: Payment;
 
   setStep: (step: number) => void;
   setSlot: (slot: Slot) => void;
   setUserInfo: (data: UserInfo) => void;
   setPaymentCode: (code: string) => void;
   setBookingId: (id: string) => void;
+  setPayment: (payment: Payment) => void;
   reset: () => void;
 }
 
@@ -41,12 +55,14 @@ export const useBookingStore = create<BookingState>((set) => ({
   userInfo: null,
   paymentCode: "",
   bookingId: undefined,
+  payment: undefined,
 
   setStep: (step) => set({ step }),
   setSlot: (slot) => set({ slot }),
   setUserInfo: (userInfo) => set({ userInfo }),
   setPaymentCode: (paymentCode) => set({ paymentCode }),
   setBookingId: (bookingId) => set({ bookingId }),
+  setPayment: (payment) => set({ payment }),
 
   reset: () =>
     set({
@@ -55,6 +71,6 @@ export const useBookingStore = create<BookingState>((set) => ({
       userInfo: null,
       paymentCode: "",
       bookingId: undefined,
+      payment: undefined,
     }),
 }));
- 

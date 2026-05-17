@@ -1,60 +1,69 @@
 // backend/src/controllers/payment.controller.ts
 import { Request, Response } from "express";
-import prisma from "../config/prisma";
-import dayjs from "dayjs";
+import * as paymentService from "../services/payment.service";
 
-
-export const getPaymentsDashboard = async (req: Request, res: Response) => {
+// Get all payments
+export const getPayments = async (req: Request, res: Response) => {
   try {
-    const role = (req as any).user?.role;
-    const userId = (req as any).user?.id;
-
-    // Start of today
-    const startOfToday = dayjs().startOf("day").toDate();
-
-    // Fetch fields based on role
-    let fields;
-    if (role === "Admin") {
-      fields = await prisma.field.findMany({ include: { owner: true } });
-    } else if (role === "Owner") {
-      fields = await prisma.field.findMany({
-        where: { ownerId: userId },
-        include: { owner: true },
-      });
-    } else {
-      return res.status(403).json({ message: "Invalid role" });
-    }
-
-    // Compute payments per field
-    const fieldPayments = await Promise.all(
-      fields.map(async (field) => {
-        const total = await prisma.booking.aggregate({
-          _sum: { totalPrice: true },
-          where: { fieldId: field.id },
-        });
-
-        const today = await prisma.booking.aggregate({
-          _sum: { totalPrice: true },
-          where: { fieldId: field.id, createdAt: { gte: startOfToday } },
-        });
-
-        return {
-          id: field.id,
-          name: field.field_name,
-          location: field.field_location,
-          totalIncome: total._sum.totalPrice || 0,
-          todayIncome: today._sum.totalPrice || 0,
-          owner: { id: field.owner.id, name: field.owner.full_name },
-          vat: ((total._sum.totalPrice || 0) * 0.15).toFixed(2),
-          serviceFee: ((total._sum.totalPrice || 0) * 0.1).toFixed(2),
-          extra25: ((total._sum.totalPrice || 0) * 0.25).toFixed(2),
-        };
-      }),
-    );
-
-    res.json(fieldPayments);
-  } catch (error) {
-    console.error("Error fetching payments dashboard:", error);
-    res.status(500).json({ message: "Failed to fetch payments" });
+    const payments = await paymentService.getAllPayments(req.query);
+    res.json(payments);
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ message: err.message || "Failed to fetch payments" });
   }
 };
+ 
+// Get dashboard summary
+export const getPaymentsDashboard = async (req: Request, res: Response) => {
+  try {
+    const data = await paymentService.getDashboardData();
+    res.json(data);
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ message: err.message || "Failed to fetch dashboard data" });
+  }
+};
+
+// Confirm payment
+export const confirmPayment = async (req: Request, res: Response) => {
+  try {
+    const paymentId = Array.isArray(req.params.id)
+      ? req.params.id[0]
+      : req.params.id;
+    const result = await paymentService.confirmPaymentById(paymentId);
+    res.json(result);
+  } catch (err: any) {
+    res
+      .status(400)
+      .json({ message: err.message || "Failed to confirm payment" });
+  }
+};
+
+// Fail payment
+export const failPayment = async (req: Request, res: Response) => {
+  try {
+    const paymentId = Array.isArray(req.params.id)
+      ? req.params.id[0]
+      : req.params.id;
+    const result = await paymentService.failPaymentById(paymentId);
+    res.json(result);
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ message: err.message || "Failed to update payment" });
+  }
+};
+
+// Create payment
+export const createPayment = async (req: Request, res: Response) => {
+  try {
+    const payment = await paymentService.createPayment(req.body);
+    res.status(201).json(payment);
+  } catch (err: any) {
+    res
+      .status(500)
+      .json({ message: err.message || "Failed to create payment" });
+  }
+}; 

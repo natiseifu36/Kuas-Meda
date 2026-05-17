@@ -1,44 +1,177 @@
 // backend/src/controllers/issue.controller.ts
 import { Request, Response } from "express";
-import { getIssuesForUser, updateIssueStatus } from "../services/issue.service";
-import { UserRole, IssueStatus } from "@prisma/client";
+import { PrismaClient, UserRole, IssueStatus } from "@prisma/client";
 
-interface AuthRequest extends Request {
-  user?: { id: string; role: UserRole };
+const prisma = new PrismaClient();
+
+// Custom type for authenticated requests
+type AuthenticatedRequest = Request & { user: { id: string; role: UserRole } };
+
+// Helper to safely get query params as string
+function normalizeQueryParam(
+  param: string | string[] | undefined,
+): string | undefined {
+  if (!param) return undefined;
+  return Array.isArray(param) ? param[0] : param;
 }
 
-// Fetch issues for logged-in user
-export const fetchIssues = async (req: AuthRequest, res: Response) => {
-  try {
-    const user = req.user;
-    if (!user) return res.status(401).json({ message: "Unauthorized" });
+// ======================
+// USERS: CREATE ISSUE
+// ======================
+export const createIssue = async (req: Request, res: Response) => {
+  const user = (req as AuthenticatedRequest).user;
+  const { title, description, fieldId, slotId, attachments } = req.body;
+  if (!title || !description || !fieldId || !slotId) {
+    res
+      .status(400)
+      .json({ message: "title, description, fieldId and slotId are required" });
+    return;
+  }
 
-    const issues = await getIssuesForUser(user.id, user.role);
+  try {
+    const issue = await prisma.issue.create({
+      data: {
+        title,
+        description,
+        fieldId,
+        slotId,
+        attachments,
+        userId: user?.id,
+      },
+    });
+
+    res.status(201).json(issue);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to create issue" });
+  }
+};
+
+// ======================
+// ADMIN: ASSIGN / REASSIGN ISSUE
+// ======================
+export const assignIssue = async (req: Request, res: Response) => {
+  const user = (req as AuthenticatedRequest).user;
+  if (!user || user.role !== UserRole.Admin) {
+    res.status(403).json({ message: "Unauthorized" });
+    return;
+  }
+
+  const { issueId } = req.params as { issueId: string };
+  const { agentId } = req.body;
+
+  if (!agentId) {
+    res.status(400).json({ message: "agentId is required" });
+    return;
+  }
+
+  try {
+    const issue = await prisma.issue.update({
+      where: { id: issueId },
+      data: { agentId },
+    });
+    res.json(issue);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to assign issue" });
+  }
+};
+
+// ======================
+// ADMIN: RESOLVE ISSUE
+// ======================
+export const resolveIssue = async (req: Request, res: Response) => {
+  const user = (req as AuthenticatedRequest).user;
+  if (!user || user.role !== UserRole.Admin) {
+    res.status(403).json({ message: "Unauthorized" });
+    return;
+  }
+
+  const { issueId } = req.params as { issueId: string };
+
+  try {
+    const issue = await prisma.issue.update({
+      where: { id: issueId },
+      data: { status: IssueStatus.RESOLVED },
+    });
+    res.json(issue);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to resolve issue" });
+  }
+};
+
+// ======================
+// GET ISSUES BASED ON ROLE
+// ======================
+export const getIssues = async (req: Request, res: Response) => {
+  const user = (req as AuthenticatedRequest).user;
+  if (!user) {
+    res.status(403).json({ message: "Unauthorized" });
+    return;
+  }
+
+  try {
+    let issues;
+
+    switch (user.role) {
+      case UserRole.Admin:
+        issues = await prisma.issue.findMany({
+          include: { user: true, agent: true, field: true, slot: true },
+        });
+        break;
+
+      case UserRole.Agent:
+        issues = await prisma.issue.findMany({
+          where: { agentId: user.id },
+          include: { user: true, agent: true, field: true, slot: true },
+        });
+        break;
+
+      case UserRole.Owner:
+        const fields = await prisma.field.findMany({
+          where: { ownerId: user.id },
+          select: { id: true },
+        });
+        const fieldIds = fields.map((f) => f.id);
+
+        issues = await prisma.issue.findMany({
+          where: { fieldId: { in: fieldIds } },
+          include: { user: true, agent: true, field: true, slot: true },
+        });
+        break;
+
+      default:
+        res.status(403).json({ message: "Unauthorized" });
+        return;
+    }
+
     res.json(issues);
-  } catch (err) {
-    console.error(err);
+  } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "Failed to fetch issues" });
   }
 };
 
-// Change issue status (and optionally assign agent)
-export const changeIssueStatus = async (req: AuthRequest, res: Response) => {
+export const getAgents = async (req: Request, res: Response) => {
+  const user = (req as AuthenticatedRequest).user;
+  if (!user || user.role !== UserRole.Admin) {
+    res.status(403).json({ message: "Unauthorized" });
+    return;
+  }
+
   try {
-    const { id } = req.params;
-    if (!id || Array.isArray(id))
-      return res.status(400).json({ message: "Invalid issue id" });
-
-    const { status, agentId } = req.body;
-
-    // Validate status
-    if (!["OPEN", "IN_PROGRESS", "RESOLVED"].includes(status)) {
-      return res.status(400).json({ message: "Invalid status value" });
-    }
-
-    const updated = await updateIssueStatus(id, status as IssueStatus, agentId);
-    res.json(updated);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Failed to update issue" });
+    const agents = await prisma.user.findMany({
+      where: { role: UserRole.Agent },
+      select: {
+        id: true,
+        full_name: true,
+      },
+      orderBy: { full_name: "asc" },
+    });
+    res.json(agents);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to fetch agents" });
   }
 };

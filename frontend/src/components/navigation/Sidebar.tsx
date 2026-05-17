@@ -26,12 +26,12 @@ const Sidebar: React.FC = () => {
     { key: "/dashboard/owners", icon: <UserOutlined />, label: "Owners" },
     { key: "/dashboard/fields", icon: <FieldTimeOutlined />, label: "Fields" },
     { key: "/dashboard/bookings", icon: <BookOutlined />, label: "Bookings" },
+    { key: "/dashboard/payments", icon: <DollarOutlined />, label: "Payments" },
     {
       key: "/dashboard/issues",
       icon: <ExclamationCircleOutlined />,
       label: "Issues",
     },
-    { key: "/dashboard/payments", icon: <DollarOutlined />, label: "Payments" },
     { key: "/dashboard/agents", icon: <TeamOutlined />, label: "Agents" },
   ];
 
@@ -64,8 +64,8 @@ const Sidebar: React.FC = () => {
       <Menu
         theme="dark"
         mode="inline"
-        selectedKeys={[location.pathname]} 
-        onClick={(e) => navigate(e.key as string)} 
+        selectedKeys={[location.pathname]}
+        onClick={(e) => navigate(e.key as string)}
         items={filteredMenuItems}
       />
     </Sider>

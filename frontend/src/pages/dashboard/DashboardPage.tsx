@@ -64,21 +64,22 @@ export default function DashboardPage() {
         ],
       },
       {
-        title: "Issues",
-        link: "/dashboard/issues",
-        stats: [
-          { label: "Total", value: data?.issues?.totalIssues ?? 0 },
-          { label: "Resolved", value: data?.issues?.resolved ?? 0 },
-          { label: "In progress", value: data?.issues?.inProgress ?? 0 },
-        ],
-      },
-      {
         title: "Payments",
         link: "/dashboard/payments",
         stats: [
           { label: "Today (ETB)", value: data?.payments?.todayIncome ?? 0 },
           { label: "Week (ETB)", value: data?.payments?.weekIncome ?? 0 },
           { label: "Total (ETB)", value: data?.payments?.totalIncome ?? 0 },
+          { label: "Profit (ETB)", value: data?.payments?.profit ?? 0 },
+        ],
+      },
+      {
+        title: "Issues",
+        link: "/dashboard/issues",
+        stats: [
+          { label: "Total", value: data?.issues?.totalIssues ?? 0 },
+          { label: "Resolved", value: data?.issues?.resolved ?? 0 },
+          { label: "In progress", value: data?.issues?.inProgress ?? 0 },
         ],
       },
       {
@@ -124,6 +125,15 @@ export default function DashboardPage() {
           { label: "Total (ETB)", value: data?.payments?.totalIncome ?? 0 },
         ],
       },
+      {
+        title: "Issues",
+        link: "/dashboard/issues",
+        stats: [
+          { label: "Total", value: data?.issues?.totalIssues ?? 0 },
+          { label: "Resolved", value: data?.issues?.resolved ?? 0 },
+          { label: "In progress", value: data?.issues?.inProgress ?? 0 },
+        ],
+      },
     );
   }
 
@@ -153,7 +163,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="p-6 bg-slate-100/60 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
       <h1 className="text-2xl font-bold mb-6">{role} Dashboard</h1>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {cards.map((card, idx) => (

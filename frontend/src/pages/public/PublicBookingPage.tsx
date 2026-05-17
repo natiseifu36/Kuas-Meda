@@ -1,30 +1,39 @@
 // frontend/src/pages/public/PublicBookingPage.tsx
 import React, { useEffect, useState } from "react";
-import { DatePicker, TimePicker, Button, message } from "antd";
+import { DatePicker, TimePicker, Button, message, Spin } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import {
   getAvailableFields,
-  FieldWithBookingStatus,
+  getSlotsByField,
+  FieldSummary,
+  Slot,
 } from "../../api/publicApi";
 import PublicSlotGrid from "../../components/ui/PublicSlotGrid";
 import BookingModal from "../../components/booking/BookingModal";
+import PublicIssueModal from "../../components/forms/PublicIssueModal";
 import { useBookingStore } from "../../store/bookingStore";
-import { Link, useNavigate } from "react-router-dom";
-import IssuePage from "../dashboard/IssuesPage";
+import { Link } from "react-router-dom";
 
 const PublicBookingPage: React.FC = () => {
-  const navigate = useNavigate();
-  const [time, setTime] = useState<Dayjs | null>(null);
-  const [fields, setFields] = useState<FieldWithBookingStatus[]>([]);
+  const [fields, setFields] = useState<FieldSummary[]>([]);
+  const [selectedField, setSelectedField] = useState<FieldSummary | null>(null);
+  const [slots, setSlots] = useState<Slot[]>([]);
   const [view, setView] = useState<"list" | "slots">("list");
-  const [selectedField, setSelectedField] =
-    useState<FieldWithBookingStatus | null>(null);
+  const [time, setTime] = useState<Dayjs | null>(null);
 
   const { slot, setSlot, setStep } = useBookingStore();
 
+  // ✅ Issue modal state
+  const [issueModalOpen, setIssueModalOpen] = useState(false);
+
+  // ✅ Loading states
+  const [loadingFields, setLoadingFields] = useState(false);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+
+  // Initialize date
   const [date, setDate] = useState<Dayjs>(() => {
-    const savedDate = localStorage.getItem("selectedDate");
-    return savedDate ? dayjs(savedDate) : dayjs();
+    const saved = localStorage.getItem("selectedDate");
+    return saved ? dayjs(saved) : dayjs();
   });
 
   useEffect(() => {
@@ -32,7 +41,7 @@ const PublicBookingPage: React.FC = () => {
   }, [date, time]);
 
   const fetchFields = async () => {
-    if (!date) return;
+    setLoadingFields(true);
     try {
       const availableFields = await getAvailableFields(
         date.format("YYYY-MM-DD"),
@@ -41,52 +50,57 @@ const PublicBookingPage: React.FC = () => {
       setFields(availableFields);
     } catch {
       message.error("Failed to fetch fields.");
+    } finally {
+      setLoadingFields(false);
     }
   };
 
-  const handleViewSlots = (field: FieldWithBookingStatus) => {
+  const handleViewSlots = async (field: FieldSummary) => {
     setSelectedField(field);
     setView("slots");
+    setLoadingSlots(true);
+
+    try {
+      const slotsData = await getSlotsByField(
+        field.id,
+        date.format("YYYY-MM-DD"),
+      );
+      setSlots(slotsData);
+    } catch {
+      message.error("Failed to fetch slots.");
+    } finally {
+      setLoadingSlots(false);
+    }
   };
 
   const handleBackToList = () => {
     setView("list");
     setSelectedField(null);
+    setSlots([]);
   };
 
   const handleBookSlot = (fieldId: string, slotId: string) => {
     const field = fields.find((f) => f.id === fieldId);
     if (!field) return;
 
-    const foundSlot = field.slots.find((s) => s.id === slotId);
-    if (!foundSlot) return;
+    const selectedSlot = slots.find((s) => s.id === slotId);
+    if (!selectedSlot) return;
 
     setSlot({
-      id: foundSlot.id,
+      id: selectedSlot.id,
       fieldId: field.id,
       fieldName: field.field_name,
-      startTime: foundSlot.startTime,
-      endTime: foundSlot.endTime ?? foundSlot.startTime,
+      startTime: selectedSlot.startTime,
+      endTime: selectedSlot.endTime ?? selectedSlot.startTime,
       price: field.price ?? 0,
     });
 
-    // Open the booking modal
     setStep(0);
-  };
-
-  const handleReportIssue = () => {
-    if (!selectedField && fields.length === 0) return;
-    navigate("/report-issue", {
-      state: {
-        fieldId: selectedField?.id ?? fields[0].id,
-        fieldName: selectedField?.field_name ?? fields[0].field_name,
-      },
-    });
   };
 
   return (
     <div className="bg-gray-100 dark:bg-slate-900 min-h-screen text-gray-900 dark:text-gray-100 transition-colors duration-300">
-      {/* MAIN HERO (List Page) */}
+      {/* Header */}
       {view === "list" && (
         <header
           className="relative bg-cover bg-center h-64 md:h-72 text-white"
@@ -100,12 +114,21 @@ const PublicBookingPage: React.FC = () => {
           >
             ← Back to Home
           </Link>
+
+          {/* Report Issue */}
+          <Button
+            onClick={() => setIssueModalOpen(true)}
+            className="absolute top-20 z-20 bg-red-500 hover:bg-red-600 text-white font-bold rounded-full shadow-lg "
+          >
+            Report Issue
+          </Button>
+
           <div className="absolute inset-0 bg-black/40 flex flex-col justify-center items-center">
             <h1 className="text-4xl md:text-5xl font-bold drop-shadow-lg text-center">
               ⚽ Book Your Football Field
             </h1>
             <p className="mt-2 text-lg md:text-xl text-yellow-300 font-semibold text-center">
-              Find and reserve the best fields near you
+              Find and reserve the best fields near your area.
             </p>
           </div>
         </header>
@@ -123,6 +146,9 @@ const PublicBookingPage: React.FC = () => {
                   localStorage.setItem("selectedDate", d.format("YYYY-MM-DD"));
                 }
               }}
+              disabledDate={(current) =>
+                current && current < dayjs().startOf("day")
+              }
               className="w-full sm:w-64"
             />
             <TimePicker
@@ -134,6 +160,7 @@ const PublicBookingPage: React.FC = () => {
             />
             <Button
               type="primary"
+              loading={loadingFields}
               onClick={fetchFields}
               className="w-full sm:w-auto bg-yellow-500 border-yellow-500 hover:bg-yellow-600 hover:border-yellow-600 text-black font-bold"
             >
@@ -143,84 +170,54 @@ const PublicBookingPage: React.FC = () => {
         </section>
       )}
 
-      {/* FIELD CARDS */}
+      {/* Field List */}
       {view === "list" && (
-        <section className="max-w-6xl mx-auto px-6 mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {fields.map((field) => {
-            const availableSlots = field.slots.filter(
-              (s) => !s.isBooked && !s.isMissed,
-            ).length;
-
-            return (
-              <div
-                key={field.id}
-                className="bg-white dark:bg-slate-800 shadow-xl rounded-xl overflow-hidden hover:scale-105 transition-transform duration-300 transition-colors"
-              >
-                <img
-                  src={"/src/assets/images/football_field.jpg"}
-                  className="h-48 w-full object-cover"
-                />
-                <div className="p-4">
-                  <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100">
-                    {field.field_name}
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-300">
-                    {field.field_location}
-                  </p>
-                  <div className="mt-2 flex items-center justify-between">
-                    <span
-                      className={`px-3 py-1 rounded-full text-white font-semibold ${
-                        availableSlots > 0 ? "bg-green-500" : "bg-red-500"
-                      }`}
-                    >
-                      {availableSlots} Slots
-                    </span>
-                    <Button
-                      type="primary"
-                      className="bg-yellow-500 hover:bg-yellow-600 text-black font-bold"
-                      onClick={() => handleViewSlots(field)}
-                    >
-                      View Slots
-                    </Button>
+        <Spin spinning={loadingFields}>
+          <section className="max-w-6xl mx-auto px-6 mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {fields.length === 0 ? (
+              <div className="col-span-full text-center text-gray-700 dark:text-gray-300 py-12">
+                No fields available for this date/time.
+              </div>
+            ) : (
+              fields.map((field) => (
+                <div
+                  key={field.id}
+                  className="bg-white dark:bg-slate-800 shadow-xl rounded-xl overflow-hidden hover:scale-105 transition-all duration-300"
+                >
+                  <img
+                    src={"/src/assets/images/football_field.jpg"}
+                    className="h-48 w-full object-cover"
+                  />
+                  <div className="p-4">
+                    <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100">
+                      {field.field_name}
+                    </h3>
+                    <p className="text-gray-600 dark:text-gray-300">
+                      {field.field_location}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="px-3 py-1 rounded-full text-white font-semibold bg-green-500">
+                        {Number(field.slotsCount ?? 0)} Slots
+                      </span>
+                      <Button
+                        type="primary"
+                        className="bg-yellow-500 hover:bg-yellow-600 text-black font-bold"
+                        onClick={() => handleViewSlots(field)}
+                      >
+                        View Slots
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </section>
+              ))
+            )}
+          </section>
+        </Spin>
       )}
 
-      {/* REPORT ISSUE BUTTON */}
-      {fields.length > 0 && view === "list" && (
-        <div className="mt-6 flex justify-center">
-          <Button
-            type="primary"
-            className="bg-red-500 hover:bg-red-600 text-white font-bold"
-            onClick={<IssuePage />}
-          >
-            Report an Issue
-          </Button>
-        </div>
-      )}
-
-      {/* SLOT GRID VIEW */}
+      {/* Slots View */}
       {view === "slots" && selectedField && (
         <div className="max-w-6xl mx-auto px-6 mt-6">
-          {/* Mini Hero */}
-          <div
-            className="relative bg-cover bg-center h-32 rounded-xl overflow-hidden mb-4"
-            style={{
-              backgroundImage: "url('/src/assets/images/football_field2.jpg')",
-            }}
-          >
-            <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-              <h2 className="text-2xl md:text-3xl font-bold text-yellow-300 text-center drop-shadow-lg">
-                {selectedField.field_name} Slots
-              </h2>
-            </div>
-          </div>
-
-          {/* Back to Fields Button */}
           <Button
             onClick={handleBackToList}
             className="mb-4 sticky top-4 left-0 z-50 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow"
@@ -228,20 +225,23 @@ const PublicBookingPage: React.FC = () => {
             ← Back to Fields
           </Button>
 
-          {/* Slot Grid */}
-          <div className="bg-white dark:bg-slate-800 shadow-xl rounded-xl p-6 transition-colors duration-300">
+          <Spin spinning={loadingSlots}>
             <PublicSlotGrid
-              slots={selectedField.slots.filter(
-                (s) => !s.isBooked && !s.isMissed,
-              )}
+              slots={slots.filter((s) => !s.isBooked && !s.isMissed)}
               onBook={(slotId) => handleBookSlot(selectedField.id, slotId)}
             />
-          </div>
+          </Spin>
         </div>
       )}
 
       {/* Booking Modal */}
       <BookingModal open={!!slot} onClose={() => setStep(0)} />
+
+      {/* Issue Modal */}
+      <PublicIssueModal
+        open={issueModalOpen}
+        onClose={() => setIssueModalOpen(false)}
+      />
     </div>
   );
 };

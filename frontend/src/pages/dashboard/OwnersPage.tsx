@@ -27,20 +27,23 @@ export default function OwnersPage() {
       </Link>
 
       <div className="overflow-x-auto">
-        <table className="min-w-full bg-white border border-gray-200 shadow-sm rounded-lg">
-          <thead className="bg-gray-100">
+        <table className="min-w-full bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-sm rounded-lg">
+          <thead className="bg-gray-100 dark:bg-slate-700">
             <tr>
-              <th className="py-3 px-6 text-left">Name</th>
-              <th className="py-3 px-6 text-left">Registered</th>
-              <th className="py-3 px-6 text-left">Status</th>
-              <th className="py-3 px-6 text-left">Actions</th>
+              <th className="py-3 px-6 text-left text-gray-900 dark:text-slate-100">Name</th>
+              <th className="py-3 px-6 text-left text-gray-900 dark:text-slate-100">Registered</th>
+              <th className="py-3 px-6 text-left text-gray-900 dark:text-slate-100">Status</th>
+              <th className="py-3 px-6 text-left text-gray-900 dark:text-slate-100">Actions</th>
             </tr>
           </thead>
 
           <tbody>
             {pendingOwners.length > 0 ? (
               pendingOwners.map((owner) => (
-                <tr key={owner.id} className="border-t hover:bg-gray-50">
+                <tr
+                  key={owner.id}
+                  className="border-t border-gray-200/70 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600"
+                >
                   <td className="py-3 px-6">{owner.full_name}</td>
                   <td className="py-3 px-6">
                     {new Date(owner.createdAt).toLocaleDateString()}
@@ -67,7 +70,7 @@ export default function OwnersPage() {
               ))
             ) : (
               <tr>
-                <td colSpan={4} className="py-4 text-center text-gray-500">
+                <td colSpan={4} className="py-4 text-center text-gray-500 dark:text-slate-400">
                   No pending owners
                 </td>
               </tr>

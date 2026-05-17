@@ -117,3 +117,8 @@ export const getSlotsForField = async (date: string, fieldId: string) => {
   );
   return res.data;
 };
+
+export const generateSlotsForField = async (fieldId: string, date?: string) => {
+  const res = await baseAPI.post("/slots/generate", { fieldId, date });
+  return res.data;
+};

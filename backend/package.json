@@ -5,7 +5,13 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "ts-node server.ts"
+    "seed": "ts-node prisma/seed.ts",
+    "dev": "ts-node server.ts",
+    "prisma:generate": "prisma generate",
+    "postinstall": "prisma generate"
+  },
+  "prisma": {
+    "seed": "ts-node src/config/seed.ts"
   },
   "keywords": [],
   "author": "",

@@ -2,6 +2,7 @@
 import prisma from "../config/prisma";
 import otpService from "./otp.service";
 import emailService from "./email.service";
+import * as paymentService from "./payment.service";
 
 interface BookingInput {
   fullName: string;
@@ -11,75 +12,73 @@ interface BookingInput {
   fieldId: string;
   slotId: string;
   date: string | Date;
+  paymentMethod?: string;
 }
 
 class BookingService {
-  async createBookingWithUser(input: BookingInput) {
-    const { fullName, email, phone, additionalPhone, fieldId, slotId, date,  } =
+  // Create booking AND payment
+  async createBookingWithPayment(input: BookingInput) {
+    const { fullName, email, phone, additionalPhone, fieldId, slotId, date } =
       input;
 
-    // Create or update user
-    const user = await prisma.user.upsert({
-      where: { email },
-      update: {
-        full_name: fullName,
-        phone,
-        additional_phone: additionalPhone,
-      },
-      create: {
-        full_name: fullName,
-        email,
-        phone,
-        additional_phone: additionalPhone,
-        role: "User",
-      },
-    });
-
-    // Get field
-    const field = await prisma.field.findUnique({
-      where: { id: fieldId},
-    });
-
-    if (!field) {
-      throw new Error("Field not found");
-    }
-
-    // Check slot availability
-    const existingBooking = await prisma.booking.findFirst({
+    // 1️⃣ Check and create user
+    let user = await prisma.user.findFirst({
       where: {
-        fieldId,
-        slotId,
-        date: new Date(date),
-        status: "confirmed",
+        OR: [{ email }, { phone }],
       },
     });
 
-    if (existingBooking) {
-      throw new Error("Slot already booked");
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          full_name: fullName,
+          email,
+          phone,
+          additional_phone: additionalPhone,
+          role: "User",
+        },
+      });
     }
 
-    // Generate OTP
+    // 2️⃣ Get field
+    const field = await prisma.field.findUnique({ where: { id: fieldId } });
+    if (!field) throw new Error("Field not found");
+
+    // 3️⃣ Check slot availability
+    const existingBooking = await prisma.booking.findFirst({
+      where: { fieldId, slotId, date: new Date(date), status: "confirmed" },
+    });
+    if (existingBooking) throw new Error("Slot already booked");
+
+    // 4️⃣ Generate OTP
     const paymentCode = otpService.generateOtp(6);
 
-    // Create booking
+    // 5️⃣ Create booking
     const booking = await prisma.booking.create({
       data: {
         fieldId,
         slotId,
         userId: user.id,
         date: new Date(date),
-        totalPrice: field.price,
         status: "pending",
         paymentCode,
+        totalPrice: 0,
       },
-      include: {
-        user: true,
-        field: true,
-        slot: true,
-      },
+      include: { user: true, field: true, slot: true },
     });
 
-    // Send OTP email
+    // 6️⃣ Create payment record
+    const payment = await paymentService.createPayment({
+      bookingId: booking.id,
+    });
+
+    // Update booking totalPrice with payment total
+    await prisma.booking.update({
+      where: { id: booking.id },
+      data: { totalPrice: payment.total },
+    });
+
+    // 7️⃣ Send OTP email safely
     try {
       await emailService.sendEmail({
         from: process.env.FROM_EMAIL,
@@ -98,45 +97,42 @@ class BookingService {
       console.error("Failed to send OTP email:", err);
     }
 
-    return booking;
-  } 
+    return { booking, payment };
+  }
 
-  async verifyPayment(bookingId: string, code: string) {
+  // Verify payment using OTP AND return payment info
+  async verifyPaymentWithDetails(bookingId: string, code: string) {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: { user: true, field: true, slot: true },
     });
+    if (!booking) throw new Error("Booking not found");
+    if (booking.paymentCode !== code) throw new Error("Invalid OTP");
 
-    if (!booking) {
-      throw new Error("Booking not found");
-    }
+    // 1️⃣ Get payment record first
+    const payment = await prisma.payment.findFirst({ where: { bookingId } });
+    if (!payment) throw new Error("Payment not found for booking");
 
-    if (booking.paymentCode !== code) {
-      throw new Error("Invalid OTP");
-    }
-
-    // Update booking
+    // 2️⃣ Confirm booking
     const updatedBooking = await prisma.booking.update({
       where: { id: bookingId },
-      data: {
-        status: "confirmed",
-      },
-      include: {
-        user: true,
-        field: true,
-        slot: true,
-      },
+      data: { status: "confirmed" },
+      include: { user: true, field: true, slot: true },
     });
 
-    // Assign slot to user
+    // 3️⃣ Update payment using its unique ID
+    const updatedPayment = await prisma.payment.update({
+      where: { id: payment.id }, // ✅ Use unique ID instead of bookingId
+      data: { status: "CONFIRMED" },
+    });
+
+    // 4️⃣ Assign slot to user
     await prisma.slot.update({
       where: { id: booking.slotId },
-      data: {
-        userId: booking.userId,
-      },
+      data: { userId: booking.userId },
     });
 
-    // Send confirmation email
+    // 5️⃣ Send confirmation email
     try {
       await emailService.sendEmail({
         from: process.env.FROM_EMAIL,
@@ -145,14 +141,13 @@ class BookingService {
         html: `
           <h2>Hello ${booking.user.full_name}</h2>
           <p>Your booking is confirmed.</p>
-
           <ul>
             <li>Field: ${booking.field.field_name}</li>
             <li>Date: ${booking.date.toDateString()}</li>
             <li>Time: ${booking.slot.startTime.toLocaleTimeString()} - ${booking.slot.endTime.toLocaleTimeString()}</li>
-            <li>Amount Paid: ${booking.totalPrice} ETB</li>
+            <li>Amount Paid: ${updatedPayment.total} ETB</li>
+            <li>Booking ID: ${booking.id}</li>
           </ul>
-
           <p>Thank you for choosing Kuas-Meda!</p>
           <br/>
           <strong>Kuas-Meda Team</strong>
@@ -162,8 +157,8 @@ class BookingService {
       console.error("Failed to send confirmation email:", err);
     }
 
-    return updatedBooking;
+    return { updatedBooking, payment: updatedPayment };
   }
 }
 
-export const bookingService = new BookingService(); 
+export const bookingService = new BookingService();
