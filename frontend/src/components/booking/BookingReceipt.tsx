@@ -12,8 +12,12 @@ export default function BookingReceipt({ onFinish }: Props) {
   const { slot, userInfo, bookingId } = useBooking();
   const payment = resolvePaymentDetails(slot);
   const fieldLabel = slot?.fieldName || slot?.fieldId || "Selected Field";
-  const startDate = slot?.startTime ? new Date(slot.startTime) : null;
-  const endDate = slot?.endTime ? new Date(slot.endTime) : null;
+  const startDate = slot?.startTime
+    ? slot.startTime instanceof Date ? slot.startTime : new Date(slot.startTime)
+    : null;
+  const endDate = slot?.endTime
+    ? slot.endTime instanceof Date ? slot.endTime : new Date(slot.endTime)
+    : null;
 
   return (
     <Result
