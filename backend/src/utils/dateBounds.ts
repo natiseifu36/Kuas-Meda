@@ -2,7 +2,7 @@ const ETHIOPIA_UTC_OFFSET_HOURS = 3;
 
 /** Parse an ISO calendar date as Ethiopia (Africa/Addis_Ababa) calendar parts. */
 export function parseDateString(dateStr: string) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(dateStr);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   if (!match) throw new Error("Date must use YYYY-MM-DD format.");
   const y = Number(match[1]);
   const m = Number(match[2]);
