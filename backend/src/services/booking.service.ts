@@ -11,6 +11,7 @@ interface BookingInput {
   fieldId: string;
   slotId: string;
   date: string | Date;
+  termsAccepted: boolean;
 }
 
 const PAYMENT_CODE_TTL_MS = 10 * 60 * 1000;
@@ -28,6 +29,7 @@ class BookingService {
     if (!fullName || !email || !phone || !input.fieldId || !input.slotId) {
       throw new Error("Please provide all required booking details.");
     }
+    if (input.termsAccepted !== true) throw new Error("You must accept the booking terms to continue.");
     if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       throw new Error("Please provide a valid email address.");
     }
@@ -130,6 +132,7 @@ class BookingService {
           date: slot.startTime,
           status: "pending",
           paymentCode,
+          termsAccepted: true,
           totalPrice: total,
         },
         include: { user: true, field: true, slot: true },
