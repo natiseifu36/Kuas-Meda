@@ -15,9 +15,10 @@ export const createBooking = async (req: Request, res: Response) => {
     const result = await bookingService.createBookingWithPayment({
       fullName, email, phone, additionalPhone, fieldId, slotId, date, termsAccepted,
     });
+    const { paymentCode: _privateCode, ...safeBooking } = result.booking;
     return res.status(201).json({
       message: "Booking temporarily reserved. A six-digit code was sent to your email.",
-      booking: result.booking,
+      booking: safeBooking,
       payment: result.payment,
       codeExpiresInSeconds: 600,
     });
