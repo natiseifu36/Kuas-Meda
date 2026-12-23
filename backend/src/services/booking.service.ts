@@ -22,22 +22,22 @@ class BookingService {
   async createBookingWithPayment(input: BookingInput) {
     const fullName = String(input.fullName || "").trim();
     const email = String(input.email || "").trim().toLowerCase();
-    const phone = String(input.phone || "").replace(/[\\s-]/g, "");
+    const phone = String(input.phone || "").replace(/[\s-]/g, "");
     const additionalPhone = input.additionalPhone
-      ? String(input.additionalPhone).replace(/[\\s-]/g, "")
+      ? String(input.additionalPhone).replace(/[\s-]/g, "")
       : undefined;
 
     if (!fullName || !email || !phone || !input.fieldId || !input.slotId) {
       throw new Error("Please provide all required booking details.");
     }
     if (input.termsAccepted !== true) throw new Error("You must accept the booking terms to continue.");
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new Error("Please provide a valid email address.");
     }
-    if (!/^(\\+251|0)9\\d{8}$/.test(phone)) {
+    if (!/^(\+251|0)9\d{8}$/.test(phone)) {
       throw new Error("Enter a valid Ethiopian mobile number.");
     }
-    if (additionalPhone && !/^(\\+251|0)9\\d{8}$/.test(additionalPhone)) {
+    if (additionalPhone && !/^(\+251|0)9\d{8}$/.test(additionalPhone)) {
       throw new Error("Enter a valid additional Ethiopian mobile number.");
     }
 
@@ -197,7 +197,7 @@ class BookingService {
   }
 
   async verifyPaymentWithDetails(bookingId: string, code: string) {
-    if (!/^\\d{6}$/.test(String(code))) throw new Error("Enter the six-digit code.");
+    if (!/^\d{6}$/.test(String(code))) throw new Error("Enter the six-digit code.");
 
     const result = await prisma.$transaction(async (tx) => {
       const initial = await tx.booking.findUnique({ where: { id: bookingId } });
