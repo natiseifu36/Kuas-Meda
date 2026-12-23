@@ -13,6 +13,8 @@ import BookingModal from "../../components/booking/BookingModal";
 import PublicIssueModal from "../../components/forms/PublicIssueModal";
 import { useBookingStore } from "../../store/bookingStore";
 import { Link } from "react-router-dom";
+import footballFieldBanner from "../../assets/images/football_field2.jpg";
+import footballFieldCard from "../../assets/images/football_field.jpg";
 
 const PublicBookingPage: React.FC = () => {
   const [fields, setFields] = useState<FieldSummary[]>([]);
@@ -105,7 +107,7 @@ const PublicBookingPage: React.FC = () => {
         <header
           className="relative bg-cover bg-center h-64 md:h-72 text-white"
           style={{
-            backgroundImage: "url('/src/assets/images/football_field2.jpg')",
+            backgroundImage: "url(" + footballFieldBanner + ")",
           }}
         >
           <Link
@@ -185,7 +187,8 @@ const PublicBookingPage: React.FC = () => {
                   className="bg-white dark:bg-slate-800 shadow-xl rounded-xl overflow-hidden hover:scale-105 transition-all duration-300"
                 >
                   <img
-                    src={"/src/assets/images/football_field.jpg"}
+                    src={footballFieldCard}
+                    alt={field.field_name}
                     className="h-48 w-full object-cover"
                   />
                   <div className="p-4">
