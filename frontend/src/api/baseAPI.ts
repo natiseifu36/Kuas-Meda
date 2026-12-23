@@ -1,11 +1,8 @@
-// src/api/baseAPI.ts
-
 import axios from "axios";
 
-// In dev: hit backend directly (avoids proxy issues). In prod: use relative /api.
-const baseURL =
-  import.meta.env.DEV ? "http://localhost:5000/api" : "/api";
-
+// In development, connect through the laptop's local network IP.
+// In production, use the relative API path.
+const baseURL = import.meta.env.DEV ? "http://192.168.1.3:5000/api" : "/api";
 const baseAPI = axios.create({
   baseURL,
   withCredentials: true,
