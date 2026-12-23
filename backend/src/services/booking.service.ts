@@ -1,5 +1,6 @@
 // backend/src/services/booking.service.ts
 import prisma from "../config/prisma";
+import crypto from "crypto";
 import otpService from "./otp.service";
 import emailService from "./email.service";
 
@@ -131,7 +132,7 @@ class BookingService {
           userId: user!.id,
           date: slot.startTime,
           status: "pending",
-          paymentCode,
+          paymentCode: crypto.createHash("sha256").update(paymentCode).digest("hex"),
           termsAccepted: true,
           totalPrice: total,
         },
@@ -213,18 +214,16 @@ class BookingService {
       });
       if (!booking) throw new Error("Booking not found.");
       if (booking.status !== "pending") throw new Error("This booking is no longer awaiting payment.");
-      if (!booking.paymentCode || booking.paymentCode !== code) throw new Error("Invalid six-digit code.");
+      const suppliedHash = crypto.createHash("sha256").update(code).digest("hex");
+      const storedHash = booking.paymentCode || "";
+      const codeMatches = storedHash.length === suppliedHash.length &&
+        crypto.timingSafeEqual(Buffer.from(storedHash), Buffer.from(suppliedHash));
+      if (!codeMatches) throw new Error("Invalid six-digit code.");
       if (Date.now() - booking.createdAt.getTime() > PAYMENT_CODE_TTL_MS) {
-        await tx.booking.update({
-          where: { id: bookingId },
-          data: { status: "cancelled", paymentCode: null },
-        });
-        await tx.payment.updateMany({
-          where: { bookingId, status: "PENDING" },
-          data: { status: "FAILED" },
-        });
+        await tx.booking.update({ where: { id: bookingId }, data: { status: "cancelled", paymentCode: null } });
+        await tx.payment.updateMany({ where: { bookingId, status: "PENDING" }, data: { status: "FAILED" } });
         await tx.slotLock.deleteMany({ where: { slotId: booking.slotId } });
-        throw new Error("This code has expired. Please start a new booking.");
+        return { expired: true as const };
       }
 
       const lock = await tx.slotLock.findFirst({
@@ -250,8 +249,10 @@ class BookingService {
       });
       await tx.slotLock.deleteMany({ where: { slotId: booking.slotId } });
 
-      return { updatedBooking, payment: updatedPayment };
+      return { expired: false as const, updatedBooking, payment: updatedPayment };
     });
+
+    if (result.expired) throw new Error("This code has expired. Please start a new booking.");
 
     try {
       await emailService.sendEmail({
