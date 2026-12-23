@@ -7,7 +7,7 @@ const { getDayBounds, slotAtLocalHour, ethiopiaHour } = require("../utils/dateBo
 
 test("OTP generator always returns exactly six numeric digits", () => {
   for (let i = 0; i < 2000; i++) {
-    assert.match(otpService.generateOtp(6), /^\\d{6}$/);
+    assert.match(otpService.generateOtp(6), /^\d{6}$/);
   }
 });
 
