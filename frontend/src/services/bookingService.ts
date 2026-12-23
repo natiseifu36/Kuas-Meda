@@ -6,6 +6,7 @@ export interface UserInfo {
   email: string;
   phone: string;
   additionalPhone?: string;
+  termsAccepted: boolean;
 }
 
 export interface BookingData extends UserInfo {
@@ -16,15 +17,12 @@ export interface BookingData extends UserInfo {
 
 export interface BookingResponse {
   id: string;
-  paymentCode: string;
-  status: "pending" | "confirmed";
+  status: "pending" | "confirmed" | "cancelled";
   totalPrice: number;
   date: string;
-
   userId: string;
   slotId: string;
   fieldId: string;
-
   user: {
     id: string;
     full_name: string;
@@ -57,34 +55,14 @@ export interface BookingResponse {
   };
 }
 
-/**
- * Booking service wrapper
- */
 export const bookingService = {
   createBooking: async (data: BookingData): Promise<BookingResponse> => {
-    const res = await baseApi.post("/bookings/create", data);
-    const booking: BookingResponse = {
-      ...res.data.booking,
-      payment: res.data.payment,
-    };
-    return booking;
+    const response = await baseApi.post("/bookings/create", data);
+    return { ...response.data.booking, payment: response.data.payment };
   },
 
-  verifyPayment: async (
-    bookingId: string,
-    code: string,
-  ): Promise<BookingResponse> => {
-    const res = await baseApi.post("/bookings/verify-payment", {
-      bookingId,
-      code,
-    });
-
-    // The backend returns booking and payment separately; merge them
-    const booking: BookingResponse = {
-      ...res.data.booking,
-      payment: res.data.payment,
-    };
-
-    return booking;
+  verifyPayment: async (bookingId: string, code: string): Promise<BookingResponse> => {
+    const response = await baseApi.post("/bookings/verify-payment", { bookingId, code });
+    return { ...response.data.booking, payment: response.data.payment };
   },
 };
