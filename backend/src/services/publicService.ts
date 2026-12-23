@@ -60,7 +60,7 @@ export const getAvailableFields = async (date: string, time?: string) => {
           fieldId: field.id,
           startTime: { gte: startOfDay, lte: endOfDay },
         },
-        select: { userId: true, startTime: true },
+        select: { userId: true, startTime: true, slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } } },
       });
     }
 
