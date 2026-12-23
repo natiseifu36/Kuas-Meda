@@ -1,4 +1,4 @@
-// services/login.service.ts
+// backend/src/services/login.service.ts
 import jwt from "jsonwebtoken";
 import prisma from "../config/prisma";
 import { verifyPassword } from "../config/hash";
@@ -8,32 +8,40 @@ interface LoginRequest {
   password: string;
 }
 
-const JWT_SECRET = process.env.JWT_SECRET || "supersecret"; // ensure JWT_SECRET is in .env
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("Server authentication is not configured. Set a JWT_SECRET of at least 32 characters.");
+  }
+  return secret;
+}
 
 export async function loginUser({ email, password }: LoginRequest) {
-  // 1️⃣ Find user by email
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) throw new Error("User not found");
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  if (!normalizedEmail || !password) throw new Error("Email and password are required.");
 
-  // 2️⃣ Check password
-  if (!user.password) throw new Error("User has no password set");
+  const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+  if (!user || !user.password) throw new Error("Invalid email or password.");
+
   const validPassword = await verifyPassword(password, user.password);
-  if (!validPassword) throw new Error("Invalid password");
+  if (!validPassword) throw new Error("Invalid email or password.");
 
-  // 3️⃣ Create JWT token (include role so auth middleware can authorize admin routes)
+  if (user.role === "Owner" && user.approval !== "approved") {
+    throw new Error("Your owner account is awaiting approval.");
+  }
+  if (user.role === "Agent" && user.approval !== "approved") {
+    throw new Error("Your agent account is not active.");
+  }
+
   const token = jwt.sign(
     { id: user.id, email: user.email, role: user.role },
-    JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: "1h" },
   );
 
-  // 4️⃣ Return user info & token
-  const { password: _, ...userData } = user; // remove password
+  const { password: _password, ...userData } = user;
   return {
-    user: {
-      ...userData,
-      firstTimeLogin: user.first_login, // important for frontend routing
-    },
+    user: { ...userData, firstTimeLogin: user.first_login },
     token,
   };
 }
