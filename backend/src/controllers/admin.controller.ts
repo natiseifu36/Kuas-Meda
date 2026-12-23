@@ -3,22 +3,20 @@ import { Request, Response } from "express";
 import prisma from "../config/prisma";
 import { IssueStatus } from "@prisma/client";
 import dayjs from "dayjs";
+import { getDayBounds, ethiopiaDateString } from "../utils/dateBounds";
 
 export const getDashboard = async (req: Request, res: Response) => {
   try {
     const role = (req as any).user?.role;
     const ownerId = (req as any).user?.id;
 
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-
-    const endOfToday = new Date(startOfToday);
-    endOfToday.setDate(endOfToday.getDate() + 1);
-
+    const todayEthiopia = ethiopiaDateString(new Date());
+    const { startOfDay: startOfToday, endOfDay: endOfToday } = getDayBounds(todayEthiopia);
     const now = new Date();
 
-    const startOfWeek = new Date(startOfToday);
-    startOfWeek.setDate(startOfToday.getDate() - startOfToday.getDay());
+    const todayUtc = new Date(`${todayEthiopia}T00:00:00.000Z`);
+    todayUtc.setUTCDate(todayUtc.getUTCDate() - todayUtc.getUTCDay());
+    const startOfWeek = getDayBounds(todayUtc.toISOString().slice(0, 10)).startOfDay;
 
     const fieldFilter = role === "Owner" ? { ownerId } : {};
     const slotOwnerFilter = role === "Owner" ? { field: { ownerId } } : {};
@@ -234,11 +232,8 @@ export const getFieldsWithBookingStatus = async (
     const dateStr = req.query.date as string;
 
     // Date range for selected day
-    const selectedDate = dateStr ? new Date(dateStr) : new Date();
-    const startOfDay = new Date(selectedDate);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(selectedDate);
-    endOfDay.setHours(23, 59, 59, 999);
+    const selectedDate = dateStr || ethiopiaDateString(new Date());
+    const { startOfDay, endOfDay } = getDayBounds(selectedDate);
     const now = new Date();
 
     // 1️⃣ Fetch fields
@@ -317,13 +312,7 @@ export const getSlotsForField = async (req: Request, res: Response) => {
       return res.status(400).json({ message: "Date is required" });
     }
 
-    const selectedDate = new Date(date);
-
-    const startOfDay = new Date(selectedDate);
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const endOfDay = new Date(selectedDate);
-    endOfDay.setHours(23, 59, 59, 999);
+    const { startOfDay, endOfDay } = getDayBounds(date);
 
     const slots = await prisma.slot.findMany({
       where: {
