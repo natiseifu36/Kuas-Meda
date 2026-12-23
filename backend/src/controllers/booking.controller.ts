@@ -8,12 +8,12 @@ function errorMessage(error: unknown) {
 
 export const createBooking = async (req: Request, res: Response) => {
   try {
-    const { fullName, email, phone, additionalPhone, fieldId, slotId, date } = req.body;
-    if (!fullName || !email || !phone || !fieldId || !slotId || !date) {
+    const { fullName, email, phone, additionalPhone, fieldId, slotId, date, termsAccepted } = req.body;
+    if (!fullName || !email || !phone || !fieldId || !slotId || !date || termsAccepted !== true) {
       return res.status(400).json({ message: "Missing required booking details." });
     }
     const result = await bookingService.createBookingWithPayment({
-      fullName, email, phone, additionalPhone, fieldId, slotId, date,
+      fullName, email, phone, additionalPhone, fieldId, slotId, date, termsAccepted,
     });
     return res.status(201).json({
       message: "Booking temporarily reserved. A six-digit code was sent to your email.",
