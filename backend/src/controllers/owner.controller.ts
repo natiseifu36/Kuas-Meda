@@ -70,6 +70,7 @@ export const getOwnerDashboard = async (
     const paymentsToday = await prisma.payment.aggregate({
       _sum: { total: true },
       where: {
+        status: "CONFIRMED",
         createdAt: { gte: startOfToday, lt: endOfToday },
         booking: { field: { ownerId } },
       },
@@ -78,6 +79,7 @@ export const getOwnerDashboard = async (
     const weekIncomeResult = await prisma.payment.aggregate({
       _sum: { total: true },
       where: {
+        status: "CONFIRMED",
         booking: { field: { ownerId } },
         createdAt: { gte: startOfWeek, lt: endOfToday },
       },
@@ -85,7 +87,7 @@ export const getOwnerDashboard = async (
 
     const totalIncome = await prisma.payment.aggregate({
       _sum: { total: true },
-      where: { booking: { field: { ownerId } } },
+      where: { status: "CONFIRMED", booking: { field: { ownerId } } },
     });
 
     // 4️⃣ Send structured response
