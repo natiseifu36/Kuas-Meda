@@ -2,66 +2,49 @@
 import { Request, Response } from "express";
 import { bookingService } from "../services/booking.service";
 
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Booking request failed.";
+}
+
 export const createBooking = async (req: Request, res: Response) => {
   try {
-    const { fullName, email, phone, additionalPhone, fieldId, slotId, date } =
-      req.body;
-
+    const { fullName, email, phone, additionalPhone, fieldId, slotId, date } = req.body;
     if (!fullName || !email || !phone || !fieldId || !slotId || !date) {
-      return res.status(400).json({
-        message: "Missing required fields",
-      });
+      return res.status(400).json({ message: "Missing required booking details." });
     }
-
-    // 1️⃣ Create booking AND payment in one call
-    const { booking, payment } = await bookingService.createBookingWithPayment({
-      fullName,
-      email,
-      phone,
-      additionalPhone,
-      fieldId,
-      slotId,
-      date,
+    const result = await bookingService.createBookingWithPayment({
+      fullName, email, phone, additionalPhone, fieldId, slotId, date,
     });
-
-    res.status(201).json({
-      message: "Booking created, OTP sent",
-      booking,
-      payment, // payment details included
+    return res.status(201).json({
+      message: "Booking temporarily reserved. A six-digit code was sent to your email.",
+      booking: result.booking,
+      payment: result.payment,
+      codeExpiresInSeconds: 600,
     });
-  } catch (err: any) {
-    console.error(err);
-
-    res.status(500).json({
-      message: err.message || "Booking creation failed",
-    });
+  } catch (error) {
+    const message = errorMessage(error);
+    const status = /already|reserved|one hour|valid|belongs|available|different customer|provide|required|not found/i.test(message)
+      ? 409
+      : 500;
+    return res.status(status).json({ message });
   }
 };
 
 export const verifyPayment = async (req: Request, res: Response) => {
   try {
-    const { bookingId, code } = req.body;
-
-    if (!bookingId || !code) {
-      return res.status(400).json({
-        message: "bookingId and code are required",
-      });
+    const bookingId = String(req.body.bookingId || "");
+    const code = String(req.body.code || "");
+    if (!bookingId || !/^\\d{6}$/.test(code)) {
+      return res.status(400).json({ message: "Booking ID and a six-digit code are required." });
     }
-
-    // 1️⃣ Verify OTP and confirm booking
     const { updatedBooking, payment } =
       await bookingService.verifyPaymentWithDetails(bookingId, code);
-
-    res.json({
-      message: "Payment verified, booking confirmed",
+    return res.json({
+      message: "Code accepted and booking confirmed in Kuas-Meda.",
       booking: updatedBooking,
-      payment, // now contains the updated payment with status "CONFIRMED"
+      payment,
     });
-  } catch (err: any) {
-    console.error(err);
-
-    res.status(500).json({
-      message: err.message || "OTP verification failed",
-    });
+  } catch (error) {
+    return res.status(400).json({ message: errorMessage(error) });
   }
 };
