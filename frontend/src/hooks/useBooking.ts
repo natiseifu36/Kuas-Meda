@@ -1,77 +1,49 @@
 // frontend/src/hooks/useBooking.ts
 import { message } from "antd";
-import {
-  useBookingStore,
-  Slot,
-  UserInfo,
-  Payment,
-} from "../store/bookingStore";
-import {
-  bookingService,
-  BookingResponse,
-  BookingData,
-} from "../services/bookingService";
+import { useBookingStore, UserInfo, Payment } from "../store/bookingStore";
+import { bookingService, BookingResponse, BookingData } from "../services/bookingService";
 
 export const useBooking = () => {
   const {
-    step,
-    setStep,
-    slot,
-    setSlot,
-    userInfo,
-    setUserInfo,
-    bookingId,
-    setBookingId,
-    reset,
+    step, setStep, slot, setSlot, userInfo, setUserInfo,
+    bookingId, setBookingId, reset,
   } = useBookingStore();
 
-  /** Step 0: Submit user info */
   const submitUserInfo = (data: UserInfo) => {
     setUserInfo(data);
-    setStep(1); // move to review
-    message.success("User information saved.");
+    setStep(1);
+    message.success("Customer information saved.");
   };
 
-  /** Step 1: Confirm booking (create booking in backend) */
   const confirmBooking = async () => {
-    if (!userInfo) return message.error("User information is missing.");
-    if (!slot) return message.error("Slot information is missing.");
+    if (!userInfo) return message.error("Customer information is missing.");
+    if (!slot) return message.error("Selected time slot is missing.");
+    if (!userInfo.termsAccepted) return message.error("Please accept the booking terms.");
 
     const bookingData: BookingData = {
-      fullName: userInfo.fullName,
-      email: userInfo.email,
-      phone: userInfo.phone,
-      additionalPhone: userInfo.additionalPhone,
+      ...userInfo,
       fieldId: slot.fieldId,
       slotId: slot.id,
-      date:
-        slot.startTime instanceof Date
-          ? slot.startTime.toISOString()
-          : slot.startTime,
+      date: slot.startTime instanceof Date ? slot.startTime.toISOString() : slot.startTime,
     };
 
     try {
-      const booking: BookingResponse =
-        await bookingService.createBooking(bookingData);
-
-      // Map user info
+      const booking: BookingResponse = await bookingService.createBooking(bookingData);
       setUserInfo({
         fullName: booking.user.full_name,
         email: booking.user.email,
         phone: booking.user.phone,
         additionalPhone: booking.user.additional_phone,
+        termsAccepted: true,
       });
 
-      const payment: Payment | undefined = booking.payment
-        ? {
-            amount: booking.payment.amount,
-            vat: booking.payment.vat,
-            serviceCharge: booking.payment.serviceCharge,
-            total: booking.payment.total,
-          }
-        : undefined;
+      const payment: Payment | undefined = booking.payment ? {
+        amount: booking.payment.amount,
+        vat: booking.payment.vat,
+        serviceCharge: booking.payment.serviceCharge,
+        total: booking.payment.total,
+      } : undefined;
 
-      // Keep total from payment.total as requested.
       setSlot({
         id: booking.slot.id,
         fieldId: booking.field.id,
@@ -81,73 +53,48 @@ export const useBooking = () => {
         price: payment?.total ?? booking.totalPrice ?? booking.field.price,
         payment,
       });
-
       setBookingId(booking.id);
-
       setStep(2);
-      message.success("Booking created! OTP sent to your email.");
-    } catch (err: any) {
-      message.error(err.message || "Booking creation failed.");
+      message.success("Temporary reservation created. Check your email for the six-digit code.");
+    } catch (error: any) {
+      message.error(error.response?.data?.message || error.message || "Booking creation failed.");
     }
   };
 
-  /** Step 2: Verify OTP/payment code */
   const verifyCode = async (code: string) => {
-    if (!bookingId || bookingId.trim() === "") {
-      return message.error("Booking ID is missing.");
-    }
+    if (!bookingId) return message.error("Booking reference is missing.");
+    if (!/^\\d{6}$/.test(code)) return message.error("Enter the six-digit code.");
 
     try {
-      // The service now returns booking with included payment object
-      const updatedBooking: BookingResponse =
-        await bookingService.verifyPayment(bookingId, code);
-
-      if (!updatedBooking.slot || !updatedBooking.field) {
-        return message.error("Booking data incomplete.");
+      const booking: BookingResponse = await bookingService.verifyPayment(bookingId, code);
+      if (!booking.slot || !booking.field) {
+        return message.error("Booking confirmation details are incomplete.");
       }
-
-      const payment: Payment | undefined = updatedBooking.payment
-        ? {
-            amount: updatedBooking.payment.amount,
-            vat: updatedBooking.payment.vat,
-            serviceCharge: updatedBooking.payment.serviceCharge,
-            total: updatedBooking.payment.total,
-          }
-        : undefined;
-
+      const payment: Payment | undefined = booking.payment ? {
+        amount: booking.payment.amount,
+        vat: booking.payment.vat,
+        serviceCharge: booking.payment.serviceCharge,
+        total: booking.payment.total,
+      } : undefined;
       setSlot({
-        id: updatedBooking.slot.id,
-        fieldId: updatedBooking.field.id,
-        fieldName: updatedBooking.field.field_name,
-        startTime: updatedBooking.slot.startTime,
-        endTime: updatedBooking.slot.endTime,
-        price: payment?.total ?? updatedBooking.field.price,
+        id: booking.slot.id,
+        fieldId: booking.field.id,
+        fieldName: booking.field.field_name,
+        startTime: booking.slot.startTime,
+        endTime: booking.slot.endTime,
+        price: payment?.total ?? booking.field.price,
         payment,
       });
-
       setStep(3);
-      message.success("Payment verified! Booking confirmed.");
-    } catch (err: any) {
-      message.error(err.message || "Invalid OTP. Please try again.");
+      message.success("Six-digit code accepted. Your booking is confirmed in Kuas-Meda.");
+    } catch (error: any) {
+      message.error(error.response?.data?.message || error.message || "Code verification failed.");
     }
-  };
-
-  /** Step 3: Finish booking flow */
-  const finishBooking = () => {
-    reset();
   };
 
   return {
-    step,
-    slot,
-    setSlot,
-    userInfo,
-    bookingId,
-    submitUserInfo,
-    confirmBooking,
-    verifyCode,
-    finishBooking,
-    reset,
-    setStep,
+    step, slot, setSlot, userInfo, bookingId,
+    submitUserInfo, confirmBooking, verifyCode,
+    finishBooking: reset, reset, setStep,
   };
 };
