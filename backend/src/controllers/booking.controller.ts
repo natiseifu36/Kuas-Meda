@@ -35,7 +35,7 @@ export const verifyPayment = async (req: Request, res: Response) => {
   try {
     const bookingId = String(req.body.bookingId || "");
     const code = String(req.body.code || "");
-    if (!bookingId || !/^\\d{6}$/.test(code)) {
+    if (!bookingId || !/^\d{6}$/.test(code)) {
       return res.status(400).json({ message: "Booking ID and a six-digit code are required." });
     }
     const { updatedBooking, payment } =
