@@ -26,7 +26,7 @@ export const availableSlots = async (req: Request, res: Response) => {
     if (!fieldId || !dateStr) {
       return res.status(400).json({ message: "fieldId and date are required." });
     }
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateStr)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
       return res.status(400).json({ message: "Date must use YYYY-MM-DD format." });
     }
 
