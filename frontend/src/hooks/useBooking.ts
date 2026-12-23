@@ -63,7 +63,7 @@ export const useBooking = () => {
 
   const verifyCode = async (code: string) => {
     if (!bookingId) return message.error("Booking reference is missing.");
-    if (!/^\\d{6}$/.test(code)) return message.error("Enter the six-digit code.");
+    if (!/^\d{6}$/.test(code)) return message.error("Enter the six-digit code.");
 
     try {
       const booking: BookingResponse = await bookingService.verifyPayment(bookingId, code);
