@@ -43,7 +43,7 @@ export default function BookingForm() {
         name="phone"
         rules={[
           { required: true, message: "Please enter your phone number." },
-          { pattern: /^(\\+251|0)9\\d{8}$/, message: "Use 09XXXXXXXX or +2519XXXXXXXX." },
+          { pattern: /^(\+251|0)9\d{8}$/, message: "Use 09XXXXXXXX or +2519XXXXXXXX." },
         ]}
       >
         <Input autoComplete="tel" placeholder="09XXXXXXXX" maxLength={13} />
@@ -53,7 +53,7 @@ export default function BookingForm() {
         label="Additional Phone (optional)"
         name="additionalPhone"
         rules={[
-          { pattern: /^(\\+251|0)9\\d{8}$/, message: "Use 09XXXXXXXX or +2519XXXXXXXX." },
+          { pattern: /^(\+251|0)9\d{8}$/, message: "Use 09XXXXXXXX or +2519XXXXXXXX." },
         ]}
       >
         <Input placeholder="09XXXXXXXX" maxLength={13} />
