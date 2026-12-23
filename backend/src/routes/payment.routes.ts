@@ -7,17 +7,18 @@ import {
   failPayment,
   createPayment,
 } from "../controllers/payment.controller";
-import { authMiddleware } from "../middlewares/auth.middleware";
+import { authMiddleware, requireRoles } from "../middlewares/auth.middleware";
+import { UserRole } from "@prisma/client";
 
-const router = Router(); 
+const router = Router();
 
-// Dashboard summary
-router.get("/dashboard", authMiddleware, getPaymentsDashboard);
+// Payment administration exposes cross-owner financial data and is admin-only.
+router.use(authMiddleware, requireRoles(UserRole.Admin));
 
-// CRUD operations
-router.get("/", authMiddleware, getPayments);
-router.post("/", authMiddleware, createPayment);
-router.patch("/:id/confirm", authMiddleware, confirmPayment);
-router.patch("/:id/fail", authMiddleware, failPayment);
+router.get("/dashboard", getPaymentsDashboard);
+router.get("/", getPayments);
+router.post("/", createPayment);
+router.patch("/:id/confirm", confirmPayment);
+router.patch("/:id/fail", failPayment);
 
 export default router;
