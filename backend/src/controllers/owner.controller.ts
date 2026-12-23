@@ -1,6 +1,7 @@
 // backend/src/controllers/owner.controller.ts
 import { Request, Response } from "express";
 import prisma from "../config/prisma";
+import { getDayBounds, ethiopiaDateString } from "../utils/dateBounds";
 
 export const getOwnerDashboard = async (
   req: Request & { user?: { id: string } },
@@ -11,14 +12,13 @@ export const getOwnerDashboard = async (
     if (!ownerId) return res.status(401).json({ message: "Unauthorized" });
 
     // Start and end of today
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-    const endOfToday = new Date();
-    endOfToday.setHours(23, 59, 59, 999);
+    const todayEthiopia = ethiopiaDateString(new Date());
+    const { startOfDay: startOfToday, endOfDay: endOfToday } = getDayBounds(todayEthiopia);
 
-    // Start of week (Sunday)
-    const startOfWeek = new Date(startOfToday);
-    startOfWeek.setDate(startOfToday.getDate() - startOfToday.getDay());
+    // Start of week (Sunday) in Ethiopia time
+    const todayUtc = new Date(`${todayEthiopia}T00:00:00.000Z`);
+    todayUtc.setUTCDate(todayUtc.getUTCDate() - todayUtc.getUTCDay());
+    const startOfWeek = getDayBounds(todayUtc.toISOString().slice(0, 10)).startOfDay;
 
     // 1️⃣ Fields for this owner
     const totalFields = await prisma.field.count({ where: { ownerId } });
