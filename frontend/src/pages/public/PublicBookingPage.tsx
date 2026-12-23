@@ -227,7 +227,7 @@ const PublicBookingPage: React.FC = () => {
 
           <Spin spinning={loadingSlots}>
             <PublicSlotGrid
-              slots={slots.filter((s) => !s.isBooked && !s.isMissed)}
+              slots={slots}
               onBook={(slotId) => handleBookSlot(selectedField.id, slotId)}
             />
           </Spin>
