@@ -1,12 +1,12 @@
 // backend/src/services/publicService.ts
 import prisma from "../config/prisma";
 import { generateSlotsForFieldOnDate } from "./slot.service";
-import { getDayBounds } from "../utils/dateBounds";
+import { getDayBounds, ethiopiaHour } from "../utils/dateBounds";
 
-type SlotRow = { userId: string | null; startTime: Date };
+type SlotRow = { userId: string | null; startTime: Date; slotLocks?: { id: string }[] };
 
 function classifySlot(slot: SlotRow, now: Date) {
-  if (slot.userId) return "booked";
+  if (slot.userId || (slot.slotLocks?.length ?? 0) > 0) return "booked";
   if (slot.startTime < now) return "missed";
   return "available";
 }
@@ -16,7 +16,7 @@ function countAvailableSlots(slots: SlotRow[], now: Date, time?: string): number
   if (time) {
     const hour = Number(time.split(":")[0]);
     if (Number.isInteger(hour) && hour >= 0 && hour <= 23) {
-      available = available.filter((slot) => slot.startTime.getHours() === hour);
+      available = available.filter((slot) => ethiopiaHour(slot.startTime) === hour);
     }
   }
   return available.length;
@@ -50,7 +50,7 @@ export const getAvailableFields = async (date: string, time?: string) => {
         fieldId: field.id,
         startTime: { gte: startOfDay, lte: endOfDay },
       },
-      select: { userId: true, startTime: true },
+      select: { userId: true, startTime: true, slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } } },
     });
 
     if (daySlots.length === 0) {
