@@ -160,7 +160,7 @@ export const getDashboard = async (req: Request, res: Response) => {
 
       // profit
       prisma.payment.aggregate({
-        _sum: { total: true },
+        _sum: { serviceCharge: true },
         where: {
           status: "CONFIRMED",
           serviceCharge: { gt: 0 },
@@ -207,7 +207,7 @@ export const getDashboard = async (req: Request, res: Response) => {
         todayIncome: paymentsToday._sum.total || 0,
         totalIncome: totalIncome._sum.total || 0,
         weeklyIncome: weeklyIncome._sum.total || 0,
-        profit: profit._sum.total || 0,
+        profit: profit._sum.serviceCharge || 0,
       },
 
       agents: {
