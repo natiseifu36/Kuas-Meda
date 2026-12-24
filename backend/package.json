@@ -8,7 +8,9 @@
     "seed": "ts-node prisma/seed.ts",
     "dev": "ts-node server.ts",
     "prisma:generate": "prisma generate",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "build": "prisma generate && tsc",
+    "start": "node dist/server.js"
   },
   "prisma": {
     "seed": "ts-node src/config/seed.ts"
