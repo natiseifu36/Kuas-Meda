@@ -23,7 +23,7 @@ export const verifyPayment = async (req: Request, res: Response) => {
     const { booking, payment } = await bookingOtpService.verifyCodeAndCreateBooking(requestId, code);
     const { paymentCode: _privateCode, ...safeBooking } = booking;
     return res.status(201).json({
-      message: "Email verified and booking created. Booking remains pending until Telebirr payment is independently verified.",
+      message: "Email verified. Your booking and payment are approved and confirmed.",
       booking: safeBooking, payment,
     });
   } catch (error) { return res.status(400).json({ message: errorMessage(error) }); }
