@@ -1,83 +1,88 @@
-// frontend/src/pages/dashboard/OwnerPage.tsx
+// frontend/src/pages/dashboard/OwnersPage.tsx
 import React, { useEffect } from "react";
-import { useOwnerStore } from "../../store/useOwnerStore";
+import { Alert, Button, Space, Table, Tag, message } from "antd";
 import { Link } from "react-router-dom";
+import { useOwnerStore } from "../../store/useOwnerStore";
+import { Owner } from "../../services/owner.service";
 
 export default function OwnersPage() {
   const {
-    pendingOwners,
-    fetchPendingOwners,
-    approveOwner,
-    rejectOwner,
-    loading,
+    pendingOwners, fetchPendingOwners, markInspection, recordAgreement,
+    approveOwner, rejectOwner, loading, error,
   } = useOwnerStore();
 
-  useEffect(() => {
-    fetchPendingOwners();
-  }, []);
+  useEffect(() => { void fetchPendingOwners(); }, [fetchPendingOwners]);
 
-  if (loading) return <div className="p-6">Loading pending owners...</div>;
+  const runAction = async (action: () => Promise<void>, success: string) => {
+    try {
+      await action();
+      message.success(success);
+    } catch (err: any) {
+      message.error(err?.message || "Action failed");
+    }
+  };
+
+  const columns = [
+    { title: "Name", dataIndex: "full_name", key: "full_name" },
+    {
+      title: "Registered",
+      dataIndex: "createdAt",
+      key: "createdAt",
+      render: (value: string) => new Date(value).toLocaleDateString(),
+    },
+    {
+      title: "Physical inspection",
+      key: "inspection",
+      render: (_: unknown, owner: Owner) => owner.inspectionVerifiedAt
+        ? <Tag color="green">Verified</Tag>
+        : <Tag color="orange">Not verified</Tag>,
+    },
+    {
+      title: "Signed agreement",
+      key: "agreement",
+      render: (_: unknown, owner: Owner) => owner.agreementAcceptedAt
+        ? <Tag color="green">Recorded</Tag>
+        : <Tag color="orange">Not recorded</Tag>,
+    },
+    {
+      title: "Actions",
+      key: "actions",
+      render: (_: unknown, owner: Owner) => {
+        const ready = Boolean(owner.inspectionVerifiedAt && owner.agreementAcceptedAt);
+        return (
+          <Space wrap>
+            <Button size="small" disabled={loading || Boolean(owner.inspectionVerifiedAt)}
+              onClick={() => void runAction(() => markInspection(owner.id), "Inspection recorded")}>
+              Mark inspected
+            </Button>
+            <Button size="small" disabled={loading || Boolean(owner.agreementAcceptedAt)}
+              onClick={() => void runAction(() => recordAgreement(owner.id), "Signed agreement recorded")}>
+              Record signed agreement
+            </Button>
+            <Button size="small" type="primary" disabled={loading || !ready}
+              onClick={() => void runAction(() => approveOwner(owner.id), "Owner approved")}>
+              Approve
+            </Button>
+            <Button size="small" danger disabled={loading}
+              onClick={() => void runAction(() => rejectOwner(owner.id), "Owner rejected")}>
+              Reject
+            </Button>
+          </Space>
+        );
+      },
+    },
+  ];
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Pending Owners</h1>
-
-      <Link to="/dashboard" className="text-blue-500 mb-4 inline-block">
-        ← Back to Dashboard
-      </Link>
-
-      <div className="overflow-x-auto">
-        <table className="min-w-full bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-sm rounded-lg">
-          <thead className="bg-gray-100 dark:bg-slate-700">
-            <tr>
-              <th className="py-3 px-6 text-left text-gray-900 dark:text-slate-100">Name</th>
-              <th className="py-3 px-6 text-left text-gray-900 dark:text-slate-100">Registered</th>
-              <th className="py-3 px-6 text-left text-gray-900 dark:text-slate-100">Status</th>
-              <th className="py-3 px-6 text-left text-gray-900 dark:text-slate-100">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {pendingOwners.length > 0 ? (
-              pendingOwners.map((owner) => (
-                <tr
-                  key={owner.id}
-                  className="border-t border-gray-200/70 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-600"
-                >
-                  <td className="py-3 px-6">{owner.full_name}</td>
-                  <td className="py-3 px-6">
-                    {new Date(owner.createdAt).toLocaleDateString()}
-                  </td>
-                  <td className="py-3 px-6 text-yellow-600 font-semibold">
-                    Pending
-                  </td>
-                  <td className="py-3 px-6 ">
-                    <button
-                      disabled={loading}
-                      className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 disabled:opacity-50"
-                      onClick={() => approveOwner(owner.id)}
-                    >
-                      Approve
-                    </button>
-                    <button
-                      className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 ml-4"
-                      onClick={() => rejectOwner(owner.id)}
-                    >
-                      Reject
-                    </button>
-                  </td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={4} className="py-4 text-center text-gray-500 dark:text-slate-400">
-                  No pending owners
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+    <div className="p-6 max-w-6xl mx-auto">
+      <h1 className="text-2xl font-bold mb-4">Owner Applications</h1>
+      <Link to="/dashboard" className="text-blue-500 mb-4 inline-block">← Back to Dashboard</Link>
+      {error && <Alert className="mb-4" type="error" showIcon message={error} />}
+      <Table rowKey="id" columns={columns} dataSource={pendingOwners} loading={loading}
+        locale={{ emptyText: "No pending owner applications" }} pagination={{ pageSize: 8 }} />
+      <p className="text-sm text-gray-500 mt-3">
+        Approval is enabled only after an Admin records the completed physical inspection and the owner's signed agreement.
+      </p>
     </div>
   );
 }

@@ -1,124 +1,77 @@
 import { Request, Response } from "express";
 import prisma from "../config/prisma";
-import { addDays } from "date-fns";
-import { isWithinRange } from "../config/number_to_hour";
+import { AuthenticatedRequest } from "../middlewares/auth.middleware";
+import { getDayBounds, ethiopiaDateString } from "../utils/dateBounds";
+import { generateSlotsForFieldOnDate } from "../services/slot.service";
+
+function canManageField(req: AuthenticatedRequest, ownerId: string) {
+  return req.user?.role === "Admin" || req.user?.id === ownerId;
+}
 
 export const getSlotsByDate = async (req: Request, res: Response) => {
   try {
-    const date = req.query.date as string;
-    const fieldId = req.query.fieldId as string;
-
-    if (!date || !fieldId) {
-      return res.status(400).json({ message: "date and fieldId are required" });
-    }
-
-    const startOfDay = new Date(date);
-    const endOfDay = new Date(date);
-    endOfDay.setDate(endOfDay.getDate() + 1);
+    const authReq = req as AuthenticatedRequest;
+    const date = String(req.query.date || "");
+    const fieldId = String(req.query.fieldId || "");
+    if (!date || !fieldId) return res.status(400).json({ message: "date and fieldId are required." });
+    const { startOfDay, endOfDay } = getDayBounds(date);
+    const field = await prisma.field.findUnique({ where: { id: fieldId }, select: { ownerId: true } });
+    if (!field) return res.status(404).json({ message: "Field not found." });
+    if (!canManageField(authReq, field.ownerId)) return res.status(403).json({ message: "You cannot view slots for this field." });
 
     const slots = await prisma.slot.findMany({
-      where: {
-        fieldId,
-        startTime: { gte: startOfDay, lt: endOfDay },
-      },
+      where: { fieldId, startTime: { gte: startOfDay, lte: endOfDay } },
       orderBy: { startTime: "asc" },
     });
-
-    res.json(slots);
+    return res.json(slots);
   } catch (error) {
     console.error("Slot fetch error:", error);
-    res.status(500).json({ message: "Error fetching slots" });
+    return res.status(400).json({ message: error instanceof Error ? error.message : "Error fetching slots." });
   }
 };
 
 export const generateSlotsForField = async (req: Request, res: Response) => {
   try {
-    const { fieldId, date: dateStr } = req.body;
-
-    if (!fieldId) {
-      return res.status(400).json({ message: "fieldId is required" });
-    }
+    const authReq = req as AuthenticatedRequest;
+    const { fieldId, date: requestedDate } = req.body;
+    if (!fieldId) return res.status(400).json({ message: "fieldId is required." });
 
     const field = await prisma.field.findUnique({
-      where: { id: fieldId },
+      where: { id: String(fieldId) },
       select: {
         id: true,
+        ownerId: true,
         opening_time: true,
         closing_time: true,
         break_start: true,
         break_end: true,
       },
     });
+    if (!field) return res.status(404).json({ message: "Field not found." });
+    if (!canManageField(authReq, field.ownerId)) return res.status(403).json({ message: "You cannot generate slots for this field." });
 
-    if (!field) {
-      return res.status(404).json({ message: "Field not found" });
-    }
-
-    const openHour = field.opening_time.getUTCHours();
-    const closeHour = field.closing_time.getUTCHours();
-    const breakStart = field.break_start?.getUTCHours();
-    const breakEnd = field.break_end?.getUTCHours();
-
-    // If a specific date is provided, generate for that date only
-    // Otherwise generate for the next 15 days
-    const generateDates: Date[] = [];
-
-    if (dateStr) {
-      // Generate for the specific date only
-      const date = new Date(dateStr);
-      generateDates.push(date);
+    const dates: string[] = [];
+    if (requestedDate) {
+      const date = String(requestedDate);
+      getDayBounds(date); // validate exact date format and calendar value
+      dates.push(date);
     } else {
-      // Generate for next 15 days
-      const today = new Date();
-      for (let i = 0; i < 15; i++) {
-        generateDates.push(addDays(today, i));
+      const today = ethiopiaDateString(new Date());
+      const [year, month, day] = today.split("-").map(Number);
+      const utcMidnight = Date.UTC(year, month - 1, day);
+      for (let offset = 0; offset < 15; offset++) {
+        dates.push(new Date(utcMidnight + offset * 86_400_000).toISOString().slice(0, 10));
       }
     }
 
-    const slotData: any[] = [];
-
-    for (const date of generateDates) {
-      for (let hour = openHour; hour < closeHour; hour++) {
-        const openCheck = isWithinRange(openHour, closeHour, hour);
-
-        if (!openCheck) continue;
-
-        if (
-          breakStart !== undefined &&
-          breakEnd !== undefined &&
-          isWithinRange(breakStart, breakEnd, hour)
-        ) {
-          continue;
-        }
-
-        const start = new Date(date);
-        start.setUTCHours(hour, 0, 0, 0);
-
-        const end = new Date(start);
-        end.setUTCHours(hour + 1, 0, 0, 0);
-
-        slotData.push({
-          fieldId: field.id,
-          startTime: start,
-          endTime: end,
-        });
-      }
+    let created = 0;
+    for (const date of dates) {
+      const result = await generateSlotsForFieldOnDate(field, date);
+      created += result;
     }
-
-    if (slotData.length > 0) {
-      const result = await prisma.slot.createMany({
-        data: slotData,
-        skipDuplicates: true,
-      });
-      console.log(`Created ${result.count} slots for field ${fieldId}`);
-    }
-
-    res.json({
-      message: "Slots generated successfully",
-      count: slotData.length,
-    });
+    return res.json({ message: "Slots generated successfully.", count: created });
   } catch (error) {
     console.error("Slot generation error:", error);
-    res.status(500).json({ message: "Error generating slots" });
+    return res.status(400).json({ message: error instanceof Error ? error.message : "Error generating slots." });
   }
 };

@@ -1,6 +1,6 @@
-// frontend/src/components/booking/BookigForm.tsx
+// frontend/src/components/booking/BookingForm.tsx
 import React, { useEffect } from "react";
-import { Form, Input, Button } from "antd";
+import { Form, Input, Button, Checkbox } from "antd";
 import { useBooking } from "../../hooks/useBooking";
 
 export default function BookingForm() {
@@ -8,47 +8,67 @@ export default function BookingForm() {
   const [form] = Form.useForm();
 
   useEffect(() => {
-    if (userInfo) {
-      form.setFieldsValue(userInfo);
-    }
+    if (userInfo) form.setFieldsValue(userInfo);
   }, [userInfo, form]);
 
   return (
     <Form
       form={form}
       layout="vertical"
-      onFinish={(values) => submitUserInfo(values)}
+      onFinish={(values) => submitUserInfo({ ...values, termsAccepted: true })}
       className="space-y-4"
+      initialValues={{ termsAccepted: false }}
     >
       <Form.Item
         label="Full Name"
         name="fullName"
-        rules={[{ required: true, message: "Please enter your full name" }]}
+        rules={[{ required: true, whitespace: true, message: "Please enter your full name." }]}
       >
-        <Input className="rounded-md" />
+        <Input autoComplete="name" maxLength={100} />
       </Form.Item>
 
       <Form.Item
         label="Email"
         name="email"
         rules={[
-          { required: true, message: "Please enter your email" },
-          { type: "email", message: "Please enter a valid email" },
+          { required: true, message: "Please enter your email." },
+          { type: "email", message: "Please enter a valid email." },
         ]}
       >
-        <Input className="rounded-md" />
+        <Input autoComplete="email" maxLength={254} />
       </Form.Item>
 
       <Form.Item
-        label="Phone"
+        label="Ethiopian Phone Number"
         name="phone"
-        rules={[{ required: true, message: "Please enter your phone" }]}
+        rules={[
+          { required: true, message: "Please enter your phone number." },
+          { pattern: /^(\+251|0)9\d{8}$/, message: "Use 09XXXXXXXX or +2519XXXXXXXX." },
+        ]}
       >
-        <Input className="rounded-md" />
+        <Input autoComplete="tel" placeholder="09XXXXXXXX" maxLength={13} />
       </Form.Item>
 
-      <Form.Item label="Additional Phone" name="additionalPhone">
-        <Input className="rounded-md" />
+      <Form.Item
+        label="Additional Phone (optional)"
+        name="additionalPhone"
+        rules={[
+          { pattern: /^(\+251|0)9\d{8}$/, message: "Use 09XXXXXXXX or +2519XXXXXXXX." },
+        ]}
+      >
+        <Input placeholder="09XXXXXXXX" maxLength={13} />
+      </Form.Item>
+
+      <Form.Item
+        name="termsAccepted"
+        valuePropName="checked"
+        rules={[{
+          validator: (_, value) => value
+            ? Promise.resolve()
+            : Promise.reject(new Error("You must accept the booking terms.")),
+        }]}
+      >
+        <Checkbox>I agree to the Kuas-Meda booking terms and conditions.</Checkbox>
       </Form.Item>
 
       <Button type="primary" htmlType="submit" block className="mt-2">

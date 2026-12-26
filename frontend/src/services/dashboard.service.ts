@@ -2,7 +2,7 @@
 import baseApi from "../api/baseAPI";
 
 export interface DashboardData {
-  owners: {
+  owners?: {
     total: number;
     approved: number;
     pending: number;
@@ -10,56 +10,51 @@ export interface DashboardData {
   };
   fields: {
     totalFields: number;
-    registeredToday: number;
-    unRegisteredToday: number;
+    registeredToday?: number;
+    unRegisteredToday?: number;
+    booked?: number;
+    notBooked?: number;
   };
-  bookings: {
+  bookings?: {
     totalSlotsToday: number;
     bookedToday: number;
     unBookedToday: number;
     missedToday: number;
   };
-  issues: {
+  issues?: {
     totalIssues: number;
     resolved: number;
     inProgress: number;
   };
-  payments: {
+  payments?: {
     todayIncome: number;
     totalIncome: number;
     weekIncome: number;
-    profit: number;
+    profit?: number;
   };
-  agents: {
+  agents?: {
     totalAgents: number;
     assignedToday: number;
-    topAgent: {
+    topAgent?: {
       id: string;
       name: string;
       closedCases: number;
-    };
+    } | null;
   };
   role: string;
 }
 
-// Admin dashboard
 export const getAdminDashboard = async (): Promise<DashboardData> => {
   const response = await baseApi.get("/admin/dashboard");
   return response.data;
 };
 
-// Owner dashboard
-export const getOwnerDashboard = async (
-  ownerId: string,
-): Promise<DashboardData> => {
+export const getOwnerDashboard = async (_ownerId: string): Promise<DashboardData> => {
   const response = await baseApi.get("/owner/dashboard");
   return response.data;
 };
 
-// Agent dashboard
-export const getAgentDashboard = async (
-  agentId: string,
-): Promise<DashboardData> => {
+export const getAgentDashboard = async (_agentId: string): Promise<DashboardData> => {
   const response = await baseApi.get("/agent/dashboard");
   return response.data;
 };

@@ -28,16 +28,31 @@ const PORT = Number(process.env.PORT) || 5000;
 // ====================
 // Middleware
 // ====================
-const allowedOrigins = [
-  process.env.FRONTEND_URL || "http://localhost:5173",
+// FRONTEND_URL accepts one origin or a comma-separated list. Normalize URLs so
+// a trailing slash in Render configuration does not cause a false CORS rejection.
+const configuredOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((value) => {
+    try {
+      return new URL(value.trim()).origin;
+    } catch {
+      return null;
+    }
+  })
+  .filter((value): value is string => Boolean(value));
+
+const allowedOrigins = new Set([
+  ...configuredOrigins,
+  "https://kuas-meda.netlify.app",
+  "http://localhost:5173",
   "http://localhost:5174",
   "http://192.168.1.3:5173",
-];
+]);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.has(origin)) {
         callback(null, true);
       } else {
         callback(new Error("Not allowed by CORS"));

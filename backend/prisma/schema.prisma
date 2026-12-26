@@ -1,6 +1,7 @@
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 generator client {
@@ -21,20 +22,22 @@ enum IssueStatus {
 }
 
 model User {
-  id               String    @id @default(uuid())
-  full_name        String
-  email            String    @unique
-  phone            String    @unique
-  password         String?
-  additional_phone String?   @unique
-  first_login      Boolean   @default(true)
-  role             UserRole  @default(User)
-  approval         String    @default("pending")
-  fields           Field[] // One-to-many: user owns fields
-  bookings         Booking[] // One-to-many: user bookings
-  issues           Issue[]   @relation("UserCreatedIssues") // One-to-many: user issues
-  assignedIssues   Issue[]   @relation("AgentAssignedIssues")
-  createdAt        DateTime  @default(now())
+  id                   String    @id @default(uuid())
+  full_name            String
+  email                String    @unique
+  phone                String    @unique
+  password             String?
+  additional_phone     String?   @unique
+  first_login          Boolean   @default(true)
+  role                 UserRole  @default(User)
+  approval             String    @default("pending")
+  inspectionVerifiedAt DateTime?
+  agreementAcceptedAt  DateTime?
+  fields               Field[]
+  bookings             Booking[]
+  issues               Issue[]   @relation("UserCreatedIssues")
+  assignedIssues       Issue[]   @relation("AgentAssignedIssues")
+  createdAt            DateTime  @default(now())
 
   @@index([role])
   @@index([approval])
@@ -56,10 +59,10 @@ model Field {
   price           Int
   createdAt       DateTime  @default(now())
 
-  bookings  Booking[] // One-to-many: field bookings
-  issues    Issue[] // One-to-many: field issues
-  slots     Slot[] // One-to-many: slots
-  slotLocks SlotLock[] // One-to-many: slot locks
+  bookings  Booking[]
+  issues    Issue[]
+  slots     Slot[]
+  slotLocks SlotLock[]
   payments  Payment[]
 
   @@index([ownerId])
@@ -72,11 +75,11 @@ model Slot {
   field     Field    @relation(fields: [fieldId], references: [id])
   startTime DateTime
   endTime   DateTime
-  userId    String? // optional, assign when booked
+  userId    String?
   createdAt DateTime @default(now())
 
-  bookings  Booking[] // opposite relation to Booking
-  slotLocks SlotLock[] // opposite relation to SlotLock
+  bookings  Booking[]
+  slotLocks SlotLock[]
   issues    Issue[]
 
   @@unique([fieldId, startTime, endTime])
@@ -86,22 +89,26 @@ model Slot {
 }
 
 model Booking {
-  id          String    @id @default(uuid())
-  fieldId     String
-  slotId      String
-  userId      String
-  totalPrice  Float
-  paymentCode String? // 6-digit payment verification code
-  status      String    @default("pending") // pending / confirmed / cancelled
-  date        DateTime // booking date
-  payments    Payment[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id              String    @id @default(uuid())
+  fieldId         String
+  slotId          String
+  userId          String?
+  customerFullName String
+  customerEmail    String
+  customerPhone    String
+  totalPrice      Float
+  paymentCode     String?
+  termsAccepted   Boolean   @default(false)
+  emailVerifiedAt DateTime?
+  status          String    @default("pending")
+  date            DateTime
+  payments        Payment[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  // Relations
   field Field @relation(fields: [fieldId], references: [id])
   slot  Slot  @relation(fields: [slotId], references: [id])
-  user  User  @relation(fields: [userId], references: [id])
+  user  User? @relation(fields: [userId], references: [id])
 
   @@index([fieldId])
   @@index([slotId])
@@ -118,7 +125,6 @@ model SlotLock {
   lockedUntil DateTime
   createdAt   DateTime @default(now())
 
-  // Relations
   field Field @relation(fields: [fieldId], references: [id])
   slot  Slot  @relation(fields: [slotId], references: [id])
 
@@ -166,4 +172,22 @@ model Payment {
 
   @@index([bookingId])
   @@index([status])
+}
+
+
+model BookingOtp {
+  id              String   @id @default(uuid())
+  fullName        String
+  email           String
+  phone           String
+  additionalPhone String?
+  fieldId         String
+  slotId          String
+  termsAccepted   Boolean  @default(false)
+  codeHash        String
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  @@index([email, slotId])
+  @@index([expiresAt])
 }

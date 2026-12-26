@@ -42,7 +42,6 @@ export async function registerUser(req: Request, res: Response) {
     }
 
     console.error("Registration error:", error);
-    console.log("Received registration data:", req.body);
 
     return res.status(500).json({
       success: false,
