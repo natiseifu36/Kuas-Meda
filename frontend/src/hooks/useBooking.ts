@@ -86,7 +86,7 @@ export const useBooking = () => {
         payment,
       });
       setStep(3);
-      message.success("Six-digit code accepted. Your booking is confirmed in Kuas-Meda.");
+      message.success("Email verified. Your booking is still pending until your Telebirr payment is independently verified.");
     } catch (error: any) {
       message.error(error.response?.data?.message || error.message || "Code verification failed.");
     }
