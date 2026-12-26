@@ -2,6 +2,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { UserRole } from "@prisma/client";
+import prisma from "../config/prisma";
 
 interface JwtPayload {
   id: string;
@@ -56,5 +57,26 @@ export function requireRoles(...roles: UserRole[]) {
       return res.status(403).json({ message: "Forbidden" });
     }
     return next();
+  };
+}
+
+/** Prevent an owner from reading another owner's field schedule. */
+export function requireFieldAccess(paramName = "fieldId") {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user) return res.status(401).json({ message: "Unauthorized" });
+      if (req.user.role === UserRole.Admin) return next();
+      const fieldId = String(req.params[paramName] || "");
+      if (!fieldId) return res.status(400).json({ message: "Field ID is required." });
+      const field = await prisma.field.findUnique({ where: { id: fieldId }, select: { ownerId: true } });
+      if (!field) return res.status(404).json({ message: "Field not found." });
+      if (req.user.role !== UserRole.Owner || field.ownerId !== req.user.id) {
+        return res.status(403).json({ message: "You cannot access this field." });
+      }
+      return next();
+    } catch (error) {
+      console.error("Field access check failed:", error);
+      return res.status(500).json({ message: "Unable to verify field access." });
+    }
   };
 }
