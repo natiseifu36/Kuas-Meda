@@ -26,7 +26,10 @@ interface Payment {
   status: string;
   createdAt: string;
   booking: {
-    user: { full_name: string };
+    user: { full_name: string } | null;
+    customerFullName: string;
+    customerEmail: string;
+    customerPhone: string;
     field: {
       id?: string;
       field_name: string;
@@ -243,7 +246,8 @@ const PaymentPage: React.FC = () => {
     },
     {
       title: "User",
-      render: (_: any, r: Payment) => r.booking?.user?.full_name ?? "-",
+      render: (_: any, r: Payment) =>
+        r.booking?.customerFullName ?? r.booking?.user?.full_name ?? "-",
     },
     {
       title: "Payment code",
