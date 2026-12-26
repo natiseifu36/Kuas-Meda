@@ -17,8 +17,8 @@ export class BookingOtpService {
     const phone = String(input.phone || "").replace(/[\\s-]/g, "");
     const additionalPhone = input.additionalPhone ? String(input.additionalPhone).replace(/[\\s-]/g, "") : undefined;
     if (!fullName || !email || !phone || !input.fieldId || !input.slotId || input.termsAccepted !== true) throw new Error("Please provide all required booking details and accept the terms.");
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Please provide a valid email address.");
-    if (!/^(\\+251|0)9\\d{8}$/.test(phone)) throw new Error("Enter a valid Ethiopian mobile number.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Please provide a valid email address.");
+    if (!/^(\+251|0)9\d{8}$/.test(phone)) throw new Error("Enter a valid Ethiopian mobile number.");
     if (additionalPhone && !/^(\\+251|0)9\\d{8}$/.test(additionalPhone)) throw new Error("Enter a valid additional Ethiopian mobile number.");
 
     // Read-only availability check: no booking, payment, or slot lock is created before OTP verification.
