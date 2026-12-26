@@ -19,7 +19,7 @@ export const verifyPayment = async (req: Request, res: Response) => {
   try {
     const requestId = String(req.body.requestId || "");
     const code = String(req.body.code || "");
-    if (!requestId || !/^\\d{6}$/.test(code)) return res.status(400).json({ message: "Booking request and a six-digit code are required." });
+    if (!requestId || !/^\d{6}$/.test(code)) return res.status(400).json({ message: "Booking request and a six-digit code are required." });
     const { booking, payment } = await bookingOtpService.verifyCodeAndCreateBooking(requestId, code);
     const { paymentCode: _privateCode, ...safeBooking } = booking;
     return res.status(201).json({
