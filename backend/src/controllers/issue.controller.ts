@@ -117,7 +117,7 @@ export const getIssues = async (req: Request, res: Response) => {
     switch (user.role) {
       case UserRole.Admin:
         issues = await prisma.issue.findMany({
-          include: { user: true, agent: true, field: true, slot: true },
+          include: { user: { select: { id: true, full_name: true, email: true, phone: true } }, agent: { select: { id: true, full_name: true, email: true } }, field: true, slot: true },
         });
         break;
 
