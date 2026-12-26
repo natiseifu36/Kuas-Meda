@@ -49,7 +49,7 @@ export class BookingOtpService {
         html: `<h2>Hello ${fullName.replace(/[<>]/g, "")}</h2><p>Your six-digit Kuas-Meda verification code is:</p><h1 style="letter-spacing:6px">${code}</h1><p>Enter this code within 10 minutes to complete your booking.</p><p><strong>Your time slot is not reserved until you verify this code.</strong></p><p>Kuas-Meda Team</p>`,
       });
     } catch (error) {
-      await prisma.bookingOtp.delete({ where: { id: request.id } });
+      await prisma.bookingOtp.deleteMany({ where: { id: request.id } });
       console.error("Booking OTP email delivery failed:", error);
       throw new Error("We could not send your booking code. Please check your email address or try again.");
     }
