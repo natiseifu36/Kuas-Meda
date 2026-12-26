@@ -1,5 +1,5 @@
 // frontend/src/components/booking/BookingReview.tsx
-import React from "react";
+import React, { useState } from "react";
 import { Card, Button } from "antd";
 import { useBooking } from "../../hooks/useBooking";
 import { resolvePaymentDetails } from "../../utils/paymentCalc";
@@ -7,6 +7,17 @@ import { resolvePaymentDetails } from "../../utils/paymentCalc";
 export default function BookingReview() {
   const { slot, userInfo, setStep, confirmBooking } = useBooking();
   const payment = resolvePaymentDetails(slot);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleConfirm = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await confirmBooking();
+    } finally {
+      setSubmitting(false);
+    }
+  };
   const fieldLabel =
     slot?.fieldName ||
     (slot as any)?.field_name ||
@@ -82,7 +93,7 @@ export default function BookingReview() {
 
       <div className="flex gap-2 mt-6">
         <Button onClick={goBack}>Back</Button>
-        <Button type="primary" onClick={confirmBooking} block>
+        <Button type="primary" onClick={handleConfirm} loading={submitting} disabled={submitting} block>
           Confirm Booking
         </Button>
       </div>
