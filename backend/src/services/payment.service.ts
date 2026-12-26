@@ -62,19 +62,56 @@ export const getDashboardData = async () => {
   };
 };
 
-// Confirm payment by ID
+// Confirm only after an administrator has independently verified the Telebirr transfer.
 export const confirmPaymentById = async (id: string) => {
-  return prisma.payment.update({
-    where: { id },
-    data: { status: "CONFIRMED" },
+  return prisma.$transaction(async (tx) => {
+    const initial = await tx.payment.findUnique({ where: { id }, include: { booking: true } });
+    if (!initial) throw new Error("Payment not found.");
+    const lockedRows = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "Slot" WHERE "id" = ${initial.booking.slotId} FOR UPDATE
+    `;
+    if (!lockedRows.length) throw new Error("The reserved slot no longer exists.");
+
+    const payment = await tx.payment.findUnique({ where: { id }, include: { booking: true } });
+    if (!payment || payment.status !== "PENDING") throw new Error("This payment is not pending.");
+    if (payment.booking.status !== "pending") throw new Error("This booking is no longer pending.");
+    if (!payment.booking.emailVerifiedAt) throw new Error("Customer email has not been verified.");
+    const lock = await tx.slotLock.findFirst({
+      where: { slotId: payment.booking.slotId, lockedUntil: { gt: new Date() } },
+    });
+    if (!lock) throw new Error("The reservation expired. Ask the customer to book again.");
+    const slot = await tx.slot.findUnique({ where: { id: payment.booking.slotId } });
+    if (!slot || (slot.userId && slot.userId !== payment.booking.userId)) {
+      throw new Error("The slot is no longer available.");
+    }
+
+    const updatedPayment = await tx.payment.update({ where: { id }, data: { status: "CONFIRMED" } });
+    await tx.booking.update({
+      where: { id: payment.bookingId },
+      data: { status: "confirmed", paymentCode: null },
+    });
+    await tx.slot.update({
+      where: { id: payment.booking.slotId },
+      data: { userId: payment.booking.userId },
+    });
+    await tx.slotLock.deleteMany({ where: { slotId: payment.booking.slotId } });
+    return updatedPayment;
   });
 };
 
-// Fail payment by ID
+// A failed payment cancels its pending booking and releases the temporary reservation.
 export const failPaymentById = async (id: string) => {
-  return prisma.payment.update({
-    where: { id },
-    data: { status: "FAILED" },
+  return prisma.$transaction(async (tx) => {
+    const payment = await tx.payment.findUnique({ where: { id }, include: { booking: true } });
+    if (!payment) throw new Error("Payment not found.");
+    if (payment.status !== "PENDING") throw new Error("Only pending payments can be failed.");
+    const updated = await tx.payment.update({ where: { id }, data: { status: "FAILED" } });
+    await tx.booking.updateMany({
+      where: { id: payment.bookingId, status: "pending" },
+      data: { status: "cancelled", paymentCode: null },
+    });
+    await tx.slotLock.deleteMany({ where: { slotId: payment.booking.slotId } });
+    return updated;
   });
 };
 
