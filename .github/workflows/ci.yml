@@ -27,6 +27,7 @@ jobs:
       - run: npx prisma validate
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/kuas_meda
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/kuas_meda
       - run: npx tsc --noEmit
       - run: npm test
 
