@@ -30,7 +30,7 @@ export const getAllPayments = async (query: {
     include: {
       booking: {
         include: {
-          user: true,
+          user: { select: { id: true, full_name: true, email: true, phone: true } },
           field: true,
         },
       },
