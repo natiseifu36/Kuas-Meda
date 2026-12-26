@@ -36,7 +36,7 @@ export default function BookingModal({ open, onClose }: Props) {
         items={[
           { title: "Information" }, // Step 0
           { title: "Review" }, // Step 1
-          { title: "Payment" }, // Step 2
+          { title: "Email OTP" }, // Step 2
           { title: "Receipt" }, // Step 3
         ]}
         className="mb-6"
