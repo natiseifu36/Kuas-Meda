@@ -2,284 +2,95 @@
 import { Request, Response } from "express";
 import prisma from "../config/prisma";
 import { IssueStatus } from "@prisma/client";
-import dayjs from "dayjs";
 import { getDayBounds, ethiopiaDateString } from "../utils/dateBounds";
 
 export const getDashboard = async (req: Request, res: Response) => {
   try {
     const role = (req as any).user?.role;
-    const ownerId = (req as any).user?.id;
-
     const todayEthiopia = ethiopiaDateString(new Date());
     const { startOfDay: startOfToday, endOfDay: endOfToday } = getDayBounds(todayEthiopia);
     const now = new Date();
-
     const todayUtc = new Date(`${todayEthiopia}T00:00:00.000Z`);
     todayUtc.setUTCDate(todayUtc.getUTCDate() - todayUtc.getUTCDay());
     const startOfWeek = getDayBounds(todayUtc.toISOString().slice(0, 10)).startOfDay;
 
-    const fieldFilter = role === "Owner" ? { ownerId } : {};
-    const slotOwnerFilter = role === "Owner" ? { field: { ownerId } } : {};
-
     const [
-      totalOwners,
-      approvedOwners,
-      pendingOwners,
-      rejectedOwners,
-
-      totalFields,
-      registeredToday,
-
-      totalSlotsToday,
-      bookedSlotsToday,
-      missedSlotsToday,
-
-      totalIssues,
-      inProgressIssues,
-      resolvedIssues,
-
-      totalAgents,
-
-      paymentsToday,
-      totalIncome,
-      weeklyIncome,
-      profit,
+      totalOwners, approvedOwners, pendingOwners, rejectedOwners,
+      totalFields, registeredToday,
+      totalSlotsToday, bookedSlotsToday, missedSlotsToday,
+      totalIssues, inProgressIssues, resolvedIssues, totalAgents,
+      paymentsToday, totalIncome, weeklyIncome, profit,
     ] = await Promise.all([
-      // OWNER INFO (admin only)
       prisma.user.count({ where: { role: "Owner" } }),
-
-      prisma.user.count({
-        where: { role: "Owner", approval: "approved" },
-      }),
-
-      prisma.user.count({
-        where: { role: "Owner", approval: "pending" },
-      }),
-
-      prisma.user.count({
-        where: { role: "Owner", approval: "rejected" },
-      }),
-
-      // FIELD INFO
-      prisma.field.count({
-        where: fieldFilter,
-      }),
-
-      prisma.field.count({
-        where: {
-          ...fieldFilter,
-          createdAt: { gte: startOfToday },
-        },
-      }),
-
-      // SLOT INFO
-      prisma.slot.count({
-        where: {
-          ...slotOwnerFilter,
-          startTime: {
-            gte: startOfToday,
-            lt: endOfToday,
-          },
-        },
-      }),
-
-      prisma.slot.count({
-        where: {
-          ...slotOwnerFilter,
-          startTime: {
-            gte: startOfToday,
-            lt: endOfToday,
-          },
-          userId: { not: null },
-        },
-      }),
-
-      prisma.slot.count({
-        where: {
-          ...slotOwnerFilter,
-          startTime: {
-            gte: startOfToday,
-            lt: endOfToday,
-            lte: now,
-          },
-
-          userId: null,
-        },
-      }),
-
-      // ISSUES
+      prisma.user.count({ where: { role: "Owner", approval: "approved" } }),
+      prisma.user.count({ where: { role: "Owner", approval: "pending" } }),
+      prisma.user.count({ where: { role: "Owner", approval: "rejected" } }),
+      prisma.field.count(),
+      prisma.field.count({ where: { createdAt: { gte: startOfToday, lt: endOfToday } } }),
+      prisma.slot.count({ where: { startTime: { gte: startOfToday, lt: endOfToday } } }),
+      prisma.slot.count({ where: { startTime: { gte: startOfToday, lt: endOfToday }, userId: { not: null } } }),
+      prisma.slot.count({ where: { startTime: { gte: startOfToday, lt: endOfToday }, endTime: { lte: now }, userId: null } }),
       prisma.issue.count(),
-
-      prisma.issue.count({
-        where: { status: IssueStatus.IN_PROGRESS },
-      }),
-
-      prisma.issue.count({
-        where: { status: IssueStatus.RESOLVED },
-      }),
-
-      // AGENTS
-      prisma.user.count({
-        where: { role: "Agent" },
-      }),
-
-      // ✅ TODAY
-      prisma.payment.aggregate({
-        _sum: { total: true },
-        where: {
-          status: "CONFIRMED",
-          createdAt: { gte: startOfToday },
-          ...(role === "Owner" && {
-            booking: { field: { ownerId } },
-          }),
-        },
-      }),
-
-      // ✅ TOTAL
-      prisma.payment.aggregate({
-        _sum: { total: true },
-        where: {
-          status: "CONFIRMED",
-          ...(role === "Owner" && {
-            booking: { field: { ownerId } },
-          }),
-        },
-      }),
-
-      // ✅ WEEKLY
-      prisma.payment.aggregate({
-        _sum: { total: true },
-        where: {
-          status: "CONFIRMED",
-          createdAt: { gte: startOfWeek, lt: endOfToday },
-          ...(role === "Owner" && {
-            booking: { field: { ownerId } },
-          }),
-        },
-      }),
-
-      // profit
-      prisma.payment.aggregate({
-        _sum: { serviceCharge: true },
-        where: {
-          status: "CONFIRMED",
-          serviceCharge: { gt: 0 },
-          createdAt: { gte: startOfToday },
-          ...(role === "Owner" && {
-            booking: { field: { ownerId } },
-          }),
-        },
-      }),
+      prisma.issue.count({ where: { status: IssueStatus.IN_PROGRESS } }),
+      prisma.issue.count({ where: { status: IssueStatus.RESOLVED } }),
+      prisma.user.count({ where: { role: "Agent" } }),
+      prisma.payment.aggregate({ _sum: { total: true }, where: { status: "CONFIRMED", createdAt: { gte: startOfToday, lt: endOfToday } } }),
+      prisma.payment.aggregate({ _sum: { total: true }, where: { status: "CONFIRMED" } }),
+      prisma.payment.aggregate({ _sum: { total: true }, where: { status: "CONFIRMED", createdAt: { gte: startOfWeek, lt: endOfToday } } }),
+      prisma.payment.aggregate({ _sum: { serviceCharge: true }, where: { status: "CONFIRMED", serviceCharge: { gt: 0 }, createdAt: { gte: startOfToday, lt: endOfToday } } }),
     ]);
 
-    const unBookedSlotsToday =
-      totalSlotsToday - bookedSlotsToday - missedSlotsToday;
-
-    res.json({
+    const unBookedSlotsToday = totalSlotsToday - bookedSlotsToday - missedSlotsToday;
+    return res.json({
       role,
-
-      owners: {
-        total: totalOwners,
-        approved: approvedOwners,
-        pending: pendingOwners,
-        rejected: rejectedOwners,
-      },
-
-      fields: {
-        totalFields,
-        registeredToday,
-      },
-
-      bookings: {
-        totalSlotsToday,
-        bookedToday: bookedSlotsToday,
-        unBookedToday: unBookedSlotsToday,
-        missedToday: missedSlotsToday,
-      },
-
-      issues: {
-        totalIssues,
-        resolved: resolvedIssues,
-        inProgress: inProgressIssues,
-      },
-
+      owners: { total: totalOwners, approved: approvedOwners, pending: pendingOwners, rejected: rejectedOwners },
+      fields: { totalFields, registeredToday },
+      bookings: { totalSlotsToday, bookedToday: bookedSlotsToday, unBookedToday: unBookedSlotsToday, missedToday: missedSlotsToday },
+      issues: { totalIssues, resolved: resolvedIssues, inProgress: inProgressIssues },
       payments: {
         todayIncome: paymentsToday._sum.total || 0,
         totalIncome: totalIncome._sum.total || 0,
-        weeklyIncome: weeklyIncome._sum.total || 0,
+        weekIncome: weeklyIncome._sum.total || 0,
         profit: profit._sum.serviceCharge || 0,
       },
-
-      agents: {
-        totalAgents,
-        assignedToday: 0,
-        topAgent: resolvedIssues,
-      },
+      agents: { totalAgents, assignedToday: 0, topAgent: null },
     });
   } catch (error) {
     console.error("Error in getDashboard:", error);
-    res.status(500).json({ message: "Failed to fetch dashboard data" });
+    return res.status(500).json({ message: "Failed to fetch dashboard data" });
   }
 };
 
-export const getFieldsWithBookingStatus = async (
-  req: Request,
-  res: Response,
-) => {
+export const getFieldsWithBookingStatus = async (req: Request, res: Response) => {
   try {
     const role = (req as any).user?.role;
     const ownerId = (req as any).user?.id;
-    const dateStr = req.query.date as string;
-
-    // Date range for selected day
-    const selectedDate = dateStr || ethiopiaDateString(new Date());
+    const selectedDate = (req.query.date as string) || ethiopiaDateString(new Date());
     const { startOfDay, endOfDay } = getDayBounds(selectedDate);
     const now = new Date();
 
-    // 1️⃣ Fetch fields
     const fields = await prisma.field.findMany({
       where: role === "Owner" ? { ownerId } : {},
-      include: { owner: true },
+      include: { owner: { select: { id: true, full_name: true } } },
     });
-    const fieldIds = fields.map((f) => f.id);
-
-    // 2️⃣ Aggregate total and booked slots per field
+    const fieldIds = fields.map((field) => field.id);
     const slotCounts = await prisma.slot.groupBy({
       by: ["fieldId"],
-      where: {
-        fieldId: { in: fieldIds },
-        startTime: { gte: startOfDay, lt: endOfDay },
-      },
-      _count: {
-        _all: true, // total slots
-        userId: true, // booked slots
-      },
+      where: { fieldId: { in: fieldIds }, startTime: { gte: startOfDay, lt: endOfDay } },
+      _count: { _all: true, userId: true },
     });
-
-    // 3️⃣ Aggregate missed slots per field
     const missedSlotsRaw = await prisma.slot.groupBy({
       by: ["fieldId"],
-      where: {
-        fieldId: { in: fieldIds },
-        startTime: { gte: startOfDay, lt: endOfDay, lte: now },
-        userId: null,
-      },
+      where: { fieldId: { in: fieldIds }, startTime: { gte: startOfDay, lt: endOfDay, lte: now }, userId: null },
       _count: { _all: true },
     });
 
-    // 4️⃣ Map fields with counts
     const results = fields.map((field) => {
-      const counts = slotCounts.find((s) => s.fieldId === field.id)?._count as
-        | { _all: number; userId: number }
-        | undefined;
-      const missedCount = missedSlotsRaw.find((s) => s.fieldId === field.id)
-        ?._count as { _all: number } | undefined;
-
+      const counts = slotCounts.find((item) => item.fieldId === field.id)?._count as { _all: number; userId: number } | undefined;
+      const missedCount = missedSlotsRaw.find((item) => item.fieldId === field.id)?._count as { _all: number } | undefined;
       const totalSlots = counts?._all ?? 0;
       const bookedSlots = counts?.userId ?? 0;
       const missedSlots = missedCount?._all ?? 0;
-      const unbookedSlots = totalSlots - bookedSlots - missedSlots;
-
       return {
         id: field.id,
         field_name: field.field_name,
@@ -288,59 +99,39 @@ export const getFieldsWithBookingStatus = async (
         totalSlots,
         bookedSlots,
         missedSlots,
-        unbookedSlots,
+        unbookedSlots: totalSlots - bookedSlots - missedSlots,
       };
     });
-
-    res.json(results);
+    return res.json(results);
   } catch (error) {
     console.error("Error fetching fields with booking counts:", error);
-    res.status(500).json({ message: "Failed to fetch fields" });
+    return res.status(500).json({ message: "Failed to fetch fields" });
   }
 };
 
 export const getSlotsForField = async (req: Request, res: Response) => {
   try {
-    const fieldId = req.params.fieldId as string;
-    const date = req.query.date as string;
-
-    if (!fieldId) {
-      return res.status(400).json({ message: "Field ID is required" });
-    }
-
-    if (!date) {
-      return res.status(400).json({ message: "Date is required" });
-    }
-
+    const fieldId = String(req.params.fieldId || "");
+    const date = String(req.query.date || "");
+    if (!fieldId) return res.status(400).json({ message: "Field ID is required" });
+    if (!date) return res.status(400).json({ message: "Date is required" });
     const { startOfDay, endOfDay } = getDayBounds(date);
-
     const slots = await prisma.slot.findMany({
-      where: {
-        fieldId: fieldId,
-        startTime: {
-          gte: startOfDay,
-          lte: endOfDay,
-        },
-      },
-      orderBy: {
-        startTime: "asc",
-      },
+      where: { fieldId, startTime: { gte: startOfDay, lt: endOfDay } },
+      orderBy: { startTime: "asc" },
+      select: { id: true, startTime: true, endTime: true, userId: true },
     });
-
     const now = new Date();
-
-    const result = slots.map((slot) => ({
+    return res.json(slots.map((slot) => ({
       id: slot.id,
       startTime: slot.startTime,
       endTime: slot.endTime,
       userId: slot.userId,
       isBooked: !!slot.userId,
       isMissed: slot.startTime < now && !slot.userId,
-    }));
-
-    res.json(result);
+    })));
   } catch (error) {
     console.error("Error fetching slots:", error);
-    res.status(500).json({ message: "Failed to fetch slots" });
+    return res.status(500).json({ message: "Failed to fetch slots" });
   }
 };

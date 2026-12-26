@@ -10,10 +10,11 @@ export interface PendingOwner {
   full_name: string;
   createdAt: string;
   approval: "pending" | "approved" | "rejected";
+  inspectionVerifiedAt: string | null;
+  agreementAcceptedAt: string | null;
 }
 
-// Fetch all pending owners
-export const getPendingOwnersService = async (req: Request, res: Response) => {
+export const getPendingOwnersService = async (_req: Request, res: Response) => {
   try {
     const owners = await prisma.user.findMany({
       where: { role: "Owner", approval: "pending" },
@@ -22,90 +23,148 @@ export const getPendingOwnersService = async (req: Request, res: Response) => {
         full_name: true,
         createdAt: true,
         approval: true,
-        email: true,
+        inspectionVerifiedAt: true,
+        agreementAcceptedAt: true,
       },
       orderBy: { createdAt: "asc" },
     });
-
-    const pendingOwners: PendingOwner[] = owners.map((o) => ({
-      id: o.id,
-      full_name: o.full_name,
-      createdAt: o.createdAt.toISOString(),
-      approval: o.approval as "pending" | "approved" | "rejected",
-    }));
-
-    res.json(pendingOwners);
+    res.json(owners.map((owner) => ({
+      ...owner,
+      createdAt: owner.createdAt.toISOString(),
+      inspectionVerifiedAt: owner.inspectionVerifiedAt?.toISOString() ?? null,
+      agreementAcceptedAt: owner.agreementAcceptedAt?.toISOString() ?? null,
+    })));
   } catch (error) {
     console.error("Error fetching pending owners:", error);
     res.status(500).json({ message: "Failed to fetch pending owners" });
   }
 };
 
-// Approve owner
-export const approveOwner = async (req: Request, res: Response) => {
-  const ownerId = Array.isArray(req.params.id)
-    ? req.params.id[0]
-    : req.params.id;
+export const getApprovedOwnersService = async (_req: Request, res: Response) => {
+  try {
+    const owners = await prisma.user.findMany({
+      where: { role: "Owner", approval: "approved" },
+      select: { id: true, full_name: true },
+      orderBy: { full_name: "asc" },
+    });
+    res.json(owners);
+  } catch (error) {
+    console.error("Error fetching approved owners:", error);
+    res.status(500).json({ message: "Failed to fetch approved owners" });
+  }
+};
 
-  if (!ownerId)
-    return res.status(400).json({ message: "Owner ID is required" });
+// Admin records that the physical inspection has actually been completed.
+export const verifyOwnerInspection = async (req: Request, res: Response) => {
+  const ownerId = String(req.params.id || "");
+  if (!ownerId) return res.status(400).json({ message: "Owner ID is required." });
+  try {
+    const result = await prisma.user.updateMany({
+      where: { id: ownerId, role: "Owner", approval: "pending" },
+      data: { inspectionVerifiedAt: new Date() },
+    });
+    if (!result.count) return res.status(404).json({ message: "Pending owner not found." });
+    return res.json({ message: "Physical inspection recorded." });
+  } catch (error) {
+    console.error("Error recording owner inspection:", error);
+    return res.status(500).json({ message: "Failed to record inspection." });
+  }
+};
+
+// Admin records that the owner has signed/accepted the formal agreement.
+export const recordOwnerAgreement = async (req: Request, res: Response) => {
+  const ownerId = String(req.params.id || "");
+  if (!ownerId) return res.status(400).json({ message: "Owner ID is required." });
+  try {
+    const result = await prisma.user.updateMany({
+      where: { id: ownerId, role: "Owner", approval: "pending" },
+      data: { agreementAcceptedAt: new Date() },
+    });
+    if (!result.count) return res.status(404).json({ message: "Pending owner not found." });
+    return res.json({ message: "Signed agreement recorded." });
+  } catch (error) {
+    console.error("Error recording owner agreement:", error);
+    return res.status(500).json({ message: "Failed to record signed agreement." });
+  }
+};
+
+export const approveOwner = async (req: Request, res: Response) => {
+  const ownerId = String(req.params.id || "");
+  if (!ownerId) return res.status(400).json({ message: "Owner ID is required." });
 
   try {
-    const otp = otpService.generateOtp(6);
-    const hashedPassword = await hashPassword(otp);
-
-    const owner = await prisma.user.update({
-      where: { id: ownerId },
-      data: {
-        approval: "approved",
-        password: hashedPassword,
-        first_login: true,
+    const owner = await prisma.user.findFirst({
+      where: { id: ownerId, role: "Owner", approval: "pending" },
+      select: {
+        id: true, full_name: true, email: true,
+        inspectionVerifiedAt: true, agreementAcceptedAt: true,
       },
     });
+    if (!owner) return res.status(404).json({ message: "Pending owner not found." });
+    if (!owner.inspectionVerifiedAt || !owner.agreementAcceptedAt) {
+      return res.status(409).json({
+        message: "Complete the physical inspection and record the signed agreement before approval.",
+      });
+    }
+
+    const otp = otpService.generateOtp(6);
+    const hashedPassword = await hashPassword(otp);
+    const updated = await prisma.user.updateMany({
+      where: {
+        id: ownerId,
+        role: "Owner",
+        approval: "pending",
+        inspectionVerifiedAt: { not: null },
+        agreementAcceptedAt: { not: null },
+      },
+      data: { approval: "approved", password: hashedPassword, first_login: true },
+    });
+    if (!updated.count) {
+      return res.status(409).json({ message: "Owner approval requirements changed. Refresh and try again." });
+    }
 
     if (owner.email) {
       try {
         await emailService.sendEmail({
           from: process.env.FROM_EMAIL,
           to: owner.email,
-          subject: "Your Request Has Been Approved 🎉",
-          html: `
-            <h2>Hello ${owner.full_name},</h2>
-            <p>Your Request has been approved.</p>
-            <p>Your temporary password is:</p>
-            <h1>${otp}</h1>
-            <p>Please log in and change your password immediately.</p>
-            <br/>
-            <strong>Kuas-Meda Team</strong>
-          `,
+          subject: "Your Request Has Been Approved",
+          html: `<h2>Hello ${owner.full_name},</h2><p>Your request has been approved.</p><p>Your temporary password is:</p><h1>${otp}</h1><p>Please log in and change it immediately.</p><strong>Kuas-Meda Team</strong>`,
         });
       } catch (emailError) {
-        console.error("Email failed but owner approved:", emailError);
+        console.error("Owner approved but temporary-password email failed:", emailError);
+        return res.status(202).json({
+          message: "Owner approved, but the temporary-password email failed. Admin must arrange secure credential delivery.",
+          owner: { id: owner.id, full_name: owner.full_name, email: owner.email, approval: "approved" },
+        });
       }
     }
 
-    const { password: _password, ...safeOwner } = owner;
-    res.json({ message: "Owner approved and temporary password email attempted", owner: safeOwner });
+    return res.json({
+      message: "Owner approved and temporary password email sent.",
+      owner: { id: owner.id, full_name: owner.full_name, email: owner.email, approval: "approved" },
+    });
   } catch (error) {
     console.error("Error approving owner:", error);
-    res.status(500).json({ message: "Failed to approve owner" });
+    return res.status(500).json({ message: "Failed to approve owner." });
   }
 };
 
-// Reject owner
 export const rejectOwner = async (req: Request, res: Response) => {
-  const ownerId = Array.isArray(req.params.id)
-    ? req.params.id[0]
-    : req.params.id;
-
-  if (!ownerId)
-    return res.status(400).json({ message: "Owner ID is required" });
+  const ownerId = String(req.params.id || "");
+  if (!ownerId) return res.status(400).json({ message: "Owner ID is required." });
 
   try {
-    const owner = await prisma.user.update({
-      where: { id: ownerId },
+    const result = await prisma.user.updateMany({
+      where: { id: ownerId, role: "Owner", approval: "pending" },
       data: { approval: "rejected" },
     });
+    if (!result.count) return res.status(404).json({ message: "Pending owner not found." });
+    const owner = await prisma.user.findUnique({
+      where: { id: ownerId },
+      select: { id: true, full_name: true, email: true, approval: true, createdAt: true },
+    });
+    if (!owner) return res.status(404).json({ message: "Owner not found." });
 
     if (owner.email) {
       try {
@@ -113,22 +172,16 @@ export const rejectOwner = async (req: Request, res: Response) => {
           from: process.env.FROM_EMAIL,
           to: owner.email,
           subject: "Your Request Has Been Rejected",
-          html: `
-            <h2>Hello ${owner.full_name},</h2>
-            <p>We regret to inform you that your request has been rejected.</p>
-            <p>If you have any questions, please contact support.</p>
-            <br/>
-            <strong>Kuas-Meda Team</strong>
-          `,
+          html: `<h2>Hello ${owner.full_name},</h2><p>We regret to inform you that your request has been rejected.</p><p>If you have questions, contact support.</p><strong>Kuas-Meda Team</strong>`,
         });
       } catch (emailError) {
-        console.error("Rejection email failed but owner rejected:", emailError);
+        console.error("Rejection email failed:", emailError);
       }
     }
 
-    res.json({ message: "Owner rejected and email sent", owner });
+    return res.json({ message: "Owner rejected.", owner });
   } catch (error) {
     console.error("Error rejecting owner:", error);
-    res.status(500).json({ message: "Failed to reject owner" });
+    return res.status(500).json({ message: "Failed to reject owner." });
   }
 };
