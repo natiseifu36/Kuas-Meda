@@ -3,131 +3,117 @@ import { Request, Response } from "express";
 import prisma from "../config/prisma";
 import { numberToHour } from "../config/number_to_hour";
 
-/**
- * Unified GET fields endpoint for admin & owner
- */
 export const getFields = async (
   req: Request & { user?: { id: string; role: string } },
   res: Response,
 ) => {
   try {
     if (!req.user) return res.status(401).json({ message: "Unauthorized" });
-
-    const role = req.user.role.toLowerCase(); // normalize
-
-    let fields;
+    const role = req.user.role.toLowerCase();
     if (role === "admin") {
-      fields = await prisma.field.findMany({ include: { owner: { select: { id: true, full_name: true, email: true, phone: true, approval: true } } } });
-    } else if (role === "owner") {
-      fields = await prisma.field.findMany({ where: { ownerId: req.user.id } });
-    } else {
-      return res.status(403).json({ message: "Forbidden" });
+      const fields = await prisma.field.findMany({
+        include: { owner: { select: { id: true, full_name: true, email: true, phone: true, approval: true } } },
+        orderBy: { createdAt: "desc" },
+      });
+      return res.json(fields);
     }
-
-    res.json(fields);
+    if (role === "owner") {
+      const fields = await prisma.field.findMany({
+        where: { ownerId: req.user.id },
+        orderBy: { createdAt: "desc" },
+      });
+      return res.json(fields);
+    }
+    return res.status(403).json({ message: "Forbidden" });
   } catch (error) {
     console.error("Error fetching fields:", error);
-    res.status(500).json({ message: "Failed to fetch fields" });
+    return res.status(500).json({ message: "Failed to fetch fields" });
   }
 };
 
-// Admin: CREATE field
 export const createField = async (req: Request, res: Response) => {
   try {
     const {
-      ownerId,
-      field_name,
-      field_location,
-      field_latitude,
-      field_longitude,
-      opening_hour,
-      closing_hour,
-      break_start_hour,
-      break_end_hour,
-      size,
-      price,
+      ownerId, field_name, field_location, field_latitude, field_longitude,
+      opening_hour, closing_hour, break_start_hour, break_end_hour, size, price,
     } = req.body;
 
-    const opening_time = numberToHour(opening_hour);
-    const closing_time = numberToHour(closing_hour);
-    const break_start = break_start_hour
-      ? numberToHour(break_start_hour)
-      : null;
-    const break_end = break_end_hour ? numberToHour(break_end_hour) : null;
+    if (!ownerId || !field_name?.trim() || !field_location?.trim() ||
+        !Number.isInteger(opening_hour) || opening_hour < 0 || opening_hour > 23 ||
+        !Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23 ||
+        !Number.isInteger(size) || size < 1 || !Number.isFinite(price) || price <= 0) {
+      return res.status(400).json({ message: "Provide an approved owner, field name, location, valid opening/closing hours, field size, and positive hourly price." });
+    }
+    if ((break_start_hour == null) !== (break_end_hour == null) ||
+        (break_start_hour != null && (!Number.isInteger(break_start_hour) || break_start_hour < 0 || break_start_hour > 23)) ||
+        (break_end_hour != null && (!Number.isInteger(break_end_hour) || break_end_hour < 0 || break_end_hour > 23))) {
+      return res.status(400).json({ message: "Provide both valid break hours or leave both empty." });
+    }
+
+    const owner = await prisma.user.findFirst({
+      where: { id: ownerId, role: "Owner", approval: "approved" },
+      select: { id: true },
+    });
+    if (!owner) return res.status(400).json({ message: "Selected owner is not approved." });
 
     const field = await prisma.field.create({
       data: {
-        ownerId,
-        field_name,
-        field_location,
-        field_latitude,
-        field_longitude,
-        opening_time,
-        closing_time,
-        break_start,
-        break_end,
-        size,
-        price,
+        ownerId, field_name: field_name.trim(), field_location: field_location.trim(),
+        field_latitude, field_longitude,
+        opening_time: numberToHour(opening_hour),
+        closing_time: numberToHour(closing_hour),
+        break_start: break_start_hour == null ? null : numberToHour(break_start_hour),
+        break_end: break_end_hour == null ? null : numberToHour(break_end_hour),
+        size, price,
       },
     });
-
-    res.status(201).json({ message: "Field created", field });
+    return res.status(201).json({ message: "Field created", field });
   } catch (error) {
     console.error("Error creating field:", error);
-    res.status(500).json({ message: "Failed to create field" });
+    return res.status(500).json({ message: "Failed to create field" });
   }
 };
 
-// Admin: UPDATE field
 export const updateField = async (req: Request, res: Response) => {
   try {
-    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const id = String(req.params.id || "");
     const {
-      field_name,
-      field_location,
-      field_latitude,
-      field_longitude,
-      opening_hour,
-      closing_hour,
-      break_start_hour,
-      break_end_hour,
-      size,
-      price,
+      field_name, field_location, field_latitude, field_longitude,
+      opening_hour, closing_hour, break_start_hour, break_end_hour, size, price,
     } = req.body;
-
+    if (opening_hour !== undefined && (!Number.isInteger(opening_hour) || opening_hour < 0 || opening_hour > 23)) {
+      return res.status(400).json({ message: "Opening hour must be between 0 and 23." });
+    }
+    if (closing_hour !== undefined && (!Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23)) {
+      return res.status(400).json({ message: "Closing hour must be between 0 and 23." });
+    }
     const updatedField = await prisma.field.update({
       where: { id },
       data: {
-        field_name,
-        field_location,
-        field_latitude,
-        field_longitude,
-        opening_time: opening_hour ? numberToHour(opening_hour) : undefined,
-        closing_time: closing_hour ? numberToHour(closing_hour) : undefined,
-        break_start: break_start_hour
-          ? numberToHour(break_start_hour)
-          : undefined,
-        break_end: break_end_hour ? numberToHour(break_end_hour) : undefined,
-        size,
-        price,
+        field_name: field_name?.trim(),
+        field_location: field_location?.trim(),
+        field_latitude, field_longitude,
+        opening_time: opening_hour === undefined ? undefined : numberToHour(opening_hour),
+        closing_time: closing_hour === undefined ? undefined : numberToHour(closing_hour),
+        break_start: break_start_hour === undefined ? undefined : break_start_hour == null ? null : numberToHour(break_start_hour),
+        break_end: break_end_hour === undefined ? undefined : break_end_hour == null ? null : numberToHour(break_end_hour),
+        size, price,
       },
     });
-
-    res.json({ message: "Field updated", field: updatedField });
+    return res.json({ message: "Field updated", field: updatedField });
   } catch (error) {
     console.error("Error updating field:", error);
-    res.status(500).json({ message: "Failed to update field" });
+    return res.status(500).json({ message: "Failed to update field" });
   }
 };
 
-// Admin: DELETE field
 export const deleteField = async (req: Request, res: Response) => {
   try {
-    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const id = String(req.params.id || "");
     await prisma.field.delete({ where: { id } });
-    res.json({ message: "Field deleted" });
+    return res.json({ message: "Field deleted" });
   } catch (error) {
     console.error("Error deleting field:", error);
-    res.status(500).json({ message: "Failed to delete field" });
+    return res.status(500).json({ message: "Failed to delete field" });
   }
 };
