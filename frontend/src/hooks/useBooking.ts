@@ -25,7 +25,7 @@ export const useBooking = () => {
       const result = await bookingService.requestBookingCode(bookingData);
       setRequestId(result.requestId);
       setStep(2);
-      message.success("Verification code sent. Your time slot is not reserved yet.");
+      message.success("Verification code sent. Enter it to confirm your booking.");
     } catch (error: any) {
       message.error(error.response?.data?.message || error.message || "Could not send verification code.");
     }
@@ -48,7 +48,7 @@ export const useBooking = () => {
         price: payment?.total ?? booking.field.price, payment,
       });
       setStep(3);
-      message.success("Email verified and booking created. Booking is pending Telebirr payment verification.");
+      message.success("Email OTP verified. Your booking and payment are approved and confirmed.");
     } catch (error: any) {
       message.error(error.response?.data?.message || error.message || "Code verification failed.");
     }
