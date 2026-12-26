@@ -92,7 +92,8 @@ model Booking {
   userId      String
   totalPrice  Float
   paymentCode String? // short-lived six-digit email code; never proof of provider settlement
-  termsAccepted Boolean @default(false)
+  termsAccepted   Boolean   @default(false)
+  emailVerifiedAt DateTime?
   status      String    @default("pending") // pending / confirmed / cancelled
   date        DateTime // booking date
   payments    Payment[]
