@@ -233,7 +233,7 @@ class BookingService {
 
   /** Verifies the customer's email only; it never confirms a Telebirr payment. */
   async verifyPaymentWithDetails(bookingId: string, code: string) {
-    if (!/^\\d{6}$/.test(String(code))) throw new Error("Enter the six-digit code.");
+    if (!/^\d{6}$/.test(String(code))) throw new Error("Enter the six-digit code.");
 
     const result = await prisma.$transaction(async (tx) => {
       const initial = await tx.booking.findUnique({ where: { id: bookingId } });
