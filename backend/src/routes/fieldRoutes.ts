@@ -1,6 +1,6 @@
 // backend/src/routes/fieldRoutes.ts
 import { Router } from "express";
-import { authMiddleware, requireRoles } from "../middlewares/auth.middleware";
+import { authMiddleware, requireRoles, requireFieldAccess } from "../middlewares/auth.middleware";
 import { UserRole } from "@prisma/client";
 import {
   getFields,
@@ -19,7 +19,7 @@ router.get("/", getFields);
 
 // Admin-only routes
 router.post("/", requireRoles(UserRole.Admin), createField);
-router.put("/:id", requireRoles(UserRole.Admin), updateField);
+router.put("/:id", requireRoles(UserRole.Admin, UserRole.Owner), requireFieldAccess("id"), updateField);
 router.delete("/:id", requireRoles(UserRole.Admin), deleteField);
 
 export default router;
