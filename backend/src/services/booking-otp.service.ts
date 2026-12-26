@@ -19,7 +19,7 @@ export class BookingOtpService {
     if (!fullName || !email || !phone || !input.fieldId || !input.slotId || input.termsAccepted !== true) throw new Error("Please provide all required booking details and accept the terms.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Please provide a valid email address.");
     if (!/^(\+251|0)9\d{8}$/.test(phone)) throw new Error("Enter a valid Ethiopian mobile number.");
-    if (additionalPhone && !/^(\\+251|0)9\\d{8}$/.test(additionalPhone)) throw new Error("Enter a valid additional Ethiopian mobile number.");
+    if (additionalPhone && !/^(\+251|0)9\d{8}$/.test(additionalPhone)) throw new Error("Enter a valid additional Ethiopian mobile number.");
 
     // Read-only availability check: no booking, payment, or slot lock is created before OTP verification.
     const slot = await prisma.slot.findFirst({ where: { id: input.slotId, fieldId: input.fieldId }, include: { field: { include: { owner: true } } } });
@@ -57,7 +57,7 @@ export class BookingOtpService {
   }
 
   async verifyCodeAndCreateBooking(requestId: string, code: string) {
-    if (!requestId || !/^\\d{6}$/.test(String(code))) throw new Error("Booking request and a six-digit code are required.");
+    if (!requestId || !/^\d{6}$/.test(String(code))) throw new Error("Booking request and a six-digit code are required.");
     const request = await prisma.bookingOtp.findUnique({ where: { id: requestId } });
     if (!request) throw new Error("Booking verification request not found. Please start again.");
     if (request.expiresAt <= new Date()) {
