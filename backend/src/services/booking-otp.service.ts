@@ -4,7 +4,6 @@ import otpGenerator from "./otp.service";
 import emailService from "./email.service";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
-const SLOT_HOLD_MS = 10 * 60 * 1000;
 const MINIMUM_NOTICE_MS = 60 * 60 * 1000;
 interface BookingRequestInput {
   fullName: string; email: string; phone: string; additionalPhone?: string;
@@ -46,7 +45,7 @@ export class BookingOtpService {
     try {
       await emailService.sendEmail({
         from: process.env.FROM_EMAIL, to: email, subject: "Your Kuas-Meda booking verification code",
-        html: `<h2>Hello ${fullName.replace(/[<>]/g, "")}</h2><p>Your six-digit Kuas-Meda verification code is:</p><h1 style="letter-spacing:6px">${code}</h1><p>Enter this code within 10 minutes to complete your booking.</p><p><strong>Your time slot is not reserved until you verify this code.</strong></p><p>Kuas-Meda Team</p>`,
+        html: `<h2>Hello ${fullName.replace(/[<>]/g, "")}</h2><p>Your six-digit Kuas-Meda verification code is:</p><h1 style="letter-spacing:6px">${code}</h1><p>Enter this code within 10 minutes to approve your booking.</p><p><strong>Verifying this code confirms your booking and marks its payment as approved in Kuas-Meda. No Telebirr step is required.</strong></p><p>Kuas-Meda Team</p>`,
       });
     } catch (error) {
       await prisma.bookingOtp.deleteMany({ where: { id: request.id } });
@@ -90,10 +89,14 @@ export class BookingOtpService {
       const booking = await tx.booking.create({ data: {
         fieldId: slot.fieldId, slotId: slot.id, userId, customerFullName: request.fullName,
         customerEmail: request.email, customerPhone: request.phone, date: slot.startTime,
-        status: "pending", emailVerifiedAt: now, paymentCode: null, termsAccepted: request.termsAccepted, totalPrice: total,
+        status: "confirmed", emailVerifiedAt: now, paymentCode: null, termsAccepted: request.termsAccepted, totalPrice: total,
       }, include: { user: true, field: true, slot: true } });
-      const payment = await tx.payment.create({ data: { bookingId: booking.id, fieldId: slot.fieldId, amount, vat, serviceCharge, total, status: "PENDING" } });
-      await tx.slotLock.create({ data: { fieldId: slot.fieldId, slotId: slot.id, date: slot.startTime, lockedUntil: new Date(now.getTime() + SLOT_HOLD_MS) } });
+      const payment = await tx.payment.create({ data: { bookingId: booking.id, fieldId: slot.fieldId, amount, vat, serviceCharge, total, status: "CONFIRMED" } });
+      await tx.slot.update({
+        where: { id: slot.id },
+        // Slot.userId stores the booking marker for guest bookings.
+        data: { userId: userId ?? booking.id },
+      });
       await tx.bookingOtp.delete({ where: { id: requestId } });
       return { booking, payment };
     });
