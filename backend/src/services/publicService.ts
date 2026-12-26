@@ -1,5 +1,6 @@
 // backend/src/services/publicService.ts
 import prisma from "../config/prisma";
+import { expireStaleReservations } from "./booking.service";
 import { generateSlotsForFieldOnDate } from "./slot.service";
 import { getDayBounds, ethiopiaHour } from "../utils/dateBounds";
 
@@ -26,6 +27,7 @@ export const getAvailableFields = async (date: string, time?: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new Error("Date must use YYYY-MM-DD format.");
   }
+  await expireStaleReservations();
   const { startOfDay, endOfDay } = getDayBounds(date);
   const now = new Date();
 
