@@ -41,7 +41,7 @@ export const createField = async (req: Request, res: Response) => {
     if (!ownerId || !field_name?.trim() || !field_location?.trim() ||
         !Number.isInteger(opening_hour) || opening_hour < 0 || opening_hour > 23 ||
         !Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23 ||
-        !Number.isInteger(size) || size < 1 || !Number.isFinite(price) || price <= 0) {
+        !Number.isInteger(size) || size < 1 || !Number.isInteger(price) || price <= 0) {
       return res.status(400).json({ message: "Provide an approved owner, field name, location, valid opening/closing hours, field size, and positive hourly price." });
     }
     if ((break_start_hour == null) !== (break_end_hour == null) ||
