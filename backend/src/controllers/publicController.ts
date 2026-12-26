@@ -1,6 +1,7 @@
 // backend/src/controllers/publicController.ts
 import { Request, Response } from "express";
 import { getAvailableFields } from "../services/publicService";
+import { expireStaleReservations } from "../services/booking.service";
 import prisma from "../config/prisma";
 import { generateSlotsForFieldOnDate } from "../services/slot.service";
 import { getDayBounds } from "../utils/dateBounds";
@@ -21,6 +22,7 @@ export const availableFields = async (req: Request, res: Response) => {
 
 export const availableSlots = async (req: Request, res: Response) => {
   try {
+    await expireStaleReservations();
     const fieldId = String(req.query.fieldId || "");
     const dateStr = String(req.query.date || "");
     if (!fieldId || !dateStr) {
