@@ -20,7 +20,7 @@ export default function PaymentCodeStep() {
 
   return (
     <Card className="shadow-md dark:bg-slate-800 dark:border-slate-700 dark:text-gray-100">
-      <h3 className="text-lg font-bold mb-3">Enter your six-digit code</h3>
+      <h3 className="text-lg font-bold mb-3">Confirm your booking</h3>
       <Typography.Paragraph>
         Check the email address you provided. Enter the code Kuas-Meda sent you within 10 minutes.
       </Typography.Paragraph>
@@ -45,7 +45,7 @@ export default function PaymentCodeStep() {
         Verify Code
       </Button>
       <Typography.Text type="secondary" className="block mt-3 text-xs">
-        This code completes the Kuas-Meda booking verification step. It does not independently confirm a Telebirr transfer.
+        Verifying this code approves your booking and marks its payment as approved. No Telebirr payment step is required.
       </Typography.Text>
     </Card>
   );
