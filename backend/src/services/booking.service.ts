@@ -21,35 +21,33 @@ const MINIMUM_BOOKING_NOTICE_MS = 60 * 60 * 1000;
 /** Expire pending bookings whose temporary slot hold has elapsed. */
 export async function expireStaleReservations(now = new Date()) {
   await prisma.$transaction(async (tx) => {
-    const expiredLocks = await tx.slotLock.findMany({
-      where: { lockedUntil: { lte: now } },
-      select: { slotId: true },
-    });
-    const expiredSlotIds = [...new Set(expiredLocks.map((item) => item.slotId))];
     await tx.slotLock.deleteMany({ where: { lockedUntil: { lte: now } } });
-    if (!expiredSlotIds.length) return;
 
+    // Any pending booking without a live lock is abandoned, including legacy
+    // records that were left behind after their lock row had already vanished.
+    const pending = await tx.booking.findMany({
+      where: { status: "pending" },
+      select: { id: true, slotId: true },
+    });
+    if (!pending.length) return;
+
+    const slotIds = [...new Set(pending.map((item) => item.slotId))];
     const activeLocks = await tx.slotLock.findMany({
-      where: { slotId: { in: expiredSlotIds }, lockedUntil: { gt: now } },
+      where: { slotId: { in: slotIds }, lockedUntil: { gt: now } },
       select: { slotId: true },
     });
-    const activeIds = new Set(activeLocks.map((item) => item.slotId));
-    const unlockedIds = expiredSlotIds.filter((id) => !activeIds.has(id));
-    if (!unlockedIds.length) return;
-
-    const pending = await tx.booking.findMany({
-      where: { slotId: { in: unlockedIds }, status: "pending" },
-      select: { id: true },
-    });
-    const bookingIds = pending.map((item) => item.id);
-    if (!bookingIds.length) return;
+    const activeSlotIds = new Set(activeLocks.map((item) => item.slotId));
+    const abandonedIds = pending
+      .filter((item) => !activeSlotIds.has(item.slotId))
+      .map((item) => item.id);
+    if (!abandonedIds.length) return;
 
     await tx.payment.updateMany({
-      where: { bookingId: { in: bookingIds }, status: "PENDING" },
+      where: { bookingId: { in: abandonedIds }, status: "PENDING" },
       data: { status: "FAILED" },
     });
     await tx.booking.updateMany({
-      where: { id: { in: bookingIds }, status: "pending" },
+      where: { id: { in: abandonedIds }, status: "pending" },
       data: { status: "cancelled", paymentCode: null },
     });
   });
