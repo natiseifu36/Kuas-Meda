@@ -10,7 +10,7 @@ import {
   approveOwner,
   rejectOwner,
 } from "../controllers/owners.controller";
-import { authMiddleware, requireRoles } from "../middlewares/auth.middleware";
+import { authMiddleware, requireRoles, requireFieldAccess } from "../middlewares/auth.middleware";
 import { UserRole } from "@prisma/client";
 
 const router = Router();
@@ -30,6 +30,7 @@ router.get(
 router.get(
   "/fields/slots/:fieldId",
   requireRoles(UserRole.Admin, UserRole.Owner),
+  requireFieldAccess("fieldId"),
   getSlotsForField,
 );
 
