@@ -92,7 +92,10 @@ model Booking {
   id              String    @id @default(uuid())
   fieldId         String
   slotId          String
-  userId          String
+  userId          String?
+  customerFullName String
+  customerEmail    String
+  customerPhone    String
   totalPrice      Float
   paymentCode     String?
   termsAccepted   Boolean   @default(false)
@@ -105,7 +108,7 @@ model Booking {
 
   field Field @relation(fields: [fieldId], references: [id])
   slot  Slot  @relation(fields: [slotId], references: [id])
-  user  User  @relation(fields: [userId], references: [id])
+  user  User? @relation(fields: [userId], references: [id])
 
   @@index([fieldId])
   @@index([slotId])
