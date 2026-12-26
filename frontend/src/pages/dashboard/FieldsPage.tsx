@@ -1,5 +1,5 @@
 // frontend/src/pages/dashboard/FieldsPage.tsx
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Table, Button, Modal, Form, Input, InputNumber, message, Space,
   Popconfirm, Select, Alert,
@@ -48,7 +48,7 @@ const FieldsPage: React.FC = () => {
   const [form] = Form.useForm();
   const isAdmin = user?.role === "Admin";
 
-  const fetchAllFields = async () => {
+  const fetchAllFields = useCallback(async () => {
     try {
       setLoading(true);
       const data = await getFields();
@@ -58,7 +58,7 @@ const FieldsPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -68,7 +68,7 @@ const FieldsPage: React.FC = () => {
         .then(setApprovedOwners)
         .catch((err: any) => message.error(err.response?.data?.message || "Failed to load approved owners"));
     }
-  }, [user, isAdmin]);
+  }, [user, isAdmin, fetchAllFields]);
 
   const handleSubmit = async (values: any) => {
     try {
