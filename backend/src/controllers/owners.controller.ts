@@ -155,11 +155,16 @@ export const rejectOwner = async (req: Request, res: Response) => {
   if (!ownerId) return res.status(400).json({ message: "Owner ID is required." });
 
   try {
-    const owner = await prisma.user.update({
-      where: { id: ownerId },
+    const result = await prisma.user.updateMany({
+      where: { id: ownerId, role: "Owner", approval: "pending" },
       data: { approval: "rejected" },
+    });
+    if (!result.count) return res.status(404).json({ message: "Pending owner not found." });
+    const owner = await prisma.user.findUnique({
+      where: { id: ownerId },
       select: { id: true, full_name: true, email: true, approval: true, createdAt: true },
     });
+    if (!owner) return res.status(404).json({ message: "Owner not found." });
 
     if (owner.email) {
       try {
