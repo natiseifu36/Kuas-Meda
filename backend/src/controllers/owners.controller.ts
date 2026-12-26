@@ -84,7 +84,8 @@ export const approveOwner = async (req: Request, res: Response) => {
       }
     }
 
-    res.json({ message: "Owner approved and OTP sent", owner });
+    const { password: _password, ...safeOwner } = owner;
+    res.json({ message: "Owner approved and temporary password email attempted", owner: safeOwner });
   } catch (error) {
     console.error("Error approving owner:", error);
     res.status(500).json({ message: "Failed to approve owner" });
