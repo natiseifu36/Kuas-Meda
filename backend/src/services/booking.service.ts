@@ -18,6 +18,43 @@ interface BookingInput {
 const PAYMENT_CODE_TTL_MS = 10 * 60 * 1000;
 const MINIMUM_BOOKING_NOTICE_MS = 60 * 60 * 1000;
 
+/** Expire pending bookings whose temporary slot hold has elapsed. */
+export async function expireStaleReservations(now = new Date()) {
+  await prisma.$transaction(async (tx) => {
+    const expiredLocks = await tx.slotLock.findMany({
+      where: { lockedUntil: { lte: now } },
+      select: { slotId: true },
+    });
+    const expiredSlotIds = [...new Set(expiredLocks.map((item) => item.slotId))];
+    await tx.slotLock.deleteMany({ where: { lockedUntil: { lte: now } } });
+    if (!expiredSlotIds.length) return;
+
+    const activeLocks = await tx.slotLock.findMany({
+      where: { slotId: { in: expiredSlotIds }, lockedUntil: { gt: now } },
+      select: { slotId: true },
+    });
+    const activeIds = new Set(activeLocks.map((item) => item.slotId));
+    const unlockedIds = expiredSlotIds.filter((id) => !activeIds.has(id));
+    if (!unlockedIds.length) return;
+
+    const pending = await tx.booking.findMany({
+      where: { slotId: { in: unlockedIds }, status: "pending" },
+      select: { id: true },
+    });
+    const bookingIds = pending.map((item) => item.id);
+    if (!bookingIds.length) return;
+
+    await tx.payment.updateMany({
+      where: { bookingId: { in: bookingIds }, status: "PENDING" },
+      data: { status: "FAILED" },
+    });
+    await tx.booking.updateMany({
+      where: { id: { in: bookingIds }, status: "pending" },
+      data: { status: "cancelled", paymentCode: null },
+    });
+  });
+}
+
 class BookingService {
   async createBookingWithPayment(input: BookingInput) {
     const fullName = String(input.fullName || "").trim();
