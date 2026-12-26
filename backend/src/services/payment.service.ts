@@ -62,7 +62,7 @@ export const getDashboardData = async () => {
   };
 };
 
-// Confirm only after an administrator has independently verified the Telebirr transfer.
+// Manual confirmation is retained for legacy records; new bookings are approved by email OTP.
 export const confirmPaymentById = async (id: string) => {
   return prisma.$transaction(async (tx) => {
     const initial = await tx.payment.findUnique({ where: { id }, include: { booking: true } });
@@ -101,7 +101,7 @@ export const confirmPaymentById = async (id: string) => {
   });
 };
 
-// A failed payment cancels its pending booking and releases the temporary reservation.
+// A manually failed legacy payment cancels its pending booking and releases its reservation.
 export const failPaymentById = async (id: string) => {
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({ where: { id }, include: { booking: true } });
