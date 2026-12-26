@@ -33,7 +33,7 @@ export const useBooking = () => {
 
   const verifyCode = async (code: string) => {
     if (!requestId) return message.error("Booking verification request is missing. Please start again.");
-    if (!/^\\d{6}$/.test(code)) return message.error("Enter the six-digit code.");
+    if (!/^\d{6}$/.test(code)) return message.error("Enter the six-digit code.");
     try {
       const booking: BookingResponse = await bookingService.verifyPayment(requestId, code);
       if (!booking.slot || !booking.field) return message.error("Booking details are incomplete.");
