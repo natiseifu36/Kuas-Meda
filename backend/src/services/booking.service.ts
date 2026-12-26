@@ -76,25 +76,15 @@ class BookingService {
       throw new Error("Enter a valid additional Ethiopian mobile number.");
     }
 
-    let user = await prisma.user.findFirst({
-      where: { OR: [{ email }, { phone }] },
-    });
-
-    if (user && (user.email !== email || user.phone !== phone)) {
-      throw new Error("This email and phone number belong to different customer records. Contact support.");
-    }
-
-    if (!user) {
-      user = await prisma.user.create({
-        data: {
-          full_name: fullName,
-          email,
-          phone,
-          additional_phone: additionalPhone,
-          role: "User",
-        },
-      });
-    }
+    // Link a booking to an account only when both contact details match that
+    // same account. Public bookings remain independent from owner/customer login
+    // accounts, so an owner email can be used as a booking contact address.
+    const matchingEmailUser = await prisma.user.findUnique({ where: { email } });
+    const matchingPhoneUser = await prisma.user.findUnique({ where: { phone } });
+    const userId =
+      matchingEmailUser && matchingPhoneUser && matchingEmailUser.id === matchingPhoneUser.id
+        ? matchingEmailUser.id
+        : null;
 
     const paymentCode = otpService.generateOtp(6);
     const now = new Date();
@@ -162,7 +152,10 @@ class BookingService {
         data: {
           fieldId: slot.fieldId,
           slotId: slot.id,
-          userId: user!.id,
+          userId,
+          customerFullName: fullName,
+          customerEmail: email,
+          customerPhone: phone,
           date: slot.startTime,
           status: "pending",
           paymentCode: crypto.createHash("sha256").update(paymentCode).digest("hex"),
