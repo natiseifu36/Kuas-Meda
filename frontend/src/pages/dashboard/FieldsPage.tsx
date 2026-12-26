@@ -1,46 +1,51 @@
 // frontend/src/pages/dashboard/FieldsPage.tsx
 import React, { useEffect, useState } from "react";
 import {
-  Table,
-  Button,
-  Modal,
-  Form,
-  Input,
-  InputNumber,
-  message,
-  Space,
-  Popconfirm,
+  Table, Button, Modal, Form, Input, InputNumber, message, Space,
+  Popconfirm, Select, Alert,
 } from "antd";
 import {
-  getFields,
-  createField,
-  updateField,
-  deleteField,
+  getFields, createField, updateField, deleteField,
 } from "../../services/field.service";
+import { getApprovedOwners, ApprovedOwner } from "../../services/owner.service";
 import { Link } from "react-router-dom";
 import { useLoginStore } from "../../store/loginStore";
 
 interface Field {
   id: string;
   ownerId?: string;
-  owner?: { name?: string };
+  owner?: { id?: string; full_name?: string };
   field_name: string;
   field_location: string;
   field_latitude?: number;
   field_longitude?: number;
+  opening_time?: string;
+  closing_time?: string;
+  break_start?: string | null;
+  break_end?: string | null;
   size?: number;
   price: number;
 }
 
+const hourOptions = Array.from({ length: 24 }, (_, hour) => ({
+  value: hour,
+  label: `${String(hour).padStart(2, "0")}:00`,
+}));
+
+function getHour(value?: string | null): number | undefined {
+  if (!value) return undefined;
+  const match = String(value).match(/T(\d{2}):/);
+  return match ? Number(match[1]) : undefined;
+}
+
 const FieldsPage: React.FC = () => {
   const user = useLoginStore((state) => state.user);
-
   const [fields, setFields] = useState<Field[]>([]);
+  const [approvedOwners, setApprovedOwners] = useState<ApprovedOwner[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingField, setEditingField] = useState<Field | null>(null);
   const [form] = Form.useForm();
-
   const isAdmin = user?.role === "Admin";
 
   const fetchAllFields = async () => {
@@ -56,23 +61,29 @@ const FieldsPage: React.FC = () => {
   };
 
   useEffect(() => {
-    if (user) fetchAllFields();
-  }, [user]);
+    if (!user) return;
+    void fetchAllFields();
+    if (isAdmin) {
+      getApprovedOwners()
+        .then(setApprovedOwners)
+        .catch((err: any) => message.error(err.response?.data?.message || "Failed to load approved owners"));
+    }
+  }, [user, isAdmin]);
 
   const handleSubmit = async (values: any) => {
     try {
       if (editingField) {
-        await updateField(editingField.id, values);
+        const { ownerId: _ignoredOwnerId, ...updateValues } = values;
+        await updateField(editingField.id, updateValues);
         message.success("Field updated successfully");
       } else {
         await createField(values);
         message.success("Field created successfully");
       }
-
       setModalOpen(false);
       setEditingField(null);
       form.resetFields();
-      fetchAllFields();
+      await fetchAllFields();
     } catch (err: any) {
       message.error(err.response?.data?.message || "Operation failed");
     }
@@ -82,51 +93,43 @@ const FieldsPage: React.FC = () => {
     try {
       await deleteField(id);
       message.success("Field deleted successfully");
-      fetchAllFields();
+      await fetchAllFields();
     } catch (err: any) {
       message.error(err.response?.data?.message || "Delete failed");
     }
   };
 
   const columns = [
-    { title: "Name", dataIndex: "field_name" },
-    { title: "Location", dataIndex: "field_location" },
-    { title: "Size", dataIndex: "size" },
-    { title: "Price", dataIndex: "price" },
-    ...(isAdmin
-      ? [
-          {
-            title: "Owner",
-            render: (_: any, record: Field) => record.owner?.name || "N/A",
-          },
-        ]
-      : []),
+    { title: "Name", dataIndex: "field_name", key: "field_name" },
+    { title: "Location", dataIndex: "field_location", key: "field_location" },
+    { title: "Size", dataIndex: "size", key: "size" },
+    { title: "Price (ETB/hour)", dataIndex: "price", key: "price" },
+    ...(isAdmin ? [{
+      title: "Owner",
+      key: "owner",
+      render: (_: unknown, record: Field) => record.owner?.full_name || "N/A",
+    }] : []),
     {
       title: "Actions",
-      render: (_: any, record: Field) =>
-        isAdmin ? (
-          <Space>
-            <Button
-              size="small"
-              onClick={() => {
-                setEditingField(record);
-                form.setFieldsValue(record);
-                setModalOpen(true);
-              }}
-            >
-              Edit
-            </Button>
-
-            <Popconfirm
-              title="Delete this field?"
-              onConfirm={() => handleDeleteField(record.id)}
-            >
-              <Button size="small" danger>
-                Delete
-              </Button>
-            </Popconfirm>
-          </Space>
-        ) : null,
+      key: "actions",
+      render: (_: unknown, record: Field) => isAdmin ? (
+        <Space>
+          <Button size="small" onClick={() => {
+            setEditingField(record);
+            form.setFieldsValue({
+              ...record,
+              opening_hour: getHour(record.opening_time),
+              closing_hour: getHour(record.closing_time),
+              break_start_hour: getHour(record.break_start),
+              break_end_hour: getHour(record.break_end),
+            });
+            setModalOpen(true);
+          }}>Edit</Button>
+          <Popconfirm title="Delete this field?" onConfirm={() => handleDeleteField(record.id)}>
+            <Button size="small" danger>Delete</Button>
+          </Popconfirm>
+        </Space>
+      ) : null,
     },
   ];
 
@@ -134,71 +137,63 @@ const FieldsPage: React.FC = () => {
 
   return (
     <div className="p-6 space-y-6">
-      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold">Fields Management</h2>
-          <Link to="/dashboard" className="text-blue-500 text-sm">
-            ← Back to Dashboard
-          </Link>
+          <Link to="/dashboard" className="text-blue-500 text-sm">← Back to Dashboard</Link>
         </div>
-
         {isAdmin && (
-          <Button
-            type="primary"
-            onClick={() => {
-              setEditingField(null);
-              form.resetFields();
-              setModalOpen(true);
-            }}
-          >
-            + Add Field
-          </Button>
+          <Button type="primary" disabled={!approvedOwners.length} onClick={() => {
+            setEditingField(null);
+            form.resetFields();
+            setModalOpen(true);
+          }}>+ Add Field</Button>
         )}
       </div>
 
-      {/* Table Container */}
+      {isAdmin && approvedOwners.length === 0 && (
+        <Alert type="info" showIcon message="No approved owners available"
+          description="Approve an owner after inspection and signed-agreement verification before registering a field for them." />
+      )}
+
       <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
-        <Table
-          rowKey="id"
-          columns={columns}
-          dataSource={fields}
-          loading={loading}
-          pagination={{ pageSize: 8 }}
-        />
+        <Table rowKey="id" columns={columns} dataSource={fields} loading={loading} pagination={{ pageSize: 8 }} />
       </div>
 
-      {/* Modal */}
-      <Modal
-        title={editingField ? "Edit Field" : "Create Field"}
-        open={modalOpen}
-        onCancel={() => setModalOpen(false)}
-        onOk={() => form.submit()}
-      >
+      <Modal title={editingField ? "Edit Field" : "Create Field"} open={modalOpen}
+        onCancel={() => setModalOpen(false)} onOk={() => form.submit()} destroyOnClose>
         <Form layout="vertical" form={form} onFinish={handleSubmit}>
-          <Form.Item
-            label="Field Name"
-            name="field_name"
-            rules={[{ required: true }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <Form.Item
-            label="Location"
-            name="field_location"
-            rules={[{ required: true }]}
-          >
-            <Input />
-          </Form.Item>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Form.Item label="Size" name="size">
-              <InputNumber className="w-full" />
+          {!editingField && (
+            <Form.Item label="Approved owner" name="ownerId" rules={[{ required: true, message: "Select an approved owner" }]}>
+              <Select showSearch optionFilterProp="label"
+                options={approvedOwners.map((owner) => ({ value: owner.id, label: owner.full_name }))}
+                placeholder="Select field owner" />
             </Form.Item>
-
-            <Form.Item label="Price" name="price" rules={[{ required: true }]}>
-              <InputNumber className="w-full" />
+          )}
+          <Form.Item label="Field Name" name="field_name" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item label="Location" name="field_location" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Form.Item label="Opening hour" name="opening_hour" rules={[{ required: true }]}>
+              <Select options={hourOptions} placeholder="Select opening hour" />
+            </Form.Item>
+            <Form.Item label="Closing hour" name="closing_hour" rules={[{ required: true }]}>
+              <Select options={hourOptions} placeholder="Select closing hour" />
+            </Form.Item>
+            <Form.Item label="Break starts (optional)" name="break_start_hour">
+              <Select allowClear options={hourOptions} placeholder="No break" />
+            </Form.Item>
+            <Form.Item label="Break ends (optional)" name="break_end_hour">
+              <Select allowClear options={hourOptions} placeholder="No break" />
+            </Form.Item>
+            <Form.Item label="Field size" name="size" rules={[{ required: true, type: "number", min: 1 }]}>
+              <InputNumber min={1} className="w-full" />
+            </Form.Item>
+            <Form.Item label="Price per hour (ETB)" name="price" rules={[{ required: true, type: "number", min: 1 }]}>
+              <InputNumber min={1} className="w-full" />
             </Form.Item>
           </div>
         </Form>
