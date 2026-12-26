@@ -4,10 +4,7 @@ import { useBookingStore, UserInfo, Payment } from "../store/bookingStore";
 import { bookingService, BookingResponse, BookingData } from "../services/bookingService";
 
 export const useBooking = () => {
-  const {
-    step, setStep, slot, setSlot, userInfo, setUserInfo,
-    bookingId, setBookingId, reset,
-  } = useBookingStore();
+  const { step, setStep, slot, setSlot, userInfo, setUserInfo, requestId, setRequestId, setBookingId, reset } = useBookingStore();
 
   const submitUserInfo = (data: UserInfo) => {
     setUserInfo(data);
@@ -15,86 +12,47 @@ export const useBooking = () => {
     message.success("Customer information saved.");
   };
 
+  // Sending the OTP creates only a temporary verification request. It does not reserve the slot.
   const confirmBooking = async () => {
     if (!userInfo) return message.error("Customer information is missing.");
     if (!slot) return message.error("Selected time slot is missing.");
     if (!userInfo.termsAccepted) return message.error("Please accept the booking terms.");
-
     const bookingData: BookingData = {
-      ...userInfo,
-      fieldId: slot.fieldId,
-      slotId: slot.id,
+      ...userInfo, fieldId: slot.fieldId, slotId: slot.id,
       date: slot.startTime instanceof Date ? slot.startTime.toISOString() : slot.startTime,
     };
-
     try {
-      const booking: BookingResponse = await bookingService.createBooking(bookingData);
-      setUserInfo({
-        fullName: booking.user.full_name,
-        email: booking.user.email,
-        phone: booking.user.phone,
-        additionalPhone: booking.user.additional_phone,
-        termsAccepted: true,
-      });
-
-      const payment: Payment | undefined = booking.payment ? {
-        amount: booking.payment.amount,
-        vat: booking.payment.vat,
-        serviceCharge: booking.payment.serviceCharge,
-        total: booking.payment.total,
-      } : undefined;
-
-      setSlot({
-        id: booking.slot.id,
-        fieldId: booking.field.id,
-        fieldName: booking.field.field_name,
-        startTime: booking.slot.startTime,
-        endTime: booking.slot.endTime,
-        price: payment?.total ?? booking.totalPrice ?? booking.field.price,
-        payment,
-      });
-      setBookingId(booking.id);
+      const result = await bookingService.requestBookingCode(bookingData);
+      setRequestId(result.requestId);
       setStep(2);
-      message.success("Temporary reservation created. Check your email for the six-digit code.");
+      message.success("Verification code sent. Your time slot is not reserved yet.");
     } catch (error: any) {
-      message.error(error.response?.data?.message || error.message || "Booking creation failed.");
+      message.error(error.response?.data?.message || error.message || "Could not send verification code.");
     }
   };
 
   const verifyCode = async (code: string) => {
-    if (!bookingId) return message.error("Booking reference is missing.");
-    if (!/^\d{6}$/.test(code)) return message.error("Enter the six-digit code.");
-
+    if (!requestId) return message.error("Booking verification request is missing. Please start again.");
+    if (!/^\\d{6}$/.test(code)) return message.error("Enter the six-digit code.");
     try {
-      const booking: BookingResponse = await bookingService.verifyPayment(bookingId, code);
-      if (!booking.slot || !booking.field) {
-        return message.error("Booking confirmation details are incomplete.");
-      }
+      const booking: BookingResponse = await bookingService.verifyPayment(requestId, code);
+      if (!booking.slot || !booking.field) return message.error("Booking details are incomplete.");
       const payment: Payment | undefined = booking.payment ? {
-        amount: booking.payment.amount,
-        vat: booking.payment.vat,
-        serviceCharge: booking.payment.serviceCharge,
-        total: booking.payment.total,
+        amount: booking.payment.amount, vat: booking.payment.vat,
+        serviceCharge: booking.payment.serviceCharge, total: booking.payment.total,
       } : undefined;
+      setBookingId(booking.id);
       setSlot({
-        id: booking.slot.id,
-        fieldId: booking.field.id,
-        fieldName: booking.field.field_name,
-        startTime: booking.slot.startTime,
-        endTime: booking.slot.endTime,
-        price: payment?.total ?? booking.field.price,
-        payment,
+        id: booking.slot.id, fieldId: booking.field.id, fieldName: booking.field.field_name,
+        startTime: booking.slot.startTime, endTime: booking.slot.endTime,
+        price: payment?.total ?? booking.field.price, payment,
       });
       setStep(3);
-      message.success("Email verified. Your booking is still pending until your Telebirr payment is independently verified.");
+      message.success("Email verified and booking created. Booking is pending Telebirr payment verification.");
     } catch (error: any) {
       message.error(error.response?.data?.message || error.message || "Code verification failed.");
     }
   };
 
-  return {
-    step, slot, setSlot, userInfo, bookingId,
-    submitUserInfo, confirmBooking, verifyCode,
-    finishBooking: reset, reset, setStep,
-  };
+  return { step, slot, setSlot, userInfo, requestId, confirmBooking, verifyCode, finishBooking: reset, reset, setStep, submitUserInfo };
 };
