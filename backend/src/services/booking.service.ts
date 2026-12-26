@@ -87,36 +87,34 @@ class BookingService {
       }
       if (slot.endTime <= slot.startTime) throw new Error("The selected time slot is invalid.");
 
-      // Expire abandoned payment attempts and release their locks.
-      const staleBefore = new Date(now.getTime() - PAYMENT_CODE_TTL_MS);
-      const staleBookings = await tx.booking.findMany({
-        where: { slotId: slot.id, status: "pending", createdAt: { lte: staleBefore } },
-        select: { id: true },
+      // A reservation is active only while its lock is active. Once it expires,
+      // cancel the pending attempt and release the slot for another customer.
+      await tx.slotLock.deleteMany({ where: { slotId: slot.id, lockedUntil: { lte: now } } });
+      const activeLock = await tx.slotLock.findFirst({
+        where: { slotId: slot.id, lockedUntil: { gt: now } },
       });
-      if (staleBookings.length) {
+      if (!activeLock) {
+        const staleBookings = await tx.booking.findMany({
+          where: { slotId: slot.id, status: "pending" },
+          select: { id: true },
+        });
         const staleIds = staleBookings.map((item) => item.id);
-        await tx.payment.updateMany({
-          where: { bookingId: { in: staleIds }, status: "PENDING" },
-          data: { status: "FAILED" },
-        });
-        await tx.booking.updateMany({
-          where: { id: { in: staleIds }, status: "pending" },
-          data: { status: "cancelled", paymentCode: null },
-        });
+        if (staleIds.length) {
+          await tx.payment.updateMany({
+            where: { bookingId: { in: staleIds }, status: "PENDING" },
+            data: { status: "FAILED" },
+          });
+          await tx.booking.updateMany({
+            where: { id: { in: staleIds }, status: "pending" },
+            data: { status: "cancelled", paymentCode: null },
+          });
+        }
       }
-      await tx.slotLock.deleteMany({
-        where: { slotId: slot.id, lockedUntil: { lte: now } },
-      });
-
       if (slot.userId) throw new Error("This time slot has already been booked.");
       const activeBooking = await tx.booking.findFirst({
-        where: {
-          slotId: slot.id,
-          status: { in: ["pending", "confirmed"] },
-          createdAt: { gt: staleBefore },
-        },
+        where: { slotId: slot.id, status: { in: ["pending", "confirmed"] } },
       });
-      if (activeBooking) throw new Error("This time slot is temporarily reserved or already booked.");
+      if (activeLock || activeBooking) throw new Error("This time slot is temporarily reserved or already booked.");
 
       const durationHours =
         (slot.endTime.getTime() - slot.startTime.getTime()) / 3_600_000;
@@ -196,13 +194,13 @@ class BookingService {
     return booking;
   }
 
+  /** Verifies the customer's email only; it never confirms a Telebirr payment. */
   async verifyPaymentWithDetails(bookingId: string, code: string) {
-    if (!/^\d{6}$/.test(String(code))) throw new Error("Enter the six-digit code.");
+    if (!/^\\d{6}$/.test(String(code))) throw new Error("Enter the six-digit code.");
 
     const result = await prisma.$transaction(async (tx) => {
       const initial = await tx.booking.findUnique({ where: { id: bookingId } });
       if (!initial) throw new Error("Booking not found.");
-
       const lockedRows = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT "id" FROM "Slot" WHERE "id" = ${initial.slotId} FOR UPDATE
       `;
@@ -212,13 +210,13 @@ class BookingService {
         where: { id: bookingId },
         include: { user: true, field: true, slot: true },
       });
-      if (!booking) throw new Error("Booking not found.");
-      if (booking.status !== "pending") throw new Error("This booking is no longer awaiting payment.");
+      if (!booking || booking.status !== "pending") throw new Error("This booking is no longer pending.");
+      if (booking.emailVerifiedAt) throw new Error("This email has already been verified.");
       const suppliedHash = crypto.createHash("sha256").update(code).digest("hex");
       const storedHash = booking.paymentCode || "";
-      const codeMatches = storedHash.length === suppliedHash.length &&
+      const matches = storedHash.length === suppliedHash.length &&
         crypto.timingSafeEqual(Buffer.from(storedHash), Buffer.from(suppliedHash));
-      if (!codeMatches) throw new Error("Invalid six-digit code.");
+      if (!matches) throw new Error("Invalid six-digit code.");
       if (Date.now() - booking.createdAt.getTime() > PAYMENT_CODE_TTL_MS) {
         await tx.booking.update({ where: { id: bookingId }, data: { status: "cancelled", paymentCode: null } });
         await tx.payment.updateMany({ where: { bookingId, status: "PENDING" }, data: { status: "FAILED" } });
@@ -230,49 +228,22 @@ class BookingService {
         where: { slotId: booking.slotId, lockedUntil: { gt: new Date() } },
       });
       if (!lock) throw new Error("Your temporary reservation expired. Please start a new booking.");
-
       const payment = await tx.payment.findFirst({ where: { bookingId } });
-      if (!payment || payment.status !== "PENDING") throw new Error("Payment record is not awaiting confirmation.");
+      if (!payment || payment.status !== "PENDING") throw new Error("Payment record is not pending.");
 
       const updatedBooking = await tx.booking.update({
         where: { id: bookingId },
-        data: { status: "confirmed", paymentCode: null },
+        data: { paymentCode: null, emailVerifiedAt: new Date() },
         include: { user: true, field: true, slot: true },
       });
-      const updatedPayment = await tx.payment.update({
-        where: { id: payment.id },
-        data: { status: "CONFIRMED" },
+      await tx.slotLock.update({
+        where: { id: lock.id },
+        data: { lockedUntil: new Date(Date.now() + PAYMENT_CODE_TTL_MS) },
       });
-      await tx.slot.update({
-        where: { id: booking.slotId },
-        data: { userId: booking.userId },
-      });
-      await tx.slotLock.deleteMany({ where: { slotId: booking.slotId } });
-
-      return { expired: false as const, updatedBooking, payment: updatedPayment };
+      return { expired: false as const, updatedBooking, payment };
     });
 
     if (result.expired) throw new Error("This code has expired. Please start a new booking.");
-
-    try {
-      await emailService.sendEmail({
-        from: process.env.FROM_EMAIL,
-        to: result.updatedBooking.user.email,
-        subject: "Kuas-Meda booking confirmation",
-        html: `
-          <h2>Hello ${result.updatedBooking.user.full_name.replace(/[<>]/g, "")}</h2>
-          <p>Your booking code was accepted and your booking is confirmed in Kuas-Meda.</p>
-          <p><strong>Field:</strong> ${result.updatedBooking.field.field_name}</p>
-          <p><strong>Date:</strong> ${result.updatedBooking.slot.startTime.toLocaleDateString()}</p>
-          <p><strong>Time:</strong> ${result.updatedBooking.slot.startTime.toLocaleTimeString()} - ${result.updatedBooking.slot.endTime.toLocaleTimeString()}</p>
-          <p><strong>Total:</strong> ${result.payment.total} ETB</p>
-          <p><strong>Booking reference:</strong> ${result.updatedBooking.id}</p>
-        `,
-      });
-    } catch (error) {
-      console.error("Booking confirmation email failed:", error);
-    }
-
     return result;
   }
 }
