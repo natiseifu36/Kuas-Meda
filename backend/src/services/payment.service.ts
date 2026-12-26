@@ -81,7 +81,8 @@ export const confirmPaymentById = async (id: string) => {
     });
     if (!lock) throw new Error("The reservation expired. Ask the customer to book again.");
     const slot = await tx.slot.findUnique({ where: { id: payment.booking.slotId } });
-    if (!slot || (slot.userId && slot.userId !== payment.booking.userId)) {
+    const bookedSlotMarker = payment.booking.userId ?? payment.booking.id;
+    if (!slot || (slot.userId && slot.userId !== bookedSlotMarker)) {
       throw new Error("The slot is no longer available.");
     }
 
@@ -92,7 +93,8 @@ export const confirmPaymentById = async (id: string) => {
     });
     await tx.slot.update({
       where: { id: payment.booking.slotId },
-      data: { userId: payment.booking.userId },
+      // Slot.userId is a booking marker for guest bookings, not an account FK.
+      data: { userId: payment.booking.userId ?? payment.booking.id },
     });
     await tx.slotLock.deleteMany({ where: { slotId: payment.booking.slotId } });
     return updatedPayment;
