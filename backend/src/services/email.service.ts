@@ -1,5 +1,6 @@
 // backend/src/sevices/email.service.ts
 import nodemailer, { Transporter, SendMailOptions } from "nodemailer";
+import SMTPTransport from "nodemailer/lib/smtp-transport";
 
 class EmailService {
   private transporter: Transporter;
@@ -9,8 +10,7 @@ class EmailService {
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT),
       secure: Number(process.env.SMTP_PORT) === 465,
-      // Render may resolve Gmail to IPv6 even when the service has no IPv6 route.
-      // Prefer IPv4 and fail promptly with a useful error if SMTP is unreachable.
+      // Prefer IPv4 on hosts without a working IPv6 route.
       family: 4,
       connectionTimeout: 15000,
       greetingTimeout: 10000,
@@ -19,7 +19,7 @@ class EmailService {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
       },
-    });
+    } as SMTPTransport.Options);
   }
 
   async sendEmail(options: SendMailOptions) {
