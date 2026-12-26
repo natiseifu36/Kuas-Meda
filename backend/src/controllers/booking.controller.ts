@@ -41,7 +41,7 @@ export const verifyPayment = async (req: Request, res: Response) => {
     const { updatedBooking, payment } =
       await bookingService.verifyPaymentWithDetails(bookingId, code);
     return res.json({
-      message: "Code accepted and booking confirmed in Kuas-Meda.",
+      message: "Email verified. Booking remains pending until Telebirr payment is independently verified by an administrator.",
       booking: updatedBooking,
       payment,
     });
