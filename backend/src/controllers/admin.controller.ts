@@ -29,7 +29,7 @@ export const getDashboard = async (req: Request, res: Response) => {
       prisma.field.count({ where: { createdAt: { gte: startOfToday, lt: endOfToday } } }),
       prisma.slot.count({ where: { startTime: { gte: startOfToday, lt: endOfToday } } }),
       prisma.slot.count({ where: { startTime: { gte: startOfToday, lt: endOfToday }, userId: { not: null } } }),
-      prisma.slot.count({ where: { startTime: { gte: startOfToday, lt: endOfDay }, endTime: { lte: now }, userId: null } }),
+      prisma.slot.count({ where: { startTime: { gte: startOfToday, lt: endOfToday }, endTime: { lte: now }, userId: null } }),
       prisma.issue.count(),
       prisma.issue.count({ where: { status: IssueStatus.IN_PROGRESS } }),
       prisma.issue.count({ where: { status: IssueStatus.RESOLVED } }),
