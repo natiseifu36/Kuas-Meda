@@ -173,3 +173,21 @@ model Payment {
   @@index([bookingId])
   @@index([status])
 }
+
+
+model BookingOtp {
+  id              String   @id @default(uuid())
+  fullName        String
+  email           String
+  phone           String
+  additionalPhone String?
+  fieldId         String
+  slotId          String
+  termsAccepted   Boolean  @default(false)
+  codeHash        String
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  @@index([email, slotId])
+  @@index([expiresAt])
+}
