@@ -15,11 +15,11 @@ export default function BookingReceipt({ onFinish }: Props) {
 
   return (
     <Result
-      status="info"
-      title="Email Verified — Booking Pending Payment"
+      status="success"
+      title="Booking Confirmed!"
       subTitle={
         <div className="space-y-2 text-gray-700 dark:text-gray-200">
-          <p>Your email is verified and the time slot is temporarily held. Your booking is not confirmed until Telebirr payment is independently verified.</p>
+          <p>Your email OTP has been verified. Your booking and payment are approved, and your time slot is confirmed.</p>
           <p><strong>Booking reference:</strong> {bookingId || "N/A"}</p>
           <p><strong>Name:</strong> {userInfo?.fullName}</p>
           <p><strong>Field:</strong> {fieldLabel}</p>
