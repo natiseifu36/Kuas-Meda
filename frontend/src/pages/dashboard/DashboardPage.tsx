@@ -25,7 +25,8 @@ export default function DashboardPage() {
     if (!data?.fields) return { totalFields: 0, booked: 0, notBooked: 0 };
     return {
       totalFields: data.fields.totalFields ?? 0,
-      registeredToday: data.fields.registeredToday ?? 0,
+      booked: data.fields.booked ?? 0,
+      notBooked: data.fields.notBooked ?? 0,
     };
   };
 
