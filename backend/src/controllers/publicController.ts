@@ -80,6 +80,7 @@ export const availableSlots = async (req: Request, res: Response) => {
           (activeBookings.some(b => b.status === "confirmed") && !isOpponentJoinable) || (Boolean(slot.userId) && !isOpponentJoinable),
         isMissed: linkedBookings.some(b => b.status === "missed"),
         needsOpponents: isOpponentJoinable, isOpponentJoinable,
+        customerCount: activeBookings.length,
       };
     }));
   } catch (error) {
