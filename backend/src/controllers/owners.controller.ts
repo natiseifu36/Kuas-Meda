@@ -4,6 +4,7 @@ import prisma from "../config/prisma";
 import otpService from "../services/otp.service";
 import emailService from "../services/email.service";
 import { hashPassword } from "../config/hash";
+import { FieldInspectionStatus, FieldOnboardingStatus } from "@prisma/client";
 
 export interface PendingOwner {
   id: string;
@@ -25,6 +26,14 @@ export const getPendingOwnersService = async (_req: Request, res: Response) => {
         approval: true,
         inspectionVerifiedAt: true,
         agreementAcceptedAt: true,
+        fields: {
+          select: {
+            id: true, field_name: true, field_location: true, hasFloodlights: true,
+            capacity: true, size: true, onboardingStatus: true,
+            assignedAgent: { select: { id: true, full_name: true } },
+            inspections: { orderBy: { inspectedAt: "desc" }, take: 1 },
+          },
+        },
       },
       orderBy: { createdAt: "asc" },
     });
@@ -183,5 +192,37 @@ export const rejectOwner = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Error rejecting owner:", error);
     return res.status(500).json({ message: "Failed to reject owner." });
+  }
+};
+
+
+// Admin assigns a specific pending field to an active agent for physical inspection.
+export const assignFieldInspectionAgent = async (req: Request, res: Response) => {
+  const fieldId = String(req.params.fieldId || "");
+  const agentId = String(req.body?.agentId || "");
+  if (!fieldId || !agentId) return res.status(400).json({ message: "Field ID and agent ID are required." });
+  try {
+    const [field, agent] = await Promise.all([
+      prisma.field.findFirst({
+        where: { id: fieldId, owner: { role: "Owner", approval: "pending" } },
+        select: { id: true, onboardingStatus: true },
+      }),
+      prisma.user.findFirst({ where: { id: agentId, role: "Agent" }, select: { id: true, full_name: true } }),
+    ]);
+    if (!field) return res.status(404).json({ message: "Pending owner's field not found." });
+    if (!agent) return res.status(404).json({ message: "Agent not found." });
+    if (field.onboardingStatus === FieldOnboardingStatus.INSPECTED ||
+        field.onboardingStatus === FieldOnboardingStatus.APPROVED) {
+      return res.status(409).json({ message: "This field has already passed inspection." });
+    }
+    const updated = await prisma.field.update({
+      where: { id: fieldId },
+      data: { assignedAgentId: agentId, onboardingStatus: FieldOnboardingStatus.INSPECTION_IN_PROGRESS },
+      select: { id: true, field_name: true, assignedAgentId: true, onboardingStatus: true },
+    });
+    return res.json({ message: "Agent assigned to field inspection.", field: updated, agent });
+  } catch (error) {
+    console.error("Error assigning field inspection:", error);
+    return res.status(500).json({ message: "Failed to assign agent." });
   }
 };
