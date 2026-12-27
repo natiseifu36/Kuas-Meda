@@ -14,6 +14,9 @@ export interface Field {
   break_end_hour?: number;
   size?: number;
   price: number;
+  slotDurationMinutes?: number;
+  minBookingSlots?: number;
+  maxBookingSlots?: number;
 }
 
 // Unified fetch for admin & owner
