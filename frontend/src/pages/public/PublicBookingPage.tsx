@@ -75,6 +75,33 @@ const PublicBookingPage: React.FC = () => {
       message.error("Please select valid consecutive slots again.");
       return;
     }
+
+    const getSlotEnd = (item: Slot) =>
+      item.endTime ??
+      dayjs(item.startTime)
+        .add(field.slotDurationMinutes || 60, "minute")
+        .toISOString();
+    const hasGap = selectedSlots.some(
+      (item, index) =>
+        index > 0 &&
+        new Date(getSlotEnd(selectedSlots[index - 1])).getTime() !==
+          new Date(item.startTime).getTime(),
+    );
+    const opponentMode = Boolean(
+      selectedSlots[0].isOpponentJoinable || selectedSlots[0].needsOpponents,
+    );
+    const mixedOpponentModes = selectedSlots.some(
+      (item) =>
+        Boolean(item.isOpponentJoinable || item.needsOpponents) !==
+        opponentMode,
+    );
+    if (hasGap || mixedOpponentModes) {
+      message.error(
+        "Selected slots must be consecutive and belong to the same booking type. Please select them again.",
+      );
+      return;
+    }
+
     const selectedSlot = selectedSlots[0];
     const finalSlot = selectedSlots[selectedSlots.length - 1];
 
@@ -83,12 +110,12 @@ const PublicBookingPage: React.FC = () => {
       fieldId: field.id,
       fieldName: field.field_name,
       startTime: selectedSlot.startTime,
-      endTime: finalSlot.endTime ?? finalSlot.startTime,
+      endTime: getSlotEnd(finalSlot),
       slotIds: selectedSlots.map((item) => item.id),
       selectedSlots: selectedSlots.map((item) => ({
         id: item.id,
         startTime: item.startTime,
-        endTime: item.endTime ?? item.startTime,
+        endTime: getSlotEnd(item),
       })),
       needsOpponents: Boolean(selectedSlot.needsOpponents || selectedSlot.isOpponentJoinable),
       // Only the API's explicit joinable flag means this is an existing opponent-seeking booking.
