@@ -12,13 +12,17 @@ export const useBooking = () => {
     message.success("Customer information saved.");
   };
 
-  // Sending the OTP creates only a temporary verification request. It does not reserve the slot.
   const confirmBooking = async () => {
     if (!userInfo) return message.error("Customer information is missing.");
     if (!slot) return message.error("Selected time slot is missing.");
     if (!userInfo.termsAccepted) return message.error("Please accept the booking terms.");
+    const selectedSlotIds = slot.slotIds?.length ? slot.slotIds : [slot.id];
     const bookingData: BookingData = {
-      ...userInfo, fieldId: slot.fieldId, slotId: slot.id, slotIds: slot.slotIds?.length ? slot.slotIds : [slot.id], needsOpponents: slot.isOpponentJoinable ? false : slot.needsOpponents,
+      ...userInfo,
+      fieldId: slot.fieldId,
+      slotId: selectedSlotIds[0],
+      slotIds: selectedSlotIds,
+      needsOpponents: slot.isOpponentJoinable ? false : slot.needsOpponents,
       date: slot.startTime instanceof Date ? slot.startTime.toISOString() : slot.startTime,
     };
     try {
@@ -57,10 +61,19 @@ export const useBooking = () => {
       const bookedSlots = (booking.slots || []).map(item => item.slot).sort((a,b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
       const firstSlot = bookedSlots[0] || booking.slot;
       const lastSlot = bookedSlots[bookedSlots.length - 1] || booking.slot;
+      const slotIds = bookedSlots.length ? bookedSlots.map(item => item.id) : (slot?.slotIds?.length ? slot.slotIds : [booking.slot.id]);
       setSlot({
-        id: firstSlot.id, fieldId: booking.field.id, fieldName: booking.field.field_name,
-        startTime: firstSlot.startTime, endTime: lastSlot.endTime,
-        slotIds: bookedSlots.map(item => item.id), price: payment?.total ?? booking.field.price, payment,
+        id: firstSlot.id,
+        fieldId: booking.field.id,
+        fieldName: booking.field.field_name,
+        startTime: firstSlot.startTime,
+        endTime: lastSlot.endTime,
+        slotIds,
+        selectedSlots: (bookedSlots.length ? bookedSlots : slot?.selectedSlots || [booking.slot]).map(item => ({
+          id: item.id, startTime: item.startTime, endTime: item.endTime,
+        })),
+        price: payment?.total ?? booking.field.price,
+        payment,
       });
       setStep(3);
       message.success("Email OTP verified. Your booking and payment are approved and confirmed.");
