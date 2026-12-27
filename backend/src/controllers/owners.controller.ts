@@ -238,3 +238,35 @@ export const assignFieldInspectionAgent = async (req: Request, res: Response) =>
     return res.status(500).json({ message: "Failed to assign agent." });
   }
 };
+
+
+// Admin approves a newly inspected field owned by an already-approved owner.
+export const approveInspectedField = async (req: Request, res: Response) => {
+  const fieldId = String(req.params.fieldId || "");
+  if (!fieldId) return res.status(400).json({ message: "Field ID is required." });
+  try {
+    const field = await prisma.field.findUnique({
+      where: { id: fieldId },
+      include: {
+        owner: { select: { approval: true, role: true } },
+        inspections: { orderBy: { inspectedAt: "desc" }, take: 1, select: { status: true } },
+      },
+    });
+    if (!field) return res.status(404).json({ message: "Field not found." });
+    if (field.owner.role !== "Owner" || field.owner.approval !== "approved") {
+      return res.status(409).json({ message: "The owner must be approved before approving an additional field." });
+    }
+    if (field.inspections[0]?.status !== FieldInspectionStatus.PASSED) {
+      return res.status(409).json({ message: "The field's latest physical inspection must pass first." });
+    }
+    const updated = await prisma.field.update({
+      where: { id: fieldId },
+      data: { onboardingStatus: FieldOnboardingStatus.APPROVED },
+      select: { id: true, field_name: true, onboardingStatus: true },
+    });
+    return res.json({ message: "Field approved for public booking.", field: updated });
+  } catch (error) {
+    console.error("Error approving inspected field:", error);
+    return res.status(500).json({ message: "Failed to approve field." });
+  }
+};
