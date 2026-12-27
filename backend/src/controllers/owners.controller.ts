@@ -216,12 +216,12 @@ export const assignFieldInspectionAgent = async (req: Request, res: Response) =>
   try {
     const [field, agent] = await Promise.all([
       prisma.field.findFirst({
-        where: { id: fieldId, owner: { role: "Owner", approval: "pending" } },
+        where: { id: fieldId, owner: { role: "Owner" } },
         select: { id: true, onboardingStatus: true },
       }),
       prisma.user.findFirst({ where: { id: agentId, role: "Agent" }, select: { id: true, full_name: true } }),
     ]);
-    if (!field) return res.status(404).json({ message: "Pending owner's field not found." });
+    if (!field) return res.status(404).json({ message: "Owner field not found." });
     if (!agent) return res.status(404).json({ message: "Agent not found." });
     if (field.onboardingStatus === FieldOnboardingStatus.INSPECTED ||
         field.onboardingStatus === FieldOnboardingStatus.APPROVED) {
