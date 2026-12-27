@@ -14,7 +14,10 @@ export const getFields = async (
     const role = req.user.role.toLowerCase();
     if (role === "admin") {
       const fields = await prisma.field.findMany({
-        include: { owner: { select: { id: true, full_name: true, email: true, phone: true, approval: true } } },
+        include: {
+          owner: { select: { id: true, full_name: true, email: true, phone: true, approval: true } },
+          assignedAgent: { select: { id: true, full_name: true } },
+        },
         orderBy: { createdAt: "desc" },
       });
       return res.json(fields);
