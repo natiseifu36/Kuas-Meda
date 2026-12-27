@@ -2,6 +2,7 @@
 import { Response } from "express";
 import prisma from "../config/prisma";
 import { UserRole, IssueStatus, FieldInspectionStatus, FieldOnboardingStatus } from "@prisma/client";
+const { compareFieldInspection } = require("../services/field-inspection.rules.cjs");
 
 interface AuthRequest {
   user?: { id: string; role: UserRole };
@@ -145,14 +146,22 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
     });
     if (!field) return res.status(404).json({ message: "Field not found or not assigned to you." });
 
-    const submittedOpeningHour = field.opening_time.getUTCHours();
-    const submittedClosingHour = field.closing_time.getUTCHours();
-    const mismatches = [];
-    if (field.hasFloodlights !== verifiedHasFloodlights) mismatches.push("floodlight status");
-    if (field.capacity !== verifiedCapacity) mismatches.push("capacity");
-    if (field.size !== verifiedSize) mismatches.push("field size");
-    if (submittedOpeningHour !== verifiedOpeningHour) mismatches.push("opening hour");
-    if (submittedClosingHour !== verifiedClosingHour) mismatches.push("closing hour");
+    const mismatches: string[] = compareFieldInspection(
+      {
+        hasFloodlights: field.hasFloodlights,
+        capacity: field.capacity,
+        size: field.size,
+        openingHour: field.opening_time.getUTCHours(),
+        closingHour: field.closing_time.getUTCHours(),
+      },
+      {
+        hasFloodlights: verifiedHasFloodlights,
+        capacity: verifiedCapacity,
+        size: verifiedSize,
+        openingHour: verifiedOpeningHour,
+        closingHour: verifiedClosingHour,
+      },
+    );
 
     if (status === FieldInspectionStatus.PASSED && mismatches.length) {
       return res.status(409).json({
