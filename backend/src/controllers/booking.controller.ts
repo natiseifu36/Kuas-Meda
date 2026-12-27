@@ -10,7 +10,20 @@ export const createBooking = async (req: Request, res: Response) => {
     return res.status(200).json({ message: "Verification code sent. The selected slots are not reserved until the code is verified.", ...result });
   } catch (error) {
     const message = errorMessage(error);
-    const status = /already|reserved|one hour|valid|belongs|available|provide|required|not found|taken|consecutive|duration|choose|select|slots|gap/i.test(message) ? 409 : 500;
+    const status = /wait \\d+ seconds|just requested/i.test(message) ? 429 : /already|reserved|one hour|valid|belongs|available|provide|required|not found|taken|consecutive|duration|choose|select|slots|gap|already been sent/i.test(message) ? 409 : 500;
+    return res.status(status).json({ message });
+  }
+};
+
+export const resendBookingCode = async (req: Request, res: Response) => {
+  try {
+    const requestId = String(req.body.requestId || "");
+    if (!requestId) return res.status(400).json({ message: "Booking verification request is missing." });
+    const result = await bookingOtpService.resendCode(requestId);
+    return res.status(200).json({ message: "A new verification code has been sent.", ...result });
+  } catch (error) {
+    const message = errorMessage(error);
+    const status = /wait|just requested/i.test(message) ? 429 : /no longer available|not found/i.test(message) ? 404 : 500;
     return res.status(status).json({ message });
   }
 };
@@ -19,7 +32,7 @@ export const verifyPayment = async (req: Request, res: Response) => {
   try {
     const requestId = String(req.body.requestId || "");
     const code = String(req.body.code || "");
-    if (!requestId || !/^\d{6}$/.test(code)) return res.status(400).json({ message: "Booking request and a six-digit code are required." });
+    if (!requestId || !/^\\d{6}$/.test(code)) return res.status(400).json({ message: "Booking request and a six-digit code are required." });
     const { booking, payment } = await bookingOtpService.verifyCodeAndCreateBooking(requestId, code);
     const { paymentCode: _privateCode, ...safeBooking } = booking;
     return res.status(201).json({
