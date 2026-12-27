@@ -52,7 +52,6 @@ const PublicSlotGrid: React.FC<Props> = ({ slots, onBook, minBookingSlots = 1, m
         <div className="mt-2 text-xs">{status(slot)}</div>
       </button>)}
       {visible.length===0 && <p className="col-span-full text-sm text-gray-500">No slots currently need opponents for this date.</p>}
-      {visible.length===0 && <p className="col-span-full text-sm text-gray-500">No slots currently need opponents for this date.</p>}
     </div>
     <button type="button" disabled={selected.length<minBookingSlots} onClick={()=>{ onBook(selected); setSelected([]); }} className="mt-5 rounded-lg bg-blue-700 text-white px-5 py-3 font-semibold disabled:opacity-40">Continue with {selected.length} slot(s)</button>
     <p className="mt-2 text-xs text-gray-500">Displayed prices include 15% VAT and 5% service charge. Opponent-seeking matches show each customer's 50% share.</p>
