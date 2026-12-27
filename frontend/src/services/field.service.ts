@@ -13,6 +13,8 @@ export interface Field {
   break_start_hour?: number;
   break_end_hour?: number;
   size?: number;
+  capacity?: number;
+  hasFloodlights?: boolean;
   price: number;
   slotDurationMinutes?: number;
   minBookingSlots?: number;
