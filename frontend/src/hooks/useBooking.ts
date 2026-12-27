@@ -42,8 +42,9 @@ export const useBooking = () => {
       message.success("A new verification code has been sent. Your previous code is no longer valid.");
       return result;
     } catch (error: any) {
-      message.error(error.response?.data?.message || error.message || "Could not resend verification code.");
-      throw error;
+      const errorMessage = error.response?.data?.message || error.message || "Could not send another verification code.";
+      message.error(errorMessage);
+      throw new Error(errorMessage);
     }
   };
 
