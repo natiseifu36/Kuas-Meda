@@ -12,6 +12,8 @@ export default function BookingReceipt({ onFinish }: Props) {
   const fieldLabel = slot?.fieldName || slot?.fieldId || "Selected Field";
   const startDate = slot?.startTime ? slot.startTime instanceof Date ? slot.startTime : new Date(slot.startTime) : null;
   const endDate = slot?.endTime ? slot.endTime instanceof Date ? slot.endTime : new Date(slot.endTime) : null;
+  const selectedSlots = slot?.selectedSlots?.length ? slot.selectedSlots : slot ? [{ id: slot.id, startTime: slot.startTime, endTime: slot.endTime }] : [];
+  const formatTime = (value: string | Date) => new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
   return (
     <Result
@@ -24,7 +26,19 @@ export default function BookingReceipt({ onFinish }: Props) {
           <p><strong>Name:</strong> {userInfo?.fullName}</p>
           <p><strong>Field:</strong> {fieldLabel}</p>
           <p><strong>Date:</strong> {startDate?.toLocaleDateString() || "N/A"}</p>
-          <p><strong>Time:</strong> {startDate?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) || "N/A"} - {endDate?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) || "N/A"}</p>
+          <p><strong>Number of slots:</strong> {selectedSlots.length}</p>
+          {selectedSlots.length > 1 ? (
+            <div className="text-left rounded-lg bg-slate-50 dark:bg-slate-700/50 p-3">
+              <strong>Confirmed time slots</strong>
+              <ol className="list-decimal list-inside mt-2 space-y-1">
+                {selectedSlots.map((item, index) => (
+                  <li key={item.id}>Slot {index + 1}: {formatTime(item.startTime)} – {formatTime(item.endTime)}</li>
+                ))}
+              </ol>
+            </div>
+          ) : (
+            <p><strong>Time:</strong> {startDate?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) || "N/A"} - {endDate?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) || "N/A"}</p>
+          )}
           {payment && (
             <>
               <p className="font-bold">Total Price: {payment.total.toFixed(2)} ETB</p>
