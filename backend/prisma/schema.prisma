@@ -49,6 +49,9 @@ model User {
   inspectionVerifiedAt DateTime?
   agreementAcceptedAt  DateTime?
   fields               Field[]
+  referredByAgentId    String?
+  referredByAgent      User? @relation("AgentReferredOwners", fields: [referredByAgentId], references: [id])
+  referredOwners       User[] @relation("AgentReferredOwners")
   bookings             Booking[]
   issues               Issue[]   @relation("UserCreatedIssues")
   assignedIssues       Issue[]   @relation("AgentAssignedIssues")
@@ -58,6 +61,7 @@ model User {
 
   @@index([role])
   @@index([approval])
+  @@index([referredByAgentId])
 }
 
 model Field {
