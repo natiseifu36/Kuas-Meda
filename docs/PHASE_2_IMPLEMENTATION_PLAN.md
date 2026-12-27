@@ -35,6 +35,32 @@ The production database must not be used for synthetic booking fixtures. Use the
 - There is no owner-side agreement signing flow or agreement document/version record; the current admin action only records a timestamp.
 - Pending owners cannot log in, so the agreement process needs a secure pre-approval signing method or a properly scoped pending-owner onboarding flow.
 
+## Implementation progress — 2026-12-27
+
+Phase 2.1 implementation is underway on `kuas-meda/completion-audit`.
+
+Completed in the development branch:
+- Added submitted field capacity and floodlight status to owner registration and admin field forms.
+- Added field onboarding states, agent assignment, and immutable field inspection attempt records.
+- Added admin endpoints to list/create agents and assign agents to individual fields.
+- Added agent endpoints and a dashboard page to view assigned inspections and submit verified facility details.
+- Added admin owner/field views for assignment and inspection status.
+- Final owner approval now requires the latest inspection for every registered field to have passed.
+- Public field discovery and slot availability now hide fields until the field onboarding status is approved.
+- Editing material facility details reopens inspection and hides the field from public booking until it is reapproved.
+- Manual admin recording of an owner's agreement signature is disabled; it must be captured through a real owner signing workflow.
+
+Database validation:
+- The additive migration was applied to the isolated Neon test branch `br-late-rain-ahv7li82`.
+- Verified the new Field columns and FieldInspection table on that test branch.
+- Production Neon branch was not modified.
+- GitHub CI/Phase 1 validation are being rerun after the latest implementation changes; final pass/fail will be recorded after completion.
+
+Still outstanding:
+- Owner-side agreement signing, which depends on the approved legal agreement text/document.
+- Browser-to-API end-to-end testing of agent assignment, inspection submission, and owner approval.
+- Full reinspection and final approval UI for every post-approval field-change scenario.
+
 ## Implementation sequence
 
 ### 2.1 Data and workflow foundation
@@ -68,6 +94,6 @@ The production database must not be used for synthetic booking fixtures. Use the
 
 ## Deployment safety
 
-The existing Render production backend is configured to auto-deploy from this development branch. Therefore, schema migrations or Phase 2 backend changes must not be pushed to this branch until a separate staging backend is connected to the isolated Neon test branch, or production deployment is deliberately paused through Render settings. This avoids accidentally applying untested schema changes to the production database.
+Render production Auto-Deploy was manually switched OFF by the user and verified through the Render service configuration on 2026-12-27. Keep it OFF while Phase 2 backend/schema changes are being developed. Before re-enabling deployment, connect a staging backend to the isolated Neon test branch and complete end-to-end validation. The Phase 2 migration has only been applied to the isolated test branch; production Neon remains unchanged.
 
 No changes to the production database or merge to `main` are authorized by this plan.
