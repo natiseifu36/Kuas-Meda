@@ -2,6 +2,7 @@ import prisma from "../config/prisma";
 import crypto from "crypto";
 import otpGenerator from "./otp.service";
 import emailService from "./email.service";
+import { findOpponentJoinCandidate } from "./opponent-booking.rules";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
@@ -52,10 +53,8 @@ export class BookingOtpService {
     });
     const bookingsForSlot = (slotId: string) => existingBookings.filter(b => b.slotId === slotId || b.slots.some(link => link.slotId === slotId));
     const perSlotBookings = slots.map(s => bookingsForSlot(s.id));
-    const candidate = perSlotBookings[0]?.length === 1 ? perSlotBookings[0][0] : null;
-    const isJoiningOpponentRequest = Boolean(candidate && candidate.status === "confirmed" && candidate.needsOpponents &&
-      perSlotBookings.every(list => list.length === 1 && list[0].id === candidate.id) &&
-      [...new Set([candidate.slotId, ...candidate.slots.map(link => link.slotId)])].sort().join("|") === selectedIds.join("|"));
+    const opponentCandidate = findOpponentJoinCandidate(perSlotBookings, selectedIds);
+    const isJoiningOpponentRequest = Boolean(opponentCandidate);
     if (!isJoiningOpponentRequest && (slots.some(s => s.userId) || perSlotBookings.some(list => list.length > 0))) {
       throw new Error("One or more selected slots are already booked.");
     }
@@ -94,8 +93,7 @@ export class BookingOtpService {
       });
       const forSlot = (id: string) => currentBookings.filter(item => item.slotId === id || item.slots.some(link => link.slotId === id));
       const perSlot = slots.map(slot => forSlot(slot.id));
-      const first = perSlot[0]?.length === 1 ? perSlot[0][0] : null;
-      const joining = Boolean(first && first.status === "confirmed" && first.needsOpponents && perSlot.every(list => list.length === 1 && list[0].id === first.id) && [...new Set([first.slotId, ...first.slots.map(link => link.slotId)])].sort().join("|") === selectedIds.join("|"));
+      const joining = Boolean(findOpponentJoinCandidate(perSlot, selectedIds));
       if (!joining && (slots.some(slot => slot.userId) || perSlot.some(list => list.length))) throw new Error("One or more selected slots are already booked.");
       const created = await tx.bookingOtp.create({ data: {
         fullName, email, phone, additionalPhone: additionalPhone || null, fieldId: input.fieldId,
@@ -193,11 +191,8 @@ export class BookingOtpService {
       const selectedIds = [...ids].sort();
       const bookingsForSlot = (slotId: string) => activeBookings.filter(b => b.slotId === slotId || b.slots.some(link => link.slotId === slotId));
       const perSlotBookings = slots.map(s => bookingsForSlot(s.id));
-      const firstCandidates = perSlotBookings[0] || [];
-      const opponentBooking = firstCandidates.length === 1 ? firstCandidates[0] : null;
-      const isJoiningOpponentRequest = Boolean(opponentBooking && opponentBooking.status === "confirmed" && opponentBooking.needsOpponents &&
-        perSlotBookings.every(list => list.length === 1 && list[0].id === opponentBooking.id) &&
-        [...new Set([opponentBooking.slotId, ...opponentBooking.slots.map(link => link.slotId)])].sort().join("|") === selectedIds.join("|"));
+      const opponentBooking = findOpponentJoinCandidate(perSlotBookings, selectedIds);
+      const isJoiningOpponentRequest = Boolean(opponentBooking);
       if (!isJoiningOpponentRequest && (slots.some(s => s.userId) || perSlotBookings.some(list => list.length > 0))) {
         throw new Error("A selected slot has just been taken. Please choose another time.");
       }
