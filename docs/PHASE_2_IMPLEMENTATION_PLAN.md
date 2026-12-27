@@ -42,12 +42,12 @@ Phase 2.1 implementation is underway on `kuas-meda/completion-audit`.
 Completed in the development branch:
 - Added submitted field capacity and floodlight status to owner registration and admin field forms.
 - Added field onboarding states, agent assignment, and immutable field inspection attempt records.
-- Added admin endpoints to list/create agents and assign agents to individual fields.
+- Added an admin agent-management page and endpoints to create/list agents, then assign agents to individual fields.
 - Added agent endpoints and a dashboard page to view assigned inspections and submit verified facility details.
-- Added admin owner/field views for assignment and inspection status.
-- Final owner approval now requires the latest inspection for every registered field to have passed.
+- Added admin owner/field views for assignment and inspection status, including final approval of newly inspected fields belonging to already-approved owners.
+- Final owner approval now requires the latest inspection for every registered field to have passed; existing approved fields are grandfathered as approved by the migration.
 - Public field discovery and slot availability now hide fields until the field onboarding status is approved.
-- Editing material facility details reopens inspection and hides the field from public booking until it is reapproved.
+- Editing material facility details reopens inspection and hides the field from public booking until it is reapproved. Agent reports are immutable attempts, and an agent cannot overwrite a completed passing inspection without a new assignment cycle.
 - Manual admin recording of an owner's agreement signature is disabled; it must be captured through a real owner signing workflow.
 
 Database validation:
