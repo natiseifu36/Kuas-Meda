@@ -42,10 +42,13 @@ export const useBooking = () => {
         serviceCharge: booking.payment.serviceCharge, total: booking.payment.total,
       } : undefined;
       setBookingId(booking.id);
+      const bookedSlots = (booking.slots || []).map(item => item.slot).sort((a,b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+      const firstSlot = bookedSlots[0] || booking.slot;
+      const lastSlot = bookedSlots[bookedSlots.length - 1] || booking.slot;
       setSlot({
-        id: booking.slot.id, fieldId: booking.field.id, fieldName: booking.field.field_name,
-        startTime: booking.slot.startTime, endTime: booking.slot.endTime,
-        price: payment?.total ?? booking.field.price, payment,
+        id: firstSlot.id, fieldId: booking.field.id, fieldName: booking.field.field_name,
+        startTime: firstSlot.startTime, endTime: lastSlot.endTime,
+        slotIds: bookedSlots.map(item => item.id), price: payment?.total ?? booking.field.price, payment,
       });
       setStep(3);
       message.success("Email OTP verified. Your booking and payment are approved and confirmed.");
