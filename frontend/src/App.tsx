@@ -20,6 +20,7 @@ import BookingPage from"./pages/dashboard/BookingPage";
 import IssuesPage from "./pages/dashboard/IssuesPage";
 import PaymentsPage from "./pages/dashboard/PaymentsPage";
 import AgentInspectionsPage from "./pages/dashboard/AgentInspectionsPage";
+import AgentsPage from "./pages/dashboard/AgentsPage";
 
 import ProtectedRoute from "./components/routes/ProtectedRoute";
 
@@ -63,6 +64,7 @@ function App() {
             <Route path="/dashboard/issues" element={<IssuesPage />} />
             <Route path="/dashboard/payments" element={<PaymentsPage />} />
             <Route path="/dashboard/inspections" element={<AgentInspectionsPage />} />
+            <Route path="/dashboard/agents" element={<AgentsPage />} />
           </Route>
         </Route>
       </Routes>
