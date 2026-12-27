@@ -42,6 +42,9 @@ export const getAvailableFields = async (date: string, time?: string) => {
       closing_time: true,
       break_start: true,
       break_end: true,
+      slotDurationMinutes: true,
+      minBookingSlots: true,
+      maxBookingSlots: true,
     },
   });
 
@@ -74,6 +77,9 @@ export const getAvailableFields = async (date: string, time?: string) => {
         field_location: field.field_location,
         slotsCount,
         price: Number(field.price ?? 0),
+        slotDurationMinutes: field.slotDurationMinutes,
+        minBookingSlots: field.minBookingSlots,
+        maxBookingSlots: field.maxBookingSlots,
       });
     }
   }
