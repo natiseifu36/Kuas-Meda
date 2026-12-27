@@ -5,6 +5,7 @@ import { expireStaleReservations } from "../services/booking.service";
 import prisma from "../config/prisma";
 import { generateSlotsForFieldOnDate } from "../services/slot.service";
 import { getDayBounds } from "../utils/dateBounds";
+import { getPublicSlotState } from "../services/opponent-booking.rules";
 
 export const availableFields = async (req: Request, res: Response) => {
   try {
@@ -72,15 +73,12 @@ export const availableSlots = async (req: Request, res: Response) => {
       const linkedBookings = [...slot.bookings, ...slot.bookingSlots.map(link => link.booking)]
         .filter((booking, index, all) => all.findIndex(item => item.id === booking.id) === index);
       const activeBookings = linkedBookings.filter(b => ["pending", "confirmed"].includes(b.status));
-      const opponentBookings = activeBookings.filter(b => b.status === "confirmed" && b.needsOpponents);
-      const isOpponentJoinable = slot.slotLocks.length === 0 && activeBookings.length === 1 && opponentBookings.length === 1;
+      const publicState = getPublicSlotState(activeBookings, slot.slotLocks.length > 0, Boolean(slot.userId));
       return {
         id: slot.id, startTime: slot.startTime, endTime: slot.endTime, userId: slot.userId,
-        isBooked: slot.slotLocks.length > 0 || activeBookings.some(b => b.status === "pending") ||
-          (activeBookings.some(b => b.status === "confirmed") && !isOpponentJoinable) || (Boolean(slot.userId) && !isOpponentJoinable),
+        ...publicState,
         isMissed: linkedBookings.some(b => b.status === "missed"),
-        needsOpponents: isOpponentJoinable, isOpponentJoinable,
-        customerCount: activeBookings.length,
+        needsOpponents: publicState.isOpponentJoinable,
       };
     }));
   } catch (error) {
