@@ -49,8 +49,8 @@ export const availableSlots = async (req: Request, res: Response) => {
       },
       include: {
         slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } },
-        bookings: { where: { status: { in: ["pending", "confirmed"] } }, select: { needsOpponents: true } },
-        bookingSlots: { where: { booking: { status: { in: ["pending", "confirmed"] } } }, select: { booking: { select: { needsOpponents: true } } } },
+        bookings: { select: { needsOpponents: true, status: true } },
+        bookingSlots: { select: { booking: { select: { needsOpponents: true, status: true } } } },
       },
       orderBy: { startTime: "asc" },
     });
@@ -73,9 +73,9 @@ export const availableSlots = async (req: Request, res: Response) => {
       startTime: slot.startTime,
       endTime: slot.endTime,
       userId: slot.userId,
-      isBooked: Boolean(slot.userId) || slot.slotLocks.length > 0 || slot.bookings.length > 0 || slot.bookingSlots.length > 0,
-      isMissed: slot.startTime < now && !slot.userId,
-      needsOpponents: slot.bookings.some(b => b.needsOpponents) || slot.bookingSlots.some(b => b.booking.needsOpponents),
+      isBooked: Boolean(slot.userId) || slot.slotLocks.length > 0 || slot.bookings.some(b => ["pending", "confirmed"].includes(b.status)) || slot.bookingSlots.some(b => ["pending", "confirmed"].includes(b.booking.status)),
+      isMissed: slot.bookings.some(b => b.status === "missed") || slot.bookingSlots.some(b => b.booking.status === "missed"),
+      needsOpponents: slot.bookings.some(b => b.needsOpponents && b.status === "confirmed") || slot.bookingSlots.some(b => b.booking.needsOpponents && b.booking.status === "confirmed"),
     })));
   } catch (error) {
     console.error("Public availability error:", error);
