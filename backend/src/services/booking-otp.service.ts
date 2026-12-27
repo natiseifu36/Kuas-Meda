@@ -89,7 +89,14 @@ export class BookingOtpService {
     } catch (error) {
       await prisma.bookingOtp.deleteMany({ where: { id: request.id } });
       console.error("Booking OTP email delivery failed:", error);
-      throw new Error("We could not send your booking code. Please check your email address or try again.");
+      const providerMessage = error instanceof Error ? error.message : "";
+      if (providerMessage.includes("You can only send testing emails to your own email address")) {
+        throw new Error("Email testing is restricted by Resend: OTPs can only be sent to the email address registered to the Resend account until a sending domain is verified. Verify a domain in Resend to send codes to other customers.");
+      }
+      if (providerMessage.includes("RESEND_API_KEY is not configured")) {
+        throw new Error("Booking email is not configured on the server. Add the Resend API key in the backend environment settings.");
+      }
+      throw new Error("We couldn't send your booking code because the email provider rejected the request. Please try again shortly.");
     }
     return { requestId: request.id, codeExpiresInSeconds: 600, resendAfterSeconds: 60 };
   }
@@ -161,7 +168,11 @@ export class BookingOtpService {
       ]);
       const userId = emailUser && phoneUser && emailUser.id === phoneUser.id ? emailUser.id : null;
       const durationHours = ids.length * field.slotDurationMinutes / 60;
-      const amount = Number(field.price) * durationHours, vat = amount * 0.15, serviceCharge = amount * 0.05, total = amount + vat + serviceCharge;
+      const opponentsMultiplier = request.needsOpponents ? 0.5 : 1;
+      const amount = Number(field.price) * durationHours * opponentsMultiplier;
+      const vat = amount * 0.15;
+      const serviceCharge = amount * 0.05;
+      const total = amount + vat + serviceCharge;
       const booking = await tx.booking.create({ data: {
         fieldId: field.id, slotId: slots[0].id, userId, customerFullName: request.fullName,
         customerEmail: request.email, customerPhone: request.phone, date: slots[0].startTime,
