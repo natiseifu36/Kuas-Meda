@@ -115,7 +115,7 @@ const FieldsPage: React.FC = () => {
     {
       title: "Actions",
       key: "actions",
-      render: (_: unknown, record: Field) => isAdmin ? (
+      render: (_: unknown, record: Field) => (
         <Space>
           <Button size="small" onClick={() => {
             setEditingField(record);
@@ -131,11 +131,11 @@ const FieldsPage: React.FC = () => {
             });
             setModalOpen(true);
           }}>Edit</Button>
-          <Popconfirm title="Delete this field?" onConfirm={() => handleDeleteField(record.id)}>
+          {isAdmin && <Popconfirm title="Delete this field?" onConfirm={() => handleDeleteField(record.id)}>
             <Button size="small" danger>Delete</Button>
-          </Popconfirm>
+          </Popconfirm>}
         </Space>
-      ) : null,
+      ),
     },
   ];
 
