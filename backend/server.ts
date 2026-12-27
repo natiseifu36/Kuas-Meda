@@ -54,6 +54,23 @@ app.use(
     origin: (origin, callback) => {
       if (!origin || allowedOrigins.has(origin)) {
         callback(null, true);
+        return;
+      }
+
+      // Allow this site's own HTTPS Netlify deploy-preview and branch URLs.
+      // Do not use a broad *.netlify.app wildcard.
+      let isKuasMedaNetlifyPreview = false;
+      try {
+        const parsedOrigin = new URL(origin);
+        isKuasMedaNetlifyPreview =
+          parsedOrigin.protocol === "https:" &&
+          parsedOrigin.hostname.endsWith("--kuas-meda.netlify.app");
+      } catch {
+        isKuasMedaNetlifyPreview = false;
+      }
+
+      if (isKuasMedaNetlifyPreview) {
+        callback(null, true);
       } else {
         callback(new Error("Not allowed by CORS"));
       }
