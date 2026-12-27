@@ -59,6 +59,12 @@ export default function BookingForm() {
         <Input placeholder="09XXXXXXXX" maxLength={13} />
       </Form.Item>
 
+      <Form.Item name="needsOpponents" valuePropName="checked" initialValue={false}>
+        <Checkbox onChange={(event) => { if (slot) setSlot({ ...slot, needsOpponents: event.target.checked }); }}>
+          We need opponents (let other teams know this booking is looking for opponents).
+        </Checkbox>
+      </Form.Item>
+
       <Form.Item
         name="termsAccepted"
         valuePropName="checked"
