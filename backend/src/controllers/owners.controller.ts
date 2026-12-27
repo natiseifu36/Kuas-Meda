@@ -110,23 +110,45 @@ export const approveOwner = async (req: Request, res: Response) => {
       },
     });
     if (!owner) return res.status(404).json({ message: "Pending owner not found." });
-    if (!owner.inspectionVerifiedAt || !owner.agreementAcceptedAt) {
+
+    const fields = await prisma.field.findMany({
+      where: { ownerId },
+      select: {
+        id: true,
+        inspections: { orderBy: { inspectedAt: "desc" }, take: 1, select: { status: true } },
+      },
+    });
+    const allFieldsPassed = fields.length > 0 &&
+      fields.every((field) => field.inspections[0]?.status === FieldInspectionStatus.PASSED);
+    if (!allFieldsPassed) {
       return res.status(409).json({
-        message: "Complete the physical inspection and record the signed agreement before approval.",
+        message: "Every registered field must have a latest passing physical inspection before owner approval.",
+        fields: fields.map((field) => ({
+          fieldId: field.id,
+          inspectionStatus: field.inspections[0]?.status ?? "NOT_INSPECTED",
+        })),
+      });
+    }
+    if (!owner.agreementAcceptedAt) {
+      return res.status(409).json({
+        message: "The owner's formal agreement must be signed before final approval.",
       });
     }
 
     const otp = otpService.generateOtp(6);
     const hashedPassword = await hashPassword(otp);
-    const updated = await prisma.user.updateMany({
-      where: {
-        id: ownerId,
-        role: "Owner",
-        approval: "pending",
-        inspectionVerifiedAt: { not: null },
-        agreementAcceptedAt: { not: null },
-      },
-      data: { approval: "approved", password: hashedPassword, first_login: true },
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.user.updateMany({
+        where: { id: ownerId, role: "Owner", approval: "pending", agreementAcceptedAt: { not: null } },
+        data: { approval: "approved", password: hashedPassword, first_login: true, inspectionVerifiedAt: new Date() },
+      });
+      if (result.count) {
+        await tx.field.updateMany({
+          where: { ownerId, onboardingStatus: FieldOnboardingStatus.INSPECTED },
+          data: { onboardingStatus: FieldOnboardingStatus.APPROVED },
+        });
+      }
+      return result;
     });
     if (!updated.count) {
       return res.status(409).json({ message: "Owner approval requirements changed. Refresh and try again." });
