@@ -62,7 +62,8 @@ export class BookingOtpService {
     });
     if (existing) {
       const sameSlots = (existing.slotIds.length ? existing.slotIds : [existing.slotId]).slice().sort().join("|") === slotIds.slice().sort().join("|");
-      const sameCustomer = existing.fullName === fullName && existing.phone === phone && existing.needsOpponents === (input.needsOpponents === true);
+      const sameCustomer = existing.fullName === fullName && existing.phone === phone &&
+        existing.additionalPhone === (additionalPhone || null) && existing.needsOpponents === (input.needsOpponents === true);
       if (!sameSlots || !sameCustomer) {
         throw new Error("A different booking verification is already active for this email and field. Use its email code or wait for it to expire.");
       }
