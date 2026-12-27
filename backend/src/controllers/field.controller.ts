@@ -38,12 +38,14 @@ export const createField = async (req: Request, res: Response) => {
       ownerId, field_name, field_location, field_latitude, field_longitude,
       opening_hour, closing_hour, break_start_hour, break_end_hour, size, price,
       slotDurationMinutes = 60, minBookingSlots = 1, maxBookingSlots = 4,
+      capacity, hasFloodlights = false,
     } = req.body;
 
     if (!ownerId || !field_name?.trim() || !field_location?.trim() ||
         !Number.isInteger(opening_hour) || opening_hour < 0 || opening_hour > 23 ||
         !Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23 ||
-        !Number.isInteger(size) || size < 1 || !Number.isInteger(price) || price <= 0 ||
+        !Number.isInteger(size) || size < 1 || !Number.isInteger(capacity) || capacity < 1 ||
+        typeof hasFloodlights !== "boolean" || !Number.isInteger(price) || price <= 0 ||
         ![15, 20, 30, 60, 90, 120, 180, 240].includes(slotDurationMinutes) || !Number.isInteger(minBookingSlots) || minBookingSlots < 1 ||
         !Number.isInteger(maxBookingSlots) || maxBookingSlots < minBookingSlots) {
       return res.status(400).json({ message: "Provide an approved owner, field name, location, valid opening/closing hours, field size, and positive hourly price." });
@@ -68,7 +70,7 @@ export const createField = async (req: Request, res: Response) => {
         closing_time: numberToHour(closing_hour),
         break_start: break_start_hour == null ? null : numberToHour(break_start_hour),
         break_end: break_end_hour == null ? null : numberToHour(break_end_hour),
-        size, price, slotDurationMinutes, minBookingSlots, maxBookingSlots,
+        size, capacity, hasFloodlights, price, slotDurationMinutes, minBookingSlots, maxBookingSlots,
       },
     });
     return res.status(201).json({ message: "Field created", field });
@@ -84,7 +86,7 @@ export const updateField = async (req: Request, res: Response) => {
     const {
       field_name, field_location, field_latitude, field_longitude,
       opening_hour, closing_hour, break_start_hour, break_end_hour, size, price,
-      slotDurationMinutes, minBookingSlots, maxBookingSlots,
+      slotDurationMinutes, minBookingSlots, maxBookingSlots, capacity, hasFloodlights,
     } = req.body;
     if (opening_hour !== undefined && (!Number.isInteger(opening_hour) || opening_hour < 0 || opening_hour > 23)) {
       return res.status(400).json({ message: "Opening hour must be between 0 and 23." });
@@ -96,6 +98,8 @@ export const updateField = async (req: Request, res: Response) => {
     if (minBookingSlots !== undefined && (!Number.isInteger(minBookingSlots) || minBookingSlots < 1)) return res.status(400).json({ message: "Minimum booking slots must be at least 1." });
     const existingField = await prisma.field.findUnique({ where: { id }, select: { minBookingSlots: true, maxBookingSlots: true } });
     if (!existingField) return res.status(404).json({ message: "Field not found." });
+    if (capacity !== undefined && (!Number.isInteger(capacity) || capacity < 1)) return res.status(400).json({ message: "Capacity must be a positive whole number." });
+    if (hasFloodlights !== undefined && typeof hasFloodlights !== "boolean") return res.status(400).json({ message: "Floodlight status must be true or false." });
     const finalMin = minBookingSlots ?? existingField.minBookingSlots;
     const finalMax = maxBookingSlots ?? existingField.maxBookingSlots;
     if (!Number.isInteger(finalMin) || finalMin < 1 || !Number.isInteger(finalMax) || finalMax < finalMin) return res.status(400).json({ message: "Maximum booking slots must be greater than or equal to the minimum." });
@@ -109,7 +113,7 @@ export const updateField = async (req: Request, res: Response) => {
         closing_time: closing_hour === undefined ? undefined : numberToHour(closing_hour),
         break_start: break_start_hour === undefined ? undefined : break_start_hour == null ? null : numberToHour(break_start_hour),
         break_end: break_end_hour === undefined ? undefined : break_end_hour == null ? null : numberToHour(break_end_hour),
-        size, price, slotDurationMinutes, minBookingSlots, maxBookingSlots,
+        size, capacity, hasFloodlights, price, slotDurationMinutes, minBookingSlots, maxBookingSlots,
       },
     });
     const scheduleChanged = opening_hour !== undefined || closing_hour !== undefined || break_start_hour !== undefined || break_end_hour !== undefined || slotDurationMinutes !== undefined;
