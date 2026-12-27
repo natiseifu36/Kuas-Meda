@@ -9,6 +9,7 @@ export interface RegisterRequest {
   phone: string;
   additional_phone?: string | null;
   role: UserRole;
+  referredByAgentId?: string;
   fields?: Array<{
     field_name: string;
     field_location: string;
@@ -29,7 +30,7 @@ export interface RegisterRequest {
  * Create a new user with their fields in a transaction
  */
 export async function createUserWithFields(data: RegisterRequest) {
-  const { full_name, email, phone, additional_phone, fields = [] } = data;
+  const { full_name, email, phone, additional_phone, fields = [], referredByAgentId } = data;
 
   if (!full_name?.trim() || !email?.trim() || !phone || fields.length === 0) {
     throw new Error("Owner name, email, phone, and at least one field are required.");
@@ -45,12 +46,18 @@ export async function createUserWithFields(data: RegisterRequest) {
     }
   }
 
+  if (referredByAgentId) {
+    const agent = await prisma.user.findFirst({ where: { id: referredByAgentId, role: UserRole.Agent }, select: { id: true } });
+    if (!agent) throw new Error("The registering agent account is invalid.");
+  }
+
   const user = await prisma.user.create({
     data: {
       full_name,
       email,
       phone: String(phone),
       role: UserRole.Owner,
+      referredByAgentId: referredByAgentId ?? null,
       additional_phone:
         additional_phone === "" || additional_phone == null
           ? null
