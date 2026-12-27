@@ -1,88 +1,139 @@
-// frontend/src/pages/dashboard/OwnersPage.tsx
-import React, { useEffect } from "react";
-import { Alert, Button, Space, Table, Tag, message } from "antd";
+import React, { useCallback, useEffect, useState } from "react";
+import { Alert, Button, Select, Space, Table, Tag, message, Typography } from "antd";
 import { Link } from "react-router-dom";
 import { useOwnerStore } from "../../store/useOwnerStore";
-import { Owner } from "../../services/owner.service";
+import { Owner, assignFieldInspectionAgent } from "../../services/owner.service";
+import baseAPI from "../../api/baseAPI";
+
+interface AgentOption { id: string; full_name: string; email: string; }
 
 export default function OwnersPage() {
   const {
-    pendingOwners, fetchPendingOwners, markInspection, recordAgreement,
-    approveOwner, rejectOwner, loading, error,
+    pendingOwners, fetchPendingOwners, approveOwner, rejectOwner, loading, error,
   } = useOwnerStore();
+  const [agents, setAgents] = useState<AgentOption[]>([]);
+  const [selectedAgents, setSelectedAgents] = useState<Record<string, string>>({});
+  const [assigningField, setAssigningField] = useState<string | null>(null);
 
-  useEffect(() => { void fetchPendingOwners(); }, [fetchPendingOwners]);
+  const loadAgents = useCallback(async () => {
+    try {
+      const response = await baseAPI.get<AgentOption[]>("/admin/agents");
+      setAgents(response.data);
+    } catch (err: any) {
+      message.error(err.response?.data?.message || "Failed to load agents");
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchPendingOwners();
+    void loadAgents();
+  }, [fetchPendingOwners, loadAgents]);
 
   const runAction = async (action: () => Promise<void>, success: string) => {
     try {
       await action();
       message.success(success);
+      await fetchPendingOwners();
     } catch (err: any) {
       message.error(err?.message || "Action failed");
     }
   };
 
+  const assignAgent = async (fieldId: string, currentAgentId?: string) => {
+    const agentId = selectedAgents[fieldId] || currentAgentId;
+    if (!agentId) {
+      message.warning("Select an agent first.");
+      return;
+    }
+    setAssigningField(fieldId);
+    try {
+      await assignFieldInspectionAgent(fieldId, agentId);
+      message.success("Agent assigned to field.");
+      await fetchPendingOwners();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || "Could not assign agent.");
+    } finally {
+      setAssigningField(null);
+    }
+  };
+
+  const fieldColumns = [
+    { title: "Field", dataIndex: "field_name", key: "field_name" },
+    { title: "Location", dataIndex: "field_location", key: "field_location" },
+    { title: "Capacity", dataIndex: "capacity", key: "capacity", render: (value: number | null) => value ?? "Missing" },
+    { title: "Floodlights", dataIndex: "hasFloodlights", key: "hasFloodlights", render: (value: boolean) => value ? "Yes" : "No" },
+    { title: "Inspection", dataIndex: "onboardingStatus", key: "onboardingStatus", render: (value: string) => {
+      const color = value === "INSPECTED" ? "green" : value === "CHANGES_REQUIRED" ? "orange" : "blue";
+      return <Tag color={color}>{value.replaceAll("_", " ")}</Tag>;
+    }},
+    { title: "Assigned agent", key: "agent", render: (_: unknown, field: Owner["fields"][number]) => (
+      <Space wrap>
+        <Select
+          showSearch
+          optionFilterProp="label"
+          placeholder="Choose agent"
+          style={{ minWidth: 180 }}
+          value={selectedAgents[field.id] || field.assignedAgent?.id}
+          onChange={(value) => setSelectedAgents((prev) => ({ ...prev, [field.id]: value }))}
+          options={agents.map((agent) => ({ value: agent.id, label: agent.full_name }))}
+        />
+        <Button size="small" type="primary" loading={assigningField === field.id}
+          disabled={!agents.length}
+          onClick={() => void assignAgent(field.id, field.assignedAgent?.id)}>
+          Assign
+        </Button>
+      </Space>
+    )},
+  ];
+
   const columns = [
-    { title: "Name", dataIndex: "full_name", key: "full_name" },
-    {
-      title: "Registered",
-      dataIndex: "createdAt",
-      key: "createdAt",
-      render: (value: string) => new Date(value).toLocaleDateString(),
-    },
-    {
-      title: "Physical inspection",
-      key: "inspection",
-      render: (_: unknown, owner: Owner) => owner.inspectionVerifiedAt
-        ? <Tag color="green">Verified</Tag>
-        : <Tag color="orange">Not verified</Tag>,
-    },
-    {
-      title: "Signed agreement",
-      key: "agreement",
-      render: (_: unknown, owner: Owner) => owner.agreementAcceptedAt
-        ? <Tag color="green">Recorded</Tag>
-        : <Tag color="orange">Not recorded</Tag>,
-    },
-    {
-      title: "Actions",
-      key: "actions",
-      render: (_: unknown, owner: Owner) => {
-        const ready = Boolean(owner.inspectionVerifiedAt && owner.agreementAcceptedAt);
-        return (
-          <Space wrap>
-            <Button size="small" disabled={loading || Boolean(owner.inspectionVerifiedAt)}
-              onClick={() => void runAction(() => markInspection(owner.id), "Inspection recorded")}>
-              Mark inspected
-            </Button>
-            <Button size="small" disabled={loading || Boolean(owner.agreementAcceptedAt)}
-              onClick={() => void runAction(() => recordAgreement(owner.id), "Signed agreement recorded")}>
-              Record signed agreement
-            </Button>
-            <Button size="small" type="primary" disabled={loading || !ready}
-              onClick={() => void runAction(() => approveOwner(owner.id), "Owner approved")}>
-              Approve
-            </Button>
-            <Button size="small" danger disabled={loading}
-              onClick={() => void runAction(() => rejectOwner(owner.id), "Owner rejected")}>
-              Reject
-            </Button>
-          </Space>
-        );
-      },
-    },
+    { title: "Owner", dataIndex: "full_name", key: "full_name" },
+    { title: "Registered", dataIndex: "createdAt", key: "createdAt", render: (value: string) => new Date(value).toLocaleDateString() },
+    { title: "Fields", key: "fields", render: (_: unknown, owner: Owner) => `${owner.fields?.length || 0} submitted` },
+    { title: "Agreement", key: "agreement", render: (_: unknown, owner: Owner) => owner.agreementAcceptedAt
+      ? <Tag color="green">Signed</Tag>
+      : <Tag color="orange">Awaiting owner signature</Tag> },
+    { title: "Actions", key: "actions", render: (_: unknown, owner: Owner) => {
+      const inspectionsPassed = Boolean(owner.fields?.length) &&
+        owner.fields.every((field) => field.inspections?.[0]?.status === "PASSED");
+      const ready = inspectionsPassed && Boolean(owner.agreementAcceptedAt);
+      return (
+        <Space wrap>
+          <Button type="primary" size="small" disabled={loading || !ready}
+            onClick={() => void runAction(() => approveOwner(owner.id), "Owner approved")}>
+            Approve
+          </Button>
+          <Button danger size="small" disabled={loading}
+            onClick={() => void runAction(() => rejectOwner(owner.id), "Owner rejected")}>
+            Reject
+          </Button>
+        </Space>
+      );
+    }},
   ];
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Owner Applications</h1>
+    <div className="p-6 max-w-7xl mx-auto">
+      <Typography.Title level={2}>Owner Applications</Typography.Title>
       <Link to="/dashboard" className="text-blue-500 mb-4 inline-block">← Back to Dashboard</Link>
       {error && <Alert className="mb-4" type="error" showIcon message={error} />}
+      {!agents.length && <Alert className="mb-4" type="warning" showIcon
+        message="No agents available"
+        description="Create an Agent account before assigning physical field inspections." />}
       <Table rowKey="id" columns={columns} dataSource={pendingOwners} loading={loading}
+        expandable={{
+          expandedRowRender: (owner: Owner) => (
+            <div className="p-2">
+              <Typography.Text strong>Field-by-field physical inspection</Typography.Text>
+              <Table rowKey="id" columns={fieldColumns} dataSource={owner.fields || []}
+                pagination={false} size="small" locale={{ emptyText: "No fields submitted" }} />
+            </div>
+          ),
+        }}
         locale={{ emptyText: "No pending owner applications" }} pagination={{ pageSize: 8 }} />
-      <p className="text-sm text-gray-500 mt-3">
-        Approval is enabled only after an Admin records the completed physical inspection and the owner's signed agreement.
-      </p>
+      <Alert className="mt-4" type="info" showIcon
+        message="Final approval requires every submitted field to pass inspection and the owner to sign the active agreement."
+        description="Owner-side agreement signing is not enabled yet; it will be completed after the approved agreement document is provided." />
     </div>
   );
 }
