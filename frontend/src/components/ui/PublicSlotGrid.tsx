@@ -5,7 +5,7 @@ interface Slot { id: string; startTime: string; endTime?: string; isBooked?: boo
 interface Props { slots: Slot[]; onBook: (slotIds: string[]) => void; minBookingSlots?: number; maxBookingSlots?: number; }
 const PublicSlotGrid: React.FC<Props> = ({ slots, onBook, minBookingSlots = 1, maxBookingSlots = 4 }) => {
   const [selected, setSelected] = useState<string[]>([]);
-  const ordered = useMemo(() => [...slots].sort((a,b)=>new Date(a.startTime).getTime()-new Date(b.startTime).getTime()), [slots]);
+  const ordered = useMemo(() => [...slots].filter(slot => new Date(slot.startTime).getTime() >= Date.now() + 60 * 60 * 1000).sort((a,b)=>new Date(a.startTime).getTime()-new Date(b.startTime).getTime()), [slots]);
   const toggle = (slot: Slot) => {
     if (slot.isBooked || slot.isMissed) return;
     setSelected(current => {
