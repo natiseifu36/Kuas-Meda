@@ -4,12 +4,12 @@ import { Input, Button, Card, Typography } from "antd";
 import { useBooking } from "../../hooks/useBooking";
 
 export default function PaymentCodeStep() {
-  const { verifyCode, resendCode, userInfo } = useBooking();
+  const { verifyCode, resendCode, userInfo, codeExpiresInSeconds, resendAfterSeconds } = useBooking();
   const [code, setCode] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [resending, setResending] = useState(false);
-  const [resendIn, setResendIn] = useState(60);
-  const [expiresIn, setExpiresIn] = useState(600);
+  const [resendIn, setResendIn] = useState(resendAfterSeconds);
+  const [expiresIn, setExpiresIn] = useState(codeExpiresInSeconds);
 
   useEffect(() => {
     if (resendIn <= 0 && expiresIn <= 0) return;
@@ -78,7 +78,7 @@ export default function PaymentCodeStep() {
       </Button>
       <div className="mt-4 flex flex-col gap-2">
         <Typography.Text type="secondary">
-          {expiresIn > 0 ? `Code expires in ${formatTime(expiresIn)}.` : "Your code may have expired. Request a new one below."}
+          {expiresIn > 0 ? `Code expires in ${formatTime(expiresIn)}.` : "Your verification session expired. Start the booking again to request a new code."}
         </Typography.Text>
         <Button onClick={handleResend} loading={resending} disabled={resending || resendIn > 0 || expiresIn <= 0} block>
           {resendIn > 0 ? `Send code again in ${formatTime(resendIn)}` : "Send code again"}
