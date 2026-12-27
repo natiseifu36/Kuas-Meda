@@ -15,6 +15,9 @@ export interface FieldSummary {
   field_location: string;
   slotsCount: number;
   price: number;
+  slotDurationMinutes: number;
+  minBookingSlots: number;
+  maxBookingSlots: number;
 }
 
 export const getAvailableFields = async (
@@ -32,6 +35,9 @@ export const getAvailableFields = async (
     field_location: field.field_location ?? field.fieldLocation ?? "",
     slotsCount: Number(field.slotsCount ?? field.slotCount ?? field.slot_count ?? field.totalSlots ?? field.availableSlots ?? 0),
     price: Number(field.price ?? field.field_price ?? field.slot_price ?? 0),
+    slotDurationMinutes: Number(field.slotDurationMinutes ?? 60),
+    minBookingSlots: Number(field.minBookingSlots ?? 1),
+    maxBookingSlots: Number(field.maxBookingSlots ?? 4),
   }));
 };
 
