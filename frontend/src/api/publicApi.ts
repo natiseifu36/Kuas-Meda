@@ -9,6 +9,7 @@ export interface Slot {
   isMissed: boolean;
   needsOpponents?: boolean;
   isOpponentJoinable?: boolean;
+  customerCount?: number;
 }
 
 export interface FieldSummary {
