@@ -15,7 +15,7 @@ import baseAPI from "../../api/baseAPI";
 interface Field {
   id: string;
   ownerId?: string;
-  owner?: { id?: string; full_name?: string };
+  owner?: { id?: string; full_name?: string; approval?: string };
   field_name: string;
   field_location: string;
   field_latitude?: number;
@@ -121,6 +121,16 @@ const FieldsPage: React.FC = () => {
     }
   };
 
+  const approveInspectedField = async (field: Field) => {
+    try {
+      await baseAPI.post(`/admin/fields/${field.id}/approve`);
+      message.success("Field approved for public booking.");
+      await fetchAllFields();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || "Could not approve field.");
+    }
+  };
+
   const handleDeleteField = async (id: string) => {
     try {
       await deleteField(id);
@@ -187,6 +197,9 @@ const FieldsPage: React.FC = () => {
             });
             setModalOpen(true);
           }}>Edit</Button>
+          {isAdmin && record.owner?.approval === "approved" && record.onboardingStatus === "INSPECTED" && (
+            <Button size="small" type="primary" onClick={() => void approveInspectedField(record)}>Approve field</Button>
+          )}
           {isAdmin && <Popconfirm title="Delete this field?" onConfirm={() => handleDeleteField(record.id)}>
             <Button size="small" danger>Delete</Button>
           </Popconfirm>}
