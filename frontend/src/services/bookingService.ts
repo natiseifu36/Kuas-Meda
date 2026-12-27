@@ -4,10 +4,10 @@ import baseApi from "../api/baseAPI";
 export interface UserInfo {
   fullName: string; email: string; phone: string; additionalPhone?: string; termsAccepted: boolean;
 }
-export interface BookingData extends UserInfo { fieldId: string; slotId: string; date: string; }
+export interface BookingData extends UserInfo { fieldId: string; slotId?: string; slotIds: string[]; date: string; needsOpponents?: boolean; }
 export interface BookingResponse {
   id: string; status: "pending" | "confirmed" | "cancelled"; totalPrice: number; date: string;
-  userId: string | null; slotId: string; fieldId: string;
+  userId: string | null; slotId: string; fieldId: string; slots?: Array<{slotId:string;slot:{id:string;startTime:string;endTime:string}}>;
   user: { id: string; full_name: string; email: string; phone: string; additional_phone?: string } | null;
   slot: { id: string; fieldId: string; startTime: string; endTime: string };
   field: { id: string; field_name: string; price: number };
