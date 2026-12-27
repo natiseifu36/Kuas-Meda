@@ -1,7 +1,10 @@
 // backend/src/controllers/admin.Controller.ts
 import { Request, Response } from "express";
 import prisma from "../config/prisma";
-import { IssueStatus } from "@prisma/client";
+import { IssueStatus, UserRole, Prisma } from "@prisma/client";
+import otpService from "../services/otp.service";
+import emailService from "../services/email.service";
+import { hashPassword } from "../config/hash";
 import { getDayBounds, ethiopiaDateString } from "../utils/dateBounds";
 
 export const getDashboard = async (req: Request, res: Response) => {
@@ -148,5 +151,56 @@ export const getAgents = async (_req: Request, res: Response) => {
   } catch (error) {
     console.error("Error fetching agents:", error);
     return res.status(500).json({ message: "Failed to fetch agents." });
+  }
+};
+
+
+export const createAgent = async (req: Request, res: Response) => {
+  const full_name = String(req.body?.full_name || "").trim();
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const phone = String(req.body?.phone || "").trim();
+  const additional_phone = req.body?.additional_phone
+    ? String(req.body.additional_phone).trim()
+    : null;
+
+  if (!full_name || !/^\S+@\S+\.\S+$/.test(email) || !/^\+?[0-9]{9,15}$/.test(phone)) {
+    return res.status(400).json({ message: "Provide a name, valid email, and valid phone number." });
+  }
+  if (additional_phone && !/^\+?[0-9]{9,15}$/.test(additional_phone)) {
+    return res.status(400).json({ message: "Additional phone number is invalid." });
+  }
+
+  try {
+    const temporaryPassword = otpService.generateOtp(8);
+    const password = await hashPassword(temporaryPassword);
+    const agent = await prisma.user.create({
+      data: {
+        full_name, email, phone, additional_phone, password,
+        role: UserRole.Agent, approval: "approved", first_login: true,
+      },
+      select: { id: true, full_name: true, email: true, phone: true, role: true, createdAt: true },
+    });
+
+    try {
+      await emailService.sendEmail({
+        from: process.env.FROM_EMAIL,
+        to: email,
+        subject: "Your Kuas-Meda Agent Account",
+        html: `<h2>Hello ${full_name},</h2><p>Your Kuas-Meda agent account has been created.</p><p>Your temporary password is:</p><h1>${temporaryPassword}</h1><p>Log in and change this password immediately.</p><strong>Kuas-Meda Team</strong>`,
+      });
+      return res.status(201).json({ message: "Agent created and temporary password emailed.", agent });
+    } catch (emailError) {
+      console.error("Agent created but credential email failed:", emailError);
+      return res.status(202).json({
+        message: "Agent account created, but the temporary-password email failed. Arrange secure credential delivery before the agent logs in.",
+        agent,
+      });
+    }
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return res.status(409).json({ message: "An account with this email or phone already exists." });
+    }
+    console.error("Error creating agent:", error);
+    return res.status(500).json({ message: "Failed to create agent." });
   }
 };
