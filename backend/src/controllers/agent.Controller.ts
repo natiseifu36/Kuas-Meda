@@ -145,7 +145,8 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
       },
     });
     if (!field) return res.status(404).json({ message: "Field not found or not assigned to you." });
-    if (![FieldOnboardingStatus.INSPECTION_IN_PROGRESS, FieldOnboardingStatus.CHANGES_REQUIRED].includes(field.onboardingStatus)) {
+    if (field.onboardingStatus !== FieldOnboardingStatus.INSPECTION_IN_PROGRESS &&
+        field.onboardingStatus !== FieldOnboardingStatus.CHANGES_REQUIRED) {
       return res.status(409).json({ message: "This field is not currently awaiting an inspection." });
     }
 
