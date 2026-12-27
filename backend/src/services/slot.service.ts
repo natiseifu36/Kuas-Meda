@@ -37,8 +37,8 @@ export async function generateSlotsForFieldOnDate(
   const breakEnd = field.break_end ? timeFieldHour(field.break_end) : undefined;
 
   const durationMinutes = field.slotDurationMinutes ?? 60;
-  if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 240 || 60 % durationMinutes !== 0) {
-    throw new Error("Slot duration must be 15, 20, 30, or 60 minutes.");
+  if (!Number.isInteger(durationMinutes) || ![15, 20, 30, 60, 90, 120, 180, 240].includes(durationMinutes)) {
+    throw new Error("Slot duration must be 15, 20, 30, 60, 90, 120, 180, or 240 minutes.");
   }
   const slotData: { fieldId: string; startTime: Date; endTime: Date }[] = [];
   const openingMinute = openingHour * 60;
