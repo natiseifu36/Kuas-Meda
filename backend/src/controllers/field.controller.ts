@@ -2,6 +2,7 @@
 import { Request, Response } from "express";
 import prisma from "../config/prisma";
 import { numberToHour } from "../config/number_to_hour";
+import { generateSlotsForOwner } from "../services/slot.service";
 
 export const getFields = async (
   req: Request & { user?: { id: string; role: string } },
@@ -111,6 +112,17 @@ export const updateField = async (req: Request, res: Response) => {
         size, price, slotDurationMinutes, minBookingSlots, maxBookingSlots,
       },
     });
+    const scheduleChanged = opening_hour !== undefined || closing_hour !== undefined || break_start_hour !== undefined || break_end_hour !== undefined || slotDurationMinutes !== undefined;
+    if (scheduleChanged) {
+      await prisma.bookingOtp.deleteMany({ where: { fieldId: id } });
+      await prisma.slot.deleteMany({
+        where: {
+          fieldId: id, startTime: { gte: new Date() }, userId: null,
+          bookings: { none: {} }, bookingSlots: { none: {} }, slotLocks: { none: {} },
+        },
+      });
+      await generateSlotsForOwner(updatedField.ownerId);
+    }
     return res.json({ message: "Field updated", field: updatedField });
   } catch (error) {
     console.error("Error updating field:", error);
