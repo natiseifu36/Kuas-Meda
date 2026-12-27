@@ -5,9 +5,9 @@ function errorMessage(error: unknown) { return error instanceof Error ? error.me
 
 export const createBooking = async (req: Request, res: Response) => {
   try {
-    const { fullName, email, phone, additionalPhone, fieldId, slotId, date, termsAccepted } = req.body;
-    const result = await bookingOtpService.requestCode({ fullName, email, phone, additionalPhone, fieldId, slotId, date, termsAccepted });
-    return res.status(200).json({ message: "Verification code sent. The time slot is not reserved until the code is verified.", ...result });
+    const { fullName, email, phone, additionalPhone, fieldId, slotId, slotIds, date, termsAccepted, needsOpponents } = req.body;
+    const result = await bookingOtpService.requestCode({ fullName, email, phone, additionalPhone, fieldId, slotId, slotIds, date, termsAccepted, needsOpponents });
+    return res.status(200).json({ message: "Verification code sent. The selected slots are not reserved until the code is verified.", ...result });
   } catch (error) {
     const message = errorMessage(error);
     const status = /already|reserved|one hour|valid|belongs|available|provide|required|not found|taken/i.test(message) ? 409 : 500;
