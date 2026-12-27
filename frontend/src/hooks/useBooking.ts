@@ -31,9 +31,21 @@ export const useBooking = () => {
     }
   };
 
+  const resendCode = async () => {
+    if (!requestId) return message.error("Booking verification request is missing. Please start the booking again.");
+    try {
+      const result = await bookingService.resendBookingCode(requestId);
+      message.success("A new verification code has been sent. Your previous code is no longer valid.");
+      return result;
+    } catch (error: any) {
+      message.error(error.response?.data?.message || error.message || "Could not resend verification code.");
+      throw error;
+    }
+  };
+
   const verifyCode = async (code: string) => {
     if (!requestId) return message.error("Booking verification request is missing. Please start again.");
-    if (!/^\d{6}$/.test(code)) return message.error("Enter the six-digit code.");
+    if (!/^\\d{6}$/.test(code)) return message.error("Enter the six-digit code.");
     try {
       const booking: BookingResponse = await bookingService.verifyPayment(requestId, code);
       if (!booking.slot || !booking.field) return message.error("Booking details are incomplete.");
@@ -57,5 +69,5 @@ export const useBooking = () => {
     }
   };
 
-  return { step, slot, setSlot, userInfo, requestId, confirmBooking, verifyCode, finishBooking: reset, reset, setStep, submitUserInfo };
+  return { step, slot, setSlot, userInfo, requestId, confirmBooking, resendCode, verifyCode, finishBooking: reset, reset, setStep, submitUserInfo };
 };
