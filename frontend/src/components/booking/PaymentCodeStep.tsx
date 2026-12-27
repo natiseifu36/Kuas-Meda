@@ -38,8 +38,11 @@ export default function PaymentCodeStep() {
       setCode("");
       setResendIn(result?.resendAfterSeconds ?? 60);
       setExpiresIn(result?.codeExpiresInSeconds ?? 600);
-    } catch {
-      // Keep the manual retry available after a failed request; never send automatically.
+    } catch (error: any) {
+      // Respect a server-side cooldown if the request reached the API, but do not
+      // start a new timer when the email provider itself rejects the message.
+      const match = String(error?.message || "").match(/Please wait (\\d+) seconds/i);
+      if (match) setResendIn(Number(match[1]));
     } finally {
       setResending(false);
     }
