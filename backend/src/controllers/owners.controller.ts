@@ -63,23 +63,6 @@ export const getApprovedOwnersService = async (_req: Request, res: Response) => 
   }
 };
 
-// Admin records that the physical inspection has actually been completed.
-export const verifyOwnerInspection = async (req: Request, res: Response) => {
-  const ownerId = String(req.params.id || "");
-  if (!ownerId) return res.status(400).json({ message: "Owner ID is required." });
-  try {
-    const result = await prisma.user.updateMany({
-      where: { id: ownerId, role: "Owner", approval: "pending" },
-      data: { inspectionVerifiedAt: new Date() },
-    });
-    if (!result.count) return res.status(404).json({ message: "Pending owner not found." });
-    return res.json({ message: "Physical inspection recorded." });
-  } catch (error) {
-    console.error("Error recording owner inspection:", error);
-    return res.status(500).json({ message: "Failed to record inspection." });
-  }
-};
-
 // Admin records that the owner has signed/accepted the formal agreement.
 export const recordOwnerAgreement = async (_req: Request, res: Response) => {
   return res.status(409).json({
