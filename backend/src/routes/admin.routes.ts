@@ -15,6 +15,7 @@ import {
   approveOwner,
   rejectOwner,
   assignFieldInspectionAgent,
+  approveInspectedField,
 } from "../controllers/owners.controller";
 import { authMiddleware, requireRoles, requireFieldAccess } from "../middlewares/auth.middleware";
 import { UserRole } from "@prisma/client";
@@ -36,6 +37,7 @@ router.get(
 router.get("/owners/pending", requireRoles(UserRole.Admin), getPendingOwnersService);
 router.get("/owners/approved", requireRoles(UserRole.Admin), getApprovedOwnersService);
 router.patch("/fields/:fieldId/inspection/assign", requireRoles(UserRole.Admin), assignFieldInspectionAgent);
+router.post("/fields/:fieldId/approve", requireRoles(UserRole.Admin), approveInspectedField);
 router.patch("/owners/:id/inspection", requireRoles(UserRole.Admin), verifyOwnerInspection);
 router.patch("/owners/:id/agreement", requireRoles(UserRole.Admin), recordOwnerAgreement);
 router.post("/owners/:id/approve", requireRoles(UserRole.Admin), approveOwner);
