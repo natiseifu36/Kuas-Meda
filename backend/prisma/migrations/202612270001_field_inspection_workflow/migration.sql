@@ -19,6 +19,14 @@ ALTER TABLE "Field"
   ADD COLUMN "onboardingStatus" "FieldOnboardingStatus" NOT NULL DEFAULT 'PENDING_INSPECTION',
   ADD COLUMN "assignedAgentId" TEXT;
 
+UPDATE "Field" AS f
+SET "onboardingStatus" = CASE
+  WHEN u."approval" = 'approved' THEN 'APPROVED'::"FieldOnboardingStatus"
+  ELSE 'PENDING_INSPECTION'::"FieldOnboardingStatus"
+END
+FROM "User" AS u
+WHERE u."id" = f."ownerId";
+
 CREATE TABLE "FieldInspection" (
   "id" TEXT NOT NULL,
   "fieldId" TEXT NOT NULL,
