@@ -37,7 +37,7 @@ export const getAvailableFields = async (
     field_name: field.field_name ?? field.fieldName ?? "",
     field_location: field.field_location ?? field.fieldLocation ?? "",
     slotsCount: Number(field.slotsCount ?? field.slotCount ?? field.slot_count ?? field.totalSlots ?? field.availableSlots ?? 0),
-    price: Number(field.price ?? field.field_price ?? field.slot_price ?? 0),
+    price: Number(field.price ?? field.pricePerHour ?? field.price_per_hour ?? field.fieldPrice ?? field.field_price ?? field.slot_price ?? 0),
     slotDurationMinutes: Number(field.slotDurationMinutes ?? 60),
     minBookingSlots: Number(field.minBookingSlots ?? 1),
     maxBookingSlots: Number(field.maxBookingSlots ?? 4),
