@@ -36,6 +36,7 @@ export const availableSlots = async (req: Request, res: Response) => {
     const field = await prisma.field.findFirst({
       where: {
         id: fieldId,
+        onboardingStatus: "APPROVED",
         owner: { role: "Owner", approval: "approved", first_login: false },
       },
     });
