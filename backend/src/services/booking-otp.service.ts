@@ -127,30 +127,43 @@ export class BookingOtpService {
     const request = await prisma.bookingOtp.findUnique({ where: { id: requestId } });
     if (!request) throw new Error("This booking request is no longer available. Please start the booking again.");
     const now = new Date();
+    if (request.expiresAt <= now) {
+      throw new Error("This verification code has expired. Please start the booking again.");
+    }
     const cooldownEndsAt = new Date(request.createdAt.getTime() + OTP_RESEND_COOLDOWN_MS);
     if (cooldownEndsAt > now) {
       const seconds = Math.ceil((cooldownEndsAt.getTime() - now.getTime()) / 1000);
       throw new Error(`Please wait ${seconds} seconds before requesting another code.`);
     }
     const code = otpGenerator.generateOtp(6);
+    const previousCodeHash = request.codeHash;
+    const previousExpiresAt = request.expiresAt;
+    const previousCreatedAt = request.createdAt;
+    const nextExpiresAt = new Date(now.getTime() + OTP_TTL_MS);
+    const nextCodeHash = crypto.createHash("sha256").update(code).digest("hex");
     const updated = await prisma.bookingOtp.updateMany({
-      where: { id: requestId, createdAt: { lte: new Date(now.getTime() - OTP_RESEND_COOLDOWN_MS) } },
-      data: {
-        codeHash: crypto.createHash("sha256").update(code).digest("hex"),
-        expiresAt: new Date(now.getTime() + OTP_TTL_MS),
-        createdAt: now,
-      },
+      where: { id: requestId, createdAt: previousCreatedAt, expiresAt: { gt: now } },
+      data: { codeHash: nextCodeHash, expiresAt: nextExpiresAt, createdAt: now },
     });
     if (updated.count !== 1) throw new Error("A code was just requested. Please wait 60 seconds before trying again.");
-    await prisma.slotLock.updateMany({ where: { id: { startsWith: requestId + ":" } }, data: { lockedUntil: new Date(now.getTime() + OTP_TTL_MS) } });
+    await prisma.slotLock.updateMany({ where: { id: { startsWith: requestId + ":" } }, data: { lockedUntil: nextExpiresAt } });
     try {
       await emailService.sendEmail({
         from: process.env.FROM_EMAIL, to: request.email, subject: "Your new Kuas-Meda booking verification code",
         html: `<h2>Hello ${request.fullName.replace(/[<>]/g, "")}</h2><p>Your new six-digit Kuas-Meda verification code is:</p><h1 style="letter-spacing:6px">${code}</h1><p>Enter this code within 10 minutes to approve your booking. Your previous code is no longer valid.</p><p>Verifying confirms your booking and marks its payment as approved in Kuas-Meda.</p><p>Kuas-Meda Team</p>`,
       });
     } catch (error) {
+      // Restore the last code and its original expiry if the email provider rejects the retry.
+      await prisma.bookingOtp.updateMany({
+        where: { id: requestId, codeHash: nextCodeHash },
+        data: { codeHash: previousCodeHash, expiresAt: previousExpiresAt, createdAt: previousCreatedAt },
+      });
+      await prisma.slotLock.updateMany({
+        where: { id: { startsWith: requestId + ":" } },
+        data: { lockedUntil: previousExpiresAt },
+      });
       console.error("Booking OTP resend failed:", error);
-      throw new Error("We couldn't resend the email. Please wait 60 seconds, then try again.");
+      throw new Error("We couldn't send the new email. Your previous code is still valid. Please try again.");
     }
     return { requestId, codeExpiresInSeconds: 600, resendAfterSeconds: 60 };
   }
