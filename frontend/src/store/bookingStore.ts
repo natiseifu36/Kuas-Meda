@@ -2,7 +2,7 @@
 import { create } from "zustand";
 
 export interface Slot {
-  id: string; fieldId: string; fieldName?: string; slotIds?: string[]; needsOpponents?: boolean; isOpponentJoinable?: boolean;
+  id: string; fieldId: string; fieldName?: string; slotIds?: string[]; needsOpponents?: boolean;
   startTime: string | Date; endTime: string | Date; price: number; payment?: Payment;
 }
 export interface UserInfo {

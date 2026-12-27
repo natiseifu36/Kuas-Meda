@@ -60,24 +60,15 @@ export default function BookingForm() {
       </Form.Item>
 
       <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 dark:bg-amber-950/30 dark:border-amber-700">
-        {slot?.isOpponentJoinable ? (
-          <>
-            <strong>You're joining a team that needs opponents.</strong>
-            <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">Your booking is automatically charged at 50% of the normal total, including VAT and service charge. No approval is needed.</p>
-          </>
-        ) : (
-          <>
-            <Checkbox
-              checked={Boolean(slot?.needsOpponents)}
-              onChange={(event) => { if (slot) setSlot({ ...slot, needsOpponents: event.target.checked }); }}
-            >
-              <strong>We need opponents</strong>
-            </Checkbox>
-            <p className="mt-1 ml-6 text-sm text-gray-700 dark:text-gray-300">
-              Tick this if you want another team to join your match. Your booking payment will be 50% of the normal total.
-            </p>
-          </>
-        )}
+        <Checkbox
+          checked={Boolean(slot?.needsOpponents)}
+          onChange={(event) => { if (slot) setSlot({ ...slot, needsOpponents: event.target.checked }); }}
+        >
+          <strong>We need opponents</strong>
+        </Checkbox>
+        <p className="mt-1 ml-6 text-sm text-gray-700 dark:text-gray-300">
+          Tick this if you want another team to join your match. Your booking payment will be 50% of the normal total.
+        </p>
       </div>
 
       <Form.Item

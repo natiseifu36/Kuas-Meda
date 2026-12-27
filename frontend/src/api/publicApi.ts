@@ -8,7 +8,6 @@ export interface Slot {
   isBooked: boolean;
   isMissed: boolean;
   needsOpponents?: boolean;
-  isOpponentJoinable?: boolean;
 }
 
 export interface FieldSummary {

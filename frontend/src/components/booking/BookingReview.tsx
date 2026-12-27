@@ -51,7 +51,7 @@ export default function BookingReview() {
       </p>
       {slot?.needsOpponents && (
         <p className="mt-2 rounded-lg bg-amber-50 p-3 font-semibold text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
-          {slot.isOpponentJoinable ? "Joining an existing match — 50% booking payment applied." : "We need opponents — 50% booking payment applied."}
+          We need opponents — 50% booking payment applied.
         </p>
       )}
       <p>

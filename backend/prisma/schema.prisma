@@ -131,7 +131,7 @@ model BookingSlot {
   slot      Slot    @relation(fields: [slotId], references: [id])
 
   @@unique([bookingId, slotId])
-  @@index([slotId])
+  @@unique([slotId])
   @@index([bookingId])
 }
 

@@ -4,10 +4,23 @@ import { expireStaleReservations } from "./booking.service";
 import { generateSlotsForFieldOnDate } from "./slot.service";
 import { getDayBounds, ethiopiaHour } from "../utils/dateBounds";
 
-type SlotRow = { userId: string | null; startTime: Date; slotLocks?: { id: string }[] };
+type BookingStatus = { id: string; needsOpponents: boolean; status: string };
+type SlotRow = {
+  userId: string | null;
+  startTime: Date;
+  slotLocks?: { id: string }[];
+  bookings?: BookingStatus[];
+  bookingSlots?: { booking: BookingStatus }[];
+};
 
 function classifySlot(slot: SlotRow, now: Date) {
-  if (slot.userId || (slot.slotLocks?.length ?? 0) > 0) return "booked";
+  const linked = [...(slot.bookings ?? []), ...(slot.bookingSlots ?? []).map(link => link.booking)]
+    .filter((booking, index, all) => all.findIndex(item => item.id === booking.id) === index);
+  const active = linked.filter(booking => ["pending", "confirmed"].includes(booking.status));
+  const joinable = (slot.slotLocks?.length ?? 0) === 0 &&
+    active.length === 1 && active[0].status === "confirmed" && active[0].needsOpponents;
+  if (joinable) return "available";
+  if (slot.userId || (slot.slotLocks?.length ?? 0) > 0 || active.length > 0) return "booked";
   if (slot.startTime.getTime() < now.getTime() + 60 * 60 * 1000) return "missed";
   return "available";
 }
@@ -55,7 +68,12 @@ export const getAvailableFields = async (date: string, time?: string) => {
         fieldId: field.id,
         startTime: { gte: startOfDay, lte: endOfDay },
       },
-      select: { userId: true, startTime: true, slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } } },
+      select: {
+        userId: true, startTime: true,
+        slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } },
+        bookings: { select: { id: true, needsOpponents: true, status: true } },
+        bookingSlots: { select: { booking: { select: { id: true, needsOpponents: true, status: true } } } },
+      },
     });
 
     if (daySlots.length === 0) {
@@ -65,7 +83,12 @@ export const getAvailableFields = async (date: string, time?: string) => {
           fieldId: field.id,
           startTime: { gte: startOfDay, lte: endOfDay },
         },
-        select: { userId: true, startTime: true, slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } } },
+        select: {
+        userId: true, startTime: true,
+        slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } },
+        bookings: { select: { id: true, needsOpponents: true, status: true } },
+        bookingSlots: { select: { booking: { select: { id: true, needsOpponents: true, status: true } } } },
+      },
       });
     }
 

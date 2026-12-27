@@ -97,8 +97,6 @@ const PublicBookingPage: React.FC = () => {
       startTime: selectedSlot.startTime,
       endTime: finalSlot.endTime ?? finalSlot.startTime,
       slotIds,
-      needsOpponents: Boolean(selectedSlot.needsOpponents || selectedSlot.isOpponentJoinable),
-      isOpponentJoinable: Boolean(selectedSlot.isOpponentJoinable || selectedSlot.needsOpponents),
       price: field.price ?? 0,
     });
 
