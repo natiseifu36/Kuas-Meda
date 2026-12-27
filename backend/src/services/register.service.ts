@@ -19,6 +19,8 @@ export interface RegisterRequest {
     break_start?: number | null;
     break_end?: number | null;
     size: number;
+    capacity: number;
+    hasFloodlights: boolean;
     price: number;
   }>;
 }
@@ -55,6 +57,8 @@ export async function createUserWithFields(data: RegisterRequest) {
               break_end:
                 field.break_end != null ? numberToHour(field.break_end) : null,
               size: field.size,
+              capacity: field.capacity,
+              hasFloodlights: field.hasFloodlights,
               price: field.price,
             })),
           }
