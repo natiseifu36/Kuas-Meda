@@ -49,6 +49,8 @@ export const availableSlots = async (req: Request, res: Response) => {
       },
       include: {
         slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } },
+        bookings: { where: { status: { in: [\"pending\", \"confirmed\"] } }, select: { needsOpponents: true } },
+        bookingSlots: { where: { booking: { status: { in: [\"pending\", \"confirmed\"] } } }, select: { booking: { select: { needsOpponents: true } } } },
       },
       orderBy: { startTime: "asc" },
     });
@@ -69,8 +71,9 @@ export const availableSlots = async (req: Request, res: Response) => {
       startTime: slot.startTime,
       endTime: slot.endTime,
       userId: slot.userId,
-      isBooked: Boolean(slot.userId) || slot.slotLocks.length > 0,
+      isBooked: Boolean(slot.userId) || slot.slotLocks.length > 0 || slot.bookings.length > 0 || slot.bookingSlots.length > 0,
       isMissed: slot.startTime < now && !slot.userId,
+      needsOpponents: slot.bookings.some(b => b.needsOpponents) || slot.bookingSlots.some(b => b.booking.needsOpponents),
     })));
   } catch (error) {
     console.error("Public availability error:", error);
