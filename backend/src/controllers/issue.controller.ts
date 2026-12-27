@@ -1,0 +1,177 @@
+// backend/src/controllers/issue.controller.ts
+import { Request, Response } from "express";
+import { PrismaClient, UserRole, IssueStatus } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+// Custom type for authenticated requests
+type AuthenticatedRequest = Request & { user: { id: string; role: UserRole } };
+
+// Helper to safely get query params as string
+function normalizeQueryParam(
+  param: string | string[] | undefined,
+): string | undefined {
+  if (!param) return undefined;
+  return Array.isArray(param) ? param[0] : param;
+}
+
+// ======================
+// USERS: CREATE ISSUE
+// ======================
+export const createIssue = async (req: Request, res: Response) => {
+  const user = (req as AuthenticatedRequest).user;
+  const { title, description, fieldId, slotId, attachments } = req.body;
+  if (!title || !description || !fieldId || !slotId) {
+    res
+      .status(400)
+      .json({ message: "title, description, fieldId and slotId are required" });
+    return;
+  }
+
+  try {
+    const issue = await prisma.issue.create({
+      data: {
+        title,
+        description,
+        fieldId,
+        slotId,
+        attachments,
+        userId: user?.id,
+      },
+    });
+
+    res.status(201).json(issue);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to create issue" });
+  }
+};
+
+// ======================
+// ADMIN: ASSIGN / REASSIGN ISSUE
+// ======================
+export const assignIssue = async (req: Request, res: Response) => {
+  const user = (req as AuthenticatedRequest).user;
+  if (!user || user.role !== UserRole.Admin) {
+    res.status(403).json({ message: "Unauthorized" });
+    return;
+  }
+
+  const { issueId } = req.params as { issueId: string };
+  const { agentId } = req.body;
+
+  if (!agentId) {
+    res.status(400).json({ message: "agentId is required" });
+    return;
+  }
+
+  try {
+    const issue = await prisma.issue.update({
+      where: { id: issueId },
+      data: { agentId },
+    });
+    res.json(issue);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to assign issue" });
+  }
+};
+
+// ======================
+// ADMIN: RESOLVE ISSUE
+// ======================
+export const resolveIssue = async (req: Request, res: Response) => {
+  const user = (req as AuthenticatedRequest).user;
+  if (!user || user.role !== UserRole.Admin) {
+    res.status(403).json({ message: "Unauthorized" });
+    return;
+  }
+
+  const { issueId } = req.params as { issueId: string };
+
+  try {
+    const issue = await prisma.issue.update({
+      where: { id: issueId },
+      data: { status: IssueStatus.RESOLVED },
+    });
+    res.json(issue);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to resolve issue" });
+  }
+};
+
+// ======================
+// GET ISSUES BASED ON ROLE
+// ======================
+export const getIssues = async (req: Request, res: Response) => {
+  const user = (req as AuthenticatedRequest).user;
+  if (!user) {
+    res.status(403).json({ message: "Unauthorized" });
+    return;
+  }
+
+  try {
+    let issues;
+
+    switch (user.role) {
+      case UserRole.Admin:
+        issues = await prisma.issue.findMany({
+          include: { user: { select: { id: true, full_name: true, email: true, phone: true } }, agent: { select: { id: true, full_name: true, email: true } }, field: true, slot: true },
+        });
+        break;
+
+      case UserRole.Agent:
+        issues = await prisma.issue.findMany({
+          where: { agentId: user.id },
+          include: { user: true, agent: true, field: true, slot: true },
+        });
+        break;
+
+      case UserRole.Owner:
+        const fields = await prisma.field.findMany({
+          where: { ownerId: user.id },
+          select: { id: true },
+        });
+        const fieldIds = fields.map((f) => f.id);
+
+        issues = await prisma.issue.findMany({
+          where: { fieldId: { in: fieldIds } },
+          include: { user: true, agent: true, field: true, slot: true },
+        });
+        break;
+
+      default:
+        res.status(403).json({ message: "Unauthorized" });
+        return;
+    }
+
+    res.json(issues);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to fetch issues" });
+  }
+};
+
+export const getAgents = async (req: Request, res: Response) => {
+  const user = (req as AuthenticatedRequest).user;
+  if (!user || user.role !== UserRole.Admin) {
+    res.status(403).json({ message: "Unauthorized" });
+    return;
+  }
+
+  try {
+    const agents = await prisma.user.findMany({
+      where: { role: UserRole.Agent },
+      select: {
+        id: true,
+        full_name: true,
+      },
+      orderBy: { full_name: "asc" },
+    });
+    res.json(agents);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Failed to fetch agents" });
+  }
+};

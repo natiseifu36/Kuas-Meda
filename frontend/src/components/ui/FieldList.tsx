@@ -1,0 +1,231 @@
+// frontend/src/components/FieldList.tsx
+import React from "react";
+import { Form, Input, InputNumber, Button } from "antd";
+import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import {
+  hourRule,
+  sizeRule,
+  priceRule,
+  isWithinRange,
+} from "../../config/fieldValidation";
+
+const FieldList: React.FC = () => {
+  return (
+    <Form.List name="fields">
+      {(fields, { add, remove }) => (
+        <>
+          {fields.map(({ key, name, ...restField }, index) => (
+            <div
+              key={key}
+              className="relative bg-gray-50 dark:bg-slate-700 p-6 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 mb-6"
+            >
+              {/* Header */}
+              <div className="flex justify-between items-center mb-6">
+                <h4 className="text-lg font-semibold text-green-600 dark:text-green-400">
+                  ⚽ Field {index + 1}
+                </h4>
+
+                {fields.length > 1 && (
+                  <Button
+                    danger
+                    type="text"
+                    icon={<MinusCircleOutlined />}
+                    onClick={() => remove(name)}
+                  >
+                    Remove
+                  </Button>
+                )}
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                {/* Field Name */}
+                <Form.Item
+                  {...restField}
+                  label="Field Name"
+                  name={[name, "field_name"]}
+                  rules={[{ required: true, message: "Field name required" }]}
+                >
+                  <Input
+                    className="h-11 rounded-lg"
+                    placeholder="e.g. Kuas Arena A"
+                  />
+                </Form.Item>
+
+                {/* Location */}
+                <Form.Item
+                  {...restField}
+                  label="Field Location (Address)"
+                  name={[name, "field_location"]}
+                  rules={[{ required: true, message: "Location required" }]}
+                >
+                  <Input
+                    className="h-11 rounded-lg"
+                    placeholder="e.g. Bole, Addis Ababa"
+                  />
+                </Form.Item>
+
+                {/* Opening Time */}
+                <Form.Item
+                  {...restField}
+                  label="Opening Hour"
+                  name={[name, "opening_time"]}
+                  rules={[hourRule]}
+                >
+                  <InputNumber
+                    min={0}
+                    max={23}
+                    className="w-full h-11 rounded-lg"
+                  />
+                </Form.Item>
+
+                {/* Closing Time */}
+                <Form.Item
+                  {...restField}
+                  label="Closing Hour"
+                  name={[name, "closing_time"]}
+                  rules={[hourRule]}
+                >
+                  <InputNumber
+                    min={0}
+                    max={23}
+                    className="w-full h-11 rounded-lg"
+                  />
+                </Form.Item>
+
+                {/* Break Start */}
+                <Form.Item
+                  {...restField}
+                  label="Break Start"
+                  name={[name, "break_start"]}
+                  dependencies={[
+                    ["fields", name, "opening_time"],
+                    ["fields", name, "closing_time"],
+                  ]}
+                  rules={[
+                    hourRule,
+                    ({ getFieldValue }) => ({
+                      validator(_, value) {
+                        const opening = getFieldValue([
+                          "fields",
+                          name,
+                          "opening_time",
+                        ]);
+                        const closing = getFieldValue([
+                          "fields",
+                          name,
+                          "closing_time",
+                        ]);
+
+                        if (!value) return Promise.resolve();
+                        if (!isWithinRange(opening, closing, value)) {
+                          return Promise.reject(
+                            new Error(
+                              "Break start must be within operating hours",
+                            ),
+                          );
+                        }
+
+                        return Promise.resolve();
+                      },
+                    }),
+                  ]}
+                >
+                  <InputNumber
+                    min={0}
+                    max={23}
+                    className="w-full h-11 rounded-lg"
+                  />
+                </Form.Item>
+
+                {/* Break End */}
+                <Form.Item
+                  {...restField}
+                  label="Break End"
+                  name={[name, "break_end"]}
+                  dependencies={[
+                    ["fields", name, "break_start"],
+                    ["fields", name, "closing_time"],
+                  ]}
+                  rules={[
+                    hourRule,
+                    ({ getFieldValue }) => ({
+                      validator(_, value) {
+                        const breakStart = getFieldValue([
+                          "fields",
+                          name,
+                          "break_start",
+                        ]);
+                        const closing = getFieldValue([
+                          "fields",
+                          name,
+                          "closing_time",
+                        ]);
+
+                        if (!value) return Promise.resolve();
+                        if (!isWithinRange(breakStart, closing, value)) {
+                          return Promise.reject(
+                            new Error("Break end must be after break start"),
+                          );
+                        }
+
+                        return Promise.resolve();
+                      },
+                    }),
+                  ]}
+                >
+                  <InputNumber
+                    min={0}
+                    max={23}
+                    className="w-full h-11 rounded-lg"
+                  />
+                </Form.Item>
+
+                {/* Field Size */}
+                <Form.Item
+                  {...restField}
+                  label="Field Size (Players)"
+                  name={[name, "size"]}
+                  rules={[sizeRule]}
+                >
+                  <InputNumber
+                    min={1}
+                    max={22}
+                    className="w-full h-11 rounded-lg"
+                  />
+                </Form.Item>
+
+                {/* Price */}
+                <Form.Item
+                  {...restField}
+                  label="Price Per Hour"
+                  name={[name, "price"]}
+                  rules={[priceRule]}
+                >
+                  <InputNumber
+                    min={0}
+                    precision={2}
+                    className="w-full h-11 rounded-lg"
+                  />
+                </Form.Item>
+              </div>
+            </div>
+          ))}
+
+          <Form.Item>
+            <Button
+              type="dashed"
+              onClick={() => add()}
+              block
+              icon={<PlusOutlined />}
+              className="h-12 rounded-xl font-semibold text-green-600 border-green-500 hover:bg-green-50 dark:hover:bg-slate-600"
+            >
+              + Add Another Field
+            </Button>
+          </Form.Item>
+        </>
+      )}
+    </Form.List>
+  );
+};
+
+export default FieldList;

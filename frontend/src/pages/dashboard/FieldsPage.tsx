@@ -1,0 +1,220 @@
+// frontend/src/pages/dashboard/FieldsPage.tsx
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  Table, Button, Modal, Form, Input, InputNumber, message, Space,
+  Popconfirm, Select, Alert,
+} from "antd";
+import {
+  getFields, createField, updateField, deleteField,
+} from "../../services/field.service";
+import { getApprovedOwners, ApprovedOwner } from "../../services/owner.service";
+import { Link } from "react-router-dom";
+import { useLoginStore } from "../../store/loginStore";
+
+interface Field {
+  id: string;
+  ownerId?: string;
+  owner?: { id?: string; full_name?: string };
+  field_name: string;
+  field_location: string;
+  field_latitude?: number;
+  field_longitude?: number;
+  opening_time?: string;
+  closing_time?: string;
+  break_start?: string | null;
+  break_end?: string | null;
+  size?: number;
+  price: number;
+  slotDurationMinutes?: number;
+  minBookingSlots?: number;
+  maxBookingSlots?: number;
+}
+
+const hourOptions = Array.from({ length: 24 }, (_, hour) => ({
+  value: hour,
+  label: `${String(hour).padStart(2, "0")}:00`,
+}));
+
+function getHour(value?: string | null): number | undefined {
+  if (!value) return undefined;
+  const match = String(value).match(/T(\d{2}):/);
+  return match ? Number(match[1]) : undefined;
+}
+
+const FieldsPage: React.FC = () => {
+  const user = useLoginStore((state) => state.user);
+  const [fields, setFields] = useState<Field[]>([]);
+  const [approvedOwners, setApprovedOwners] = useState<ApprovedOwner[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingField, setEditingField] = useState<Field | null>(null);
+  const [form] = Form.useForm();
+  const isAdmin = user?.role === "Admin";
+
+  const fetchAllFields = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await getFields();
+      setFields(data);
+    } catch (err: any) {
+      message.error(err.response?.data?.message || "Failed to fetch fields");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    void fetchAllFields();
+    if (isAdmin) {
+      getApprovedOwners()
+        .then(setApprovedOwners)
+        .catch((err: any) => message.error(err.response?.data?.message || "Failed to load approved owners"));
+    }
+  }, [user, isAdmin, fetchAllFields]);
+
+  const handleSubmit = async (values: any) => {
+    try {
+      if (editingField) {
+        const { ownerId: _ignoredOwnerId, ...updateValues } = values;
+        await updateField(editingField.id, updateValues);
+        message.success("Field updated successfully");
+      } else {
+        await createField(values);
+        message.success("Field created successfully");
+      }
+      setModalOpen(false);
+      setEditingField(null);
+      form.resetFields();
+      await fetchAllFields();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || "Operation failed");
+    }
+  };
+
+  const handleDeleteField = async (id: string) => {
+    try {
+      await deleteField(id);
+      message.success("Field deleted successfully");
+      await fetchAllFields();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || "Delete failed");
+    }
+  };
+
+  const columns = [
+    { title: "Name", dataIndex: "field_name", key: "field_name" },
+    { title: "Location", dataIndex: "field_location", key: "field_location" },
+    { title: "Size", dataIndex: "size", key: "size" },
+    { title: "Price (ETB/hour)", dataIndex: "price", key: "price" },
+    ...(isAdmin ? [{
+      title: "Owner",
+      key: "owner",
+      render: (_: unknown, record: Field) => record.owner?.full_name || "N/A",
+    }] : []),
+    {
+      title: "Actions",
+      key: "actions",
+      render: (_: unknown, record: Field) => (
+        <Space>
+          <Button size="small" onClick={() => {
+            setEditingField(record);
+            form.setFieldsValue({
+              ...record,
+              opening_hour: getHour(record.opening_time),
+              closing_hour: getHour(record.closing_time),
+              break_start_hour: getHour(record.break_start),
+              break_end_hour: getHour(record.break_end),
+              slotDurationMinutes: record.slotDurationMinutes ?? 60,
+              minBookingSlots: record.minBookingSlots ?? 1,
+              maxBookingSlots: record.maxBookingSlots ?? 4,
+            });
+            setModalOpen(true);
+          }}>Edit</Button>
+          {isAdmin && <Popconfirm title="Delete this field?" onConfirm={() => handleDeleteField(record.id)}>
+            <Button size="small" danger>Delete</Button>
+          </Popconfirm>}
+        </Space>
+      ),
+    },
+  ];
+
+  if (!user) return null;
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold">Fields Management</h2>
+          <Link to="/dashboard" className="text-blue-500 text-sm">← Back to Dashboard</Link>
+        </div>
+        {isAdmin && (
+          <Button type="primary" disabled={!approvedOwners.length} onClick={() => {
+            setEditingField(null);
+            form.resetFields();
+            setModalOpen(true);
+          }}>+ Add Field</Button>
+        )}
+      </div>
+
+      {isAdmin && approvedOwners.length === 0 && (
+        <Alert type="info" showIcon message="No approved owners available"
+          description="Approve an owner after inspection and signed-agreement verification before registering a field for them." />
+      )}
+
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
+        <Table rowKey="id" columns={columns} dataSource={fields} loading={loading} pagination={{ pageSize: 8 }} />
+      </div>
+
+      <Modal title={editingField ? "Edit Field" : "Create Field"} open={modalOpen}
+        onCancel={() => setModalOpen(false)} onOk={() => form.submit()} destroyOnClose>
+        <Form layout="vertical" form={form} onFinish={handleSubmit}>
+          {!editingField && (
+            <Form.Item label="Approved owner" name="ownerId" rules={[{ required: true, message: "Select an approved owner" }]}>
+              <Select showSearch optionFilterProp="label"
+                options={approvedOwners.map((owner) => ({ value: owner.id, label: owner.full_name }))}
+                placeholder="Select field owner" />
+            </Form.Item>
+          )}
+          <Form.Item label="Field Name" name="field_name" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <Form.Item label="Location" name="field_location" rules={[{ required: true }]}>
+            <Input />
+          </Form.Item>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Form.Item label="Opening hour" name="opening_hour" rules={[{ required: true }]}>
+              <Select options={hourOptions} placeholder="Select opening hour" />
+            </Form.Item>
+            <Form.Item label="Closing hour" name="closing_hour" rules={[{ required: true }]}>
+              <Select options={hourOptions} placeholder="Select closing hour" />
+            </Form.Item>
+            <Form.Item label="Break starts (optional)" name="break_start_hour">
+              <Select allowClear options={hourOptions} placeholder="No break" />
+            </Form.Item>
+            <Form.Item label="Break ends (optional)" name="break_end_hour">
+              <Select allowClear options={hourOptions} placeholder="No break" />
+            </Form.Item>
+            <Form.Item label="Field size" name="size" rules={[{ required: true, type: "number", min: 1 }]}>
+              <InputNumber min={1} className="w-full" />
+            </Form.Item>
+            <Form.Item label="Price per hour (ETB)" name="price" rules={[{ required: true, type: "number", min: 1 }]}>
+              <InputNumber min={1} className="w-full" />
+            </Form.Item>
+            <Form.Item label="Slot duration" name="slotDurationMinutes" rules={[{ required: true }]} initialValue={60}>
+              <Select options={[{value:15,label:"15 minutes"},{value:20,label:"20 minutes"},{value:30,label:"30 minutes"},{value:60,label:"1 hour"},{value:90,label:"1.5 hours"},{value:120,label:"2 hours"},{value:180,label:"3 hours"},{value:240,label:"4 hours"}]} />
+            </Form.Item>
+            <Form.Item label="Minimum slots per booking" name="minBookingSlots" rules={[{required:true,type:"number",min:1}]} initialValue={1}>
+              <InputNumber min={1} className="w-full" />
+            </Form.Item>
+            <Form.Item label="Maximum slots per booking" name="maxBookingSlots" rules={[{required:true,type:"number",min:1}]} initialValue={4}>
+              <InputNumber min={1} max={24} className="w-full" />
+            </Form.Item>
+          </div>
+        </Form>
+      </Modal>
+    </div>
+  );
+};
+
+export default FieldsPage;

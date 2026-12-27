@@ -1,0 +1,25 @@
+// backend/src/routes/agent.routes.ts
+import { Router } from "express";
+import {
+  getAgentDashboard,
+  assignIssueToAgent,
+  resolveIssue,
+} from "../controllers/agent.Controller";
+import { authMiddleware, requireRoles } from "../middlewares/auth.middleware"; // <-- fixed
+import { UserRole } from "@prisma/client";
+
+const router = Router();
+
+// All routes require authentication and Agent role
+router.use(authMiddleware, requireRoles(UserRole.Agent)); // <-- fixed
+
+// GET /agent/dashboard
+router.get("/dashboard", getAgentDashboard);
+
+// PATCH /agent/issue/:id/assign
+router.patch("/issue/:id/assign", assignIssueToAgent);
+
+// PATCH /agent/issue/:id/resolve
+router.patch("/issue/:id/resolve", resolveIssue);
+
+export default router;

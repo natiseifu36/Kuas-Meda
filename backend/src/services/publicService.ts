@@ -1,0 +1,87 @@
+// backend/src/services/publicService.ts
+import prisma from "../config/prisma";
+import { expireStaleReservations } from "./booking.service";
+import { generateSlotsForFieldOnDate } from "./slot.service";
+import { getDayBounds, ethiopiaHour } from "../utils/dateBounds";
+
+type SlotRow = { userId: string | null; startTime: Date; slotLocks?: { id: string }[] };
+
+function classifySlot(slot: SlotRow, now: Date) {
+  if (slot.userId || (slot.slotLocks?.length ?? 0) > 0) return "booked";
+  if (slot.startTime.getTime() < now.getTime() + 60 * 60 * 1000) return "missed";
+  return "available";
+}
+
+function countAvailableSlots(slots: SlotRow[], now: Date, time?: string): number {
+  let available = slots.filter((slot) => classifySlot(slot, now) === "available");
+  if (time) {
+    const hour = Number(time.split(":")[0]);
+    if (Number.isInteger(hour) && hour >= 0 && hour <= 23) {
+      available = available.filter((slot) => ethiopiaHour(slot.startTime) === hour);
+    }
+  }
+  return available.length;
+}
+
+export const getAvailableFields = async (date: string, time?: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error("Date must use YYYY-MM-DD format.");
+  }
+  await expireStaleReservations();
+  const { startOfDay, endOfDay } = getDayBounds(date);
+  const now = new Date();
+
+  const fields = await prisma.field.findMany({
+    where: { owner: { role: "Owner", approval: "approved", first_login: false } },
+    select: {
+      id: true,
+      field_name: true,
+      field_location: true,
+      price: true,
+      opening_time: true,
+      closing_time: true,
+      break_start: true,
+      break_end: true,
+      slotDurationMinutes: true,
+      minBookingSlots: true,
+      maxBookingSlots: true,
+    },
+  });
+
+  const results = [];
+  for (const field of fields) {
+    let daySlots = await prisma.slot.findMany({
+      where: {
+        fieldId: field.id,
+        startTime: { gte: startOfDay, lte: endOfDay },
+      },
+      select: { userId: true, startTime: true, slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } } },
+    });
+
+    if (daySlots.length === 0) {
+      await generateSlotsForFieldOnDate(field, date);
+      daySlots = await prisma.slot.findMany({
+        where: {
+          fieldId: field.id,
+          startTime: { gte: startOfDay, lte: endOfDay },
+        },
+        select: { userId: true, startTime: true, slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } } },
+      });
+    }
+
+    const slotsCount = countAvailableSlots(daySlots, now, time);
+    if (slotsCount > 0) {
+      results.push({
+        id: field.id,
+        field_name: field.field_name,
+        field_location: field.field_location,
+        slotsCount,
+        price: Number(field.price ?? 0),
+        slotDurationMinutes: field.slotDurationMinutes,
+        minBookingSlots: field.minBookingSlots,
+        maxBookingSlots: field.maxBookingSlots,
+      });
+    }
+  }
+  return results;
+};
