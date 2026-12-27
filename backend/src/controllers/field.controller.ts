@@ -36,12 +36,16 @@ export const createField = async (req: Request, res: Response) => {
     const {
       ownerId, field_name, field_location, field_latitude, field_longitude,
       opening_hour, closing_hour, break_start_hour, break_end_hour, size, price,
+      slotDurationMinutes, minBookingSlots, maxBookingSlots,
+      slotDurationMinutes = 60, minBookingSlots = 1, maxBookingSlots = 4,
     } = req.body;
 
     if (!ownerId || !field_name?.trim() || !field_location?.trim() ||
         !Number.isInteger(opening_hour) || opening_hour < 0 || opening_hour > 23 ||
         !Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23 ||
-        !Number.isInteger(size) || size < 1 || !Number.isInteger(price) || price <= 0) {
+        !Number.isInteger(size) || size < 1 || !Number.isInteger(price) || price <= 0 ||
+        ![15, 20, 30, 60].includes(slotDurationMinutes) || !Number.isInteger(minBookingSlots) || minBookingSlots < 1 ||
+        !Number.isInteger(maxBookingSlots) || maxBookingSlots < minBookingSlots || maxBookingSlots > 24) {
       return res.status(400).json({ message: "Provide an approved owner, field name, location, valid opening/closing hours, field size, and positive hourly price." });
     }
     if ((break_start_hour == null) !== (break_end_hour == null) ||
@@ -64,7 +68,7 @@ export const createField = async (req: Request, res: Response) => {
         closing_time: numberToHour(closing_hour),
         break_start: break_start_hour == null ? null : numberToHour(break_start_hour),
         break_end: break_end_hour == null ? null : numberToHour(break_end_hour),
-        size, price,
+        size, price, slotDurationMinutes, minBookingSlots, maxBookingSlots,
       },
     });
     return res.status(201).json({ message: "Field created", field });
@@ -87,6 +91,9 @@ export const updateField = async (req: Request, res: Response) => {
     if (closing_hour !== undefined && (!Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23)) {
       return res.status(400).json({ message: "Closing hour must be between 0 and 23." });
     }
+    if (slotDurationMinutes !== undefined && ![15, 20, 30, 60].includes(slotDurationMinutes)) return res.status(400).json({ message: "Slot duration must be 15, 20, 30, or 60 minutes." });
+    if (minBookingSlots !== undefined && (!Number.isInteger(minBookingSlots) || minBookingSlots < 1)) return res.status(400).json({ message: "Minimum booking slots must be at least 1." });
+    if (maxBookingSlots !== undefined && (!Number.isInteger(maxBookingSlots) || maxBookingSlots < 1 || maxBookingSlots > 24 || maxBookingSlots < (minBookingSlots ?? 1))) return res.status(400).json({ message: "Maximum booking slots must be between the minimum and 24." });
     const updatedField = await prisma.field.update({
       where: { id },
       data: {
@@ -97,7 +104,7 @@ export const updateField = async (req: Request, res: Response) => {
         closing_time: closing_hour === undefined ? undefined : numberToHour(closing_hour),
         break_start: break_start_hour === undefined ? undefined : break_start_hour == null ? null : numberToHour(break_start_hour),
         break_end: break_end_hour === undefined ? undefined : break_end_hour == null ? null : numberToHour(break_end_hour),
-        size, price,
+        size, price, slotDurationMinutes, minBookingSlots, maxBookingSlots,
       },
     });
     return res.json({ message: "Field updated", field: updatedField });
