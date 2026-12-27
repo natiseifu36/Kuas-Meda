@@ -31,6 +31,20 @@ export interface RegisterRequest {
 export async function createUserWithFields(data: RegisterRequest) {
   const { full_name, email, phone, additional_phone, fields = [] } = data;
 
+  if (!full_name?.trim() || !email?.trim() || !phone || fields.length === 0) {
+    throw new Error("Owner name, email, phone, and at least one field are required.");
+  }
+  for (const field of fields) {
+    if (!field.field_name?.trim() || !field.field_location?.trim() ||
+        !Number.isInteger(field.opening_time) || field.opening_time < 0 || field.opening_time > 23 ||
+        !Number.isInteger(field.closing_time) || field.closing_time < 0 || field.closing_time > 23 ||
+        field.closing_time <= field.opening_time || !Number.isInteger(field.size) || field.size < 1 ||
+        !Number.isInteger(field.capacity) || field.capacity < 1 || typeof field.hasFloodlights !== "boolean" ||
+        !Number.isInteger(field.price) || field.price <= 0) {
+      throw new Error("Each field must include valid facility details, capacity, floodlight status, working hours, and price.");
+    }
+  }
+
   const user = await prisma.user.create({
     data: {
       full_name,
