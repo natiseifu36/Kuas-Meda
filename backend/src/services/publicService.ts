@@ -45,7 +45,7 @@ export const getAvailableFields = async (date: string, time?: string) => {
   const now = new Date();
 
   const fields = await prisma.field.findMany({
-    where: { owner: { role: "Owner", approval: "approved", first_login: false } },
+    where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
     select: {
       id: true,
       field_name: true,
