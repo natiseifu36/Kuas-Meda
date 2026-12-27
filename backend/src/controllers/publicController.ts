@@ -61,6 +61,8 @@ export const availableSlots = async (req: Request, res: Response) => {
         where: { fieldId, startTime: { gte: startOfDay, lte: endOfDay } },
         include: {
           slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } },
+          bookings: { where: { status: { in: ["pending", "confirmed"] } }, select: { needsOpponents: true } },
+          bookingSlots: { where: { booking: { status: { in: ["pending", "confirmed"] } } }, select: { booking: { select: { needsOpponents: true } } } },
         },
         orderBy: { startTime: "asc" },
       });
