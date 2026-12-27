@@ -118,7 +118,7 @@ export class BookingOtpService {
       if (providerMessage.includes("RESEND_API_KEY is not configured")) {
         throw new Error("Booking email is not configured on the server. Add the Resend API key in the backend environment settings.");
       }
-      const safeReason = providerMessage.replace(/\\s+/g, " ").slice(0, 240);
+      const safeReason = providerMessage.replace(/\s+/g, " ").slice(0, 240);
       throw new Error(safeReason
         ? `Email provider rejected the booking code: ${safeReason}`
         : "We couldn't send your booking code because the email provider rejected the request. Please try again shortly.");
@@ -166,7 +166,7 @@ export class BookingOtpService {
         data: { lockedUntil: previousExpiresAt },
       });
       console.error("Booking OTP resend failed:", error);
-      const providerMessage = error instanceof Error ? error.message.replace(/\\s+/g, " ").slice(0, 240) : "";
+      const providerMessage = error instanceof Error ? error.message.replace(/\s+/g, " ").slice(0, 240) : "";
       throw new Error(providerMessage
         ? `Email provider rejected the new code: ${providerMessage}. Your previous code is still valid.`
         : "We couldn't send the new email. Your previous code is still valid. Please try again.");
