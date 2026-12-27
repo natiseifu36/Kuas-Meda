@@ -1,6 +1,6 @@
 // frontend/src/components/FieldList.tsx
 import React from "react";
-import { Form, Input, InputNumber, Button } from "antd";
+import { Form, Input, InputNumber, Button, Checkbox } from "antd";
 import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import {
   hourRule,
@@ -192,6 +192,31 @@ const FieldList: React.FC = () => {
                     max={22}
                     className="w-full h-11 rounded-lg"
                   />
+                </Form.Item>
+
+                {/* Capacity */}
+                <Form.Item
+                  {...restField}
+                  label="Maximum Capacity (Persons)"
+                  name={[name, "capacity"]}
+                  rules={[{ required: true, message: "Capacity is required" }, { type: "number", min: 1, message: "Capacity must be at least 1" }]}
+                >
+                  <InputNumber
+                    min={1}
+                    max={1000}
+                    className="w-full h-11 rounded-lg"
+                    placeholder="e.g. 6"
+                  />
+                </Form.Item>
+
+                {/* Floodlights */}
+                <Form.Item
+                  {...restField}
+                  name={[name, "hasFloodlights"]}
+                  valuePropName="checked"
+                  initialValue={false}
+                >
+                  <Checkbox>Field has working floodlights</Checkbox>
                 </Form.Item>
 
                 {/* Price */}
