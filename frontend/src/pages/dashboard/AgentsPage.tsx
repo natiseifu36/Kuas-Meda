@@ -1,0 +1,93 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Alert, Button, Form, Input, Modal, Table, Tag, Typography, message } from "antd";
+import baseAPI from "../../api/baseAPI";
+
+interface Agent {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  role: string;
+  createdAt?: string;
+}
+
+export default function AgentsPage() {
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [form] = Form.useForm();
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await baseAPI.get<Agent[]>("/admin/agents");
+      setAgents(response.data);
+    } catch (error: any) {
+      message.error(error.response?.data?.message || "Failed to load agents.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const create = async (values: any) => {
+    setSaving(true);
+    try {
+      const response = await baseAPI.post("/admin/agents", values);
+      if (response.status === 202) {
+        message.warning(response.data.message || "Agent created, but credential email failed.");
+      } else {
+        message.success(response.data.message || "Agent created and login details emailed.");
+      }
+      setOpen(false);
+      form.resetFields();
+      await load();
+    } catch (error: any) {
+      message.error(error.response?.data?.message || "Could not create agent.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const columns = [
+    { title: "Agent", dataIndex: "full_name", key: "full_name" },
+    { title: "Email", dataIndex: "email", key: "email" },
+    { title: "Phone", dataIndex: "phone", key: "phone" },
+    { title: "Role", dataIndex: "role", key: "role", render: () => <Tag color="blue">Agent</Tag> },
+    { title: "Joined", dataIndex: "createdAt", key: "createdAt", render: (value?: string) => value ? new Date(value).toLocaleDateString() : "—" },
+  ];
+
+  return (
+    <div className="p-6 max-w-6xl mx-auto space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <Typography.Title level={2}>Agent Management</Typography.Title>
+          <Typography.Text type="secondary">Create agent accounts and assign them to physical field inspections.</Typography.Text>
+        </div>
+        <Button type="primary" onClick={() => setOpen(true)}>Add Agent</Button>
+      </div>
+      <Alert type="info" showIcon message="New agents receive a temporary password by email and must change it at first login." />
+      <Table rowKey="id" columns={columns} dataSource={agents} loading={loading}
+        locale={{ emptyText: "No agents registered yet" }} pagination={{ pageSize: 10 }} />
+      <Modal title="Create Agent Account" open={open} onCancel={() => setOpen(false)}
+        onOk={() => form.submit()} confirmLoading={saving} okText="Create agent" destroyOnClose>
+        <Form form={form} layout="vertical" onFinish={create}>
+          <Form.Item name="full_name" label="Full name" rules={[{required:true,whitespace:true,message:"Enter the agent's name"}]}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="email" label="Email" rules={[{required:true,type:"email"}]}>
+            <Input />
+          </Form.Item>
+          <Form.Item name="phone" label="Phone number" rules={[{required:true,pattern:/^\+?[0-9]{9,15}$/,message:"Enter a valid phone number"}]}>
+            <Input placeholder="e.g. 09xxxxxxxx" />
+          </Form.Item>
+          <Form.Item name="additional_phone" label="Additional phone (optional)">
+            <Input />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+}
