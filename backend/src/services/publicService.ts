@@ -8,7 +8,7 @@ type SlotRow = { userId: string | null; startTime: Date; slotLocks?: { id: strin
 
 function classifySlot(slot: SlotRow, now: Date) {
   if (slot.userId || (slot.slotLocks?.length ?? 0) > 0) return "booked";
-  if (slot.startTime < now) return "missed";
+  if (slot.startTime.getTime() < now.getTime() + 60 * 60 * 1000) return "missed";
   return "available";
 }
 
