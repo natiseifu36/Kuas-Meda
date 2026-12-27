@@ -91,7 +91,9 @@ const PublicBookingPage: React.FC = () => {
         endTime: item.endTime ?? item.startTime,
       })),
       needsOpponents: Boolean(selectedSlot.needsOpponents || selectedSlot.isOpponentJoinable),
-      isOpponentJoinable: Boolean(selectedSlot.isOpponentJoinable || selectedSlot.needsOpponents),
+      // Only the API's explicit joinable flag means this is an existing opponent-seeking booking.
+      // needsOpponents is separate state and must not hide the customer's checkbox for a new booking.
+      isOpponentJoinable: Boolean(selectedSlot.isOpponentJoinable),
       price: field.price ?? 0,
     });
     setStep(0);
