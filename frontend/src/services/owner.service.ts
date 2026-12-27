@@ -13,6 +13,18 @@ export interface OwnerField {
   inspections: Array<{ status: string; inspectedAt: string; discrepancyNotes?: string | null }>;
 }
 
+export interface OwnerField {
+  id: string;
+  field_name: string;
+  field_location: string;
+  hasFloodlights: boolean;
+  capacity: number | null;
+  size: number;
+  onboardingStatus: string;
+  assignedAgent: { id: string; full_name: string } | null;
+  inspections: Array<{ status: string; inspectedAt: string; discrepancyNotes?: string | null }>;
+}
+
 export interface Owner {
   id: string;
   full_name: string;
