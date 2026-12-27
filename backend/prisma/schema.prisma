@@ -57,6 +57,9 @@ model Field {
   break_end       DateTime? @db.Time
   size            Int
   price           Int
+  slotDurationMinutes Int @default(60)
+  minBookingSlots Int @default(1)
+  maxBookingSlots Int @default(4)
   createdAt       DateTime  @default(now())
 
   bookings  Booking[]
@@ -79,6 +82,7 @@ model Slot {
   createdAt DateTime @default(now())
 
   bookings  Booking[]
+  bookingSlots BookingSlot[]
   slotLocks SlotLock[]
   issues    Issue[]
 
@@ -108,6 +112,8 @@ model Booking {
 
   field Field @relation(fields: [fieldId], references: [id])
   slot  Slot  @relation(fields: [slotId], references: [id])
+  slots BookingSlot[]
+  needsOpponents Boolean @default(false)
   user  User? @relation(fields: [userId], references: [id])
 
   @@index([fieldId])
@@ -115,6 +121,18 @@ model Booking {
   @@index([userId])
   @@index([status])
   @@index([date])
+}
+
+model BookingSlot {
+  id        String  @id @default(uuid())
+  bookingId String
+  slotId    String
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  slot      Slot    @relation(fields: [slotId], references: [id])
+
+  @@unique([bookingId, slotId])
+  @@unique([slotId])
+  @@index([bookingId])
 }
 
 model SlotLock {
@@ -183,6 +201,8 @@ model BookingOtp {
   additionalPhone String?
   fieldId         String
   slotId          String
+  slotIds         String[] @default([])
+  needsOpponents  Boolean @default(false)
   termsAccepted   Boolean  @default(false)
   codeHash        String
   expiresAt       DateTime
