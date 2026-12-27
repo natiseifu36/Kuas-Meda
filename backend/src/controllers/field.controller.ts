@@ -92,7 +92,7 @@ export const updateField = async (req: Request, res: Response) => {
     if (closing_hour !== undefined && (!Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23)) {
       return res.status(400).json({ message: "Closing hour must be between 0 and 23." });
     }
-    if (slotDurationMinutes !== undefined && ![15, 20, 30, 60].includes(slotDurationMinutes)) return res.status(400).json({ message: "Slot duration must be 15, 20, 30, 60, 90, 120, 180, or 240 minutes." });
+    if (slotDurationMinutes !== undefined && ![15, 20, 30, 60, 90, 120, 180, 240].includes(slotDurationMinutes)) return res.status(400).json({ message: "Slot duration must be 15, 20, 30, 60, 90, 120, 180, or 240 minutes." });
     if (minBookingSlots !== undefined && (!Number.isInteger(minBookingSlots) || minBookingSlots < 1)) return res.status(400).json({ message: "Minimum booking slots must be at least 1." });
     const existingField = await prisma.field.findUnique({ where: { id }, select: { minBookingSlots: true, maxBookingSlots: true } });
     if (!existingField) return res.status(404).json({ message: "Field not found." });
