@@ -119,9 +119,10 @@ export const updateField = async (req: Request, res: Response) => {
         break_end: break_end_hour === undefined ? undefined : break_end_hour == null ? null : numberToHour(break_end_hour),
         size, capacity, hasFloodlights, price, slotDurationMinutes, minBookingSlots, maxBookingSlots,
         onboardingStatus:
-          field_name !== undefined || field_location !== undefined || size !== undefined ||
-          capacity !== undefined || hasFloodlights !== undefined || opening_hour !== undefined ||
-          closing_hour !== undefined
+          field_name !== undefined || field_location !== undefined || field_latitude !== undefined ||
+          field_longitude !== undefined || size !== undefined || capacity !== undefined ||
+          hasFloodlights !== undefined || opening_hour !== undefined || closing_hour !== undefined ||
+          break_start_hour !== undefined || break_end_hour !== undefined
             ? existingField.assignedAgentId
               ? FieldOnboardingStatus.INSPECTION_IN_PROGRESS
               : FieldOnboardingStatus.PENDING_INSPECTION
@@ -129,9 +130,10 @@ export const updateField = async (req: Request, res: Response) => {
       },
     });
     const inspectionRelevantChange =
-      field_name !== undefined || field_location !== undefined || size !== undefined ||
-      capacity !== undefined || hasFloodlights !== undefined || opening_hour !== undefined ||
-      closing_hour !== undefined;
+      field_name !== undefined || field_location !== undefined || field_latitude !== undefined ||
+      field_longitude !== undefined || size !== undefined || capacity !== undefined ||
+      hasFloodlights !== undefined || opening_hour !== undefined || closing_hour !== undefined ||
+      break_start_hour !== undefined || break_end_hour !== undefined;
     if (inspectionRelevantChange) {
       await prisma.user.update({
         where: { id: existingField.ownerId },
