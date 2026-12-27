@@ -139,7 +139,7 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
     const field = await prisma.field.findFirst({
       where: { id: fieldId, assignedAgentId: agentId },
       select: {
-        id: true, hasFloodlights: true, capacity: true, size: true,
+        id: true, ownerId: true, hasFloodlights: true, capacity: true, size: true,
         opening_time: true, closing_time: true,
       },
     });
@@ -180,6 +180,13 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
             ? FieldOnboardingStatus.INSPECTED
             : FieldOnboardingStatus.CHANGES_REQUIRED,
         },
+      });
+      const fieldsAwaitingInspection = await tx.field.count({
+        where: { ownerId: field.ownerId, onboardingStatus: { not: FieldOnboardingStatus.INSPECTED } },
+      });
+      await tx.user.update({
+        where: { id: field.ownerId },
+        data: { inspectionVerifiedAt: fieldsAwaitingInspection === 0 ? new Date() : null },
       });
       return created;
     });
