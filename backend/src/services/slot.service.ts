@@ -50,8 +50,8 @@ export async function generateSlotsForFieldOnDate(
       breakStart !== undefined &&
       breakEnd !== undefined &&
       (breakStart <= breakEnd
-        ? minute >= breakStart * 60 && minute < breakEnd * 60
-        : minute >= breakStart * 60 || minute < breakEnd * 60)
+        ? minute < breakEnd * 60 && minute + durationMinutes > breakStart * 60
+        : minute + durationMinutes > breakStart * 60 || minute < breakEnd * 60)
     ) continue;
 
     const { startTime } = slotAtLocalHour(dateStr, hour);
