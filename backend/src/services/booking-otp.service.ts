@@ -44,15 +44,23 @@ export class BookingOtpService {
     assertContinuous(slots, field.slotDurationMinutes);
     const now = new Date();
     if (slots[0].startTime.getTime() < now.getTime() + MINIMUM_NOTICE_MS) throw new Error("Bookings must be made at least one hour before the start time.");
-    if (slots.some(s => s.userId)) throw new Error("One or more selected slots have already been booked.");
-    const active = await Promise.all(slots.map(async s => {
-      const [lock, booking] = await Promise.all([
-        prisma.slotLock.findFirst({ where: { slotId: s.id, lockedUntil: { gt: now } } }),
-        prisma.booking.findFirst({ where: { OR: [{ slotId: s.id }, { slots: { some: { slotId: s.id } } }], status: { in: ["pending", "confirmed"] } } }),
-      ]);
-      return Boolean(lock || booking);
-    }));
-    if (active.some(Boolean)) throw new Error("One or more selected slots are reserved or already booked.");
+    const selectedIds = [...slotIds].sort();
+    const existingBookings = await prisma.booking.findMany({
+      where: { fieldId: input.fieldId, status: { in: ["pending", "confirmed"] },
+        OR: [{ slotId: { in: slotIds } }, { slots: { some: { slotId: { in: slotIds } } } }] },
+      include: { slots: { select: { slotId: true } } },
+    });
+    const bookingsForSlot = (slotId: string) => existingBookings.filter(b => b.slotId === slotId || b.slots.some(link => link.slotId === slotId));
+    const slotLocks = await prisma.slotLock.findMany({ where: { slotId: { in: slotIds }, lockedUntil: { gt: now } }, select: { slotId: true } });
+    if (slotLocks.length) throw new Error("One or more selected slots are temporarily reserved.");
+    const perSlotBookings = slots.map(s => bookingsForSlot(s.id));
+    const candidate = perSlotBookings[0]?.length === 1 ? perSlotBookings[0][0] : null;
+    const isJoiningOpponentRequest = Boolean(candidate && candidate.status === "confirmed" && candidate.needsOpponents &&
+      perSlotBookings.every(list => list.length === 1 && list[0].id === candidate.id) &&
+      [...new Set([candidate.slotId, ...candidate.slots.map(link => link.slotId)])].sort().join("|") === selectedIds.join("|"));
+    if (!isJoiningOpponentRequest && (slots.some(s => s.userId) || perSlotBookings.some(list => list.length > 0))) {
+      throw new Error("One or more selected slots are already booked.");
+    }
 
     // Keep an existing unexpired request for this same email/field instead of invalidating
     // a code that may already be in the customer's inbox after a repeated button press.
@@ -157,18 +165,31 @@ export class BookingOtpService {
       if (slots[0].startTime.getTime() < now.getTime() + MINIMUM_NOTICE_MS) throw new Error("Bookings must be made at least one hour before the start time.");
       for (const s of slots) {
         await tx.slotLock.deleteMany({ where: { slotId: s.id, lockedUntil: { lte: now } } });
-        const [lock, booking] = await Promise.all([
-          tx.slotLock.findFirst({ where: { slotId: s.id, lockedUntil: { gt: now } } }),
-          tx.booking.findFirst({ where: { OR: [{ slotId: s.id }, { slots: { some: { slotId: s.id } } }], status: { in: ["pending", "confirmed"] } } }),
-        ]);
-        if (s.userId || lock || booking) throw new Error("A selected slot has just been taken. Please choose another time.");
+        const lock = await tx.slotLock.findFirst({ where: { slotId: s.id, lockedUntil: { gt: now } } });
+        if (lock) throw new Error("A selected slot is temporarily reserved. Please try again.");
+      }
+      const activeBookings = await tx.booking.findMany({
+        where: { fieldId: request.fieldId, status: { in: ["pending", "confirmed"] },
+          OR: [{ slotId: { in: ids } }, { slots: { some: { slotId: { in: ids } } } }] },
+        include: { slots: { select: { slotId: true } } },
+      });
+      const selectedIds = [...ids].sort();
+      const bookingsForSlot = (slotId: string) => activeBookings.filter(b => b.slotId === slotId || b.slots.some(link => link.slotId === slotId));
+      const perSlotBookings = slots.map(s => bookingsForSlot(s.id));
+      const firstCandidates = perSlotBookings[0] || [];
+      const opponentBooking = firstCandidates.length === 1 ? firstCandidates[0] : null;
+      const isJoiningOpponentRequest = Boolean(opponentBooking && opponentBooking.status === "confirmed" && opponentBooking.needsOpponents &&
+        perSlotBookings.every(list => list.length === 1 && list[0].id === opponentBooking.id) &&
+        [...new Set([opponentBooking.slotId, ...opponentBooking.slots.map(link => link.slotId)])].sort().join("|") === selectedIds.join("|"));
+      if (!isJoiningOpponentRequest && (slots.some(s => s.userId) || perSlotBookings.some(list => list.length > 0))) {
+        throw new Error("A selected slot has just been taken. Please choose another time.");
       }
       const [emailUser, phoneUser] = await Promise.all([
         tx.user.findUnique({ where: { email: request.email } }), tx.user.findUnique({ where: { phone: request.phone } }),
       ]);
       const userId = emailUser && phoneUser && emailUser.id === phoneUser.id ? emailUser.id : null;
       const durationHours = ids.length * field.slotDurationMinutes / 60;
-      const opponentsMultiplier = request.needsOpponents ? 0.5 : 1;
+      const opponentsMultiplier = (request.needsOpponents || isJoiningOpponentRequest) ? 0.5 : 1;
       const amount = Number(field.price) * durationHours * opponentsMultiplier;
       const vat = amount * 0.15;
       const serviceCharge = amount * 0.05;
@@ -177,11 +198,15 @@ export class BookingOtpService {
         fieldId: field.id, slotId: slots[0].id, userId, customerFullName: request.fullName,
         customerEmail: request.email, customerPhone: request.phone, date: slots[0].startTime,
         status: "confirmed", emailVerifiedAt: now, paymentCode: null, termsAccepted: request.termsAccepted,
-        totalPrice: total, needsOpponents: request.needsOpponents,
+        totalPrice: total, needsOpponents: isJoiningOpponentRequest ? false : request.needsOpponents,
         slots: { create: slots.map(s => ({ slotId: s.id })) },
       }, include: { user: true, field: true, slot: true, slots: { include: { slot: true } } } });
       const payment = await tx.payment.create({ data: { bookingId: booking.id, fieldId: field.id, amount, vat, serviceCharge, total, status: "CONFIRMED" } });
-      await tx.slot.updateMany({ where: { id: { in: ids } }, data: { userId: userId ?? booking.id } });
+      if (isJoiningOpponentRequest && opponentBooking) {
+        await tx.booking.update({ where: { id: opponentBooking.id }, data: { needsOpponents: false } });
+      } else {
+        await tx.slot.updateMany({ where: { id: { in: ids } }, data: { userId: userId ?? booking.id } });
+      }
       await tx.bookingOtp.delete({ where: { id: requestId } });
       return { booking, payment };
     });
