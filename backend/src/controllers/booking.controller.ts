@@ -10,7 +10,7 @@ export const createBooking = async (req: Request, res: Response) => {
     return res.status(200).json({ message: "Verification code sent. The selected slots are not reserved until the code is verified.", ...result });
   } catch (error) {
     const message = errorMessage(error);
-    const status = /already|reserved|one hour|valid|belongs|available|provide|required|not found|taken/i.test(message) ? 409 : 500;
+    const status = /already|reserved|one hour|valid|belongs|available|provide|required|not found|taken|consecutive|duration|choose|select|slots|gap/i.test(message) ? 409 : 500;
     return res.status(status).json({ message });
   }
 };
