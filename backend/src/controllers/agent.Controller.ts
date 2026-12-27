@@ -140,11 +140,14 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
     const field = await prisma.field.findFirst({
       where: { id: fieldId, assignedAgentId: agentId },
       select: {
-        id: true, ownerId: true, hasFloodlights: true, capacity: true, size: true,
+        id: true, ownerId: true, onboardingStatus: true, hasFloodlights: true, capacity: true, size: true,
         opening_time: true, closing_time: true,
       },
     });
     if (!field) return res.status(404).json({ message: "Field not found or not assigned to you." });
+    if (![FieldOnboardingStatus.INSPECTION_IN_PROGRESS, FieldOnboardingStatus.CHANGES_REQUIRED].includes(field.onboardingStatus)) {
+      return res.status(409).json({ message: "This field is not currently awaiting an inspection." });
+    }
 
     const mismatches: string[] = compareFieldInspection(
       {
@@ -169,7 +172,7 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
         mismatches,
       });
     }
-    if (mismatches.length && !String(discrepancyNotes || "").trim()) {
+    if ((mismatches.length || status !== FieldInspectionStatus.PASSED) && !String(discrepancyNotes || "").trim()) {
       return res.status(400).json({ message: "Explain the differences found during inspection." });
     }
 
