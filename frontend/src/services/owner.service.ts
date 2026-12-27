@@ -1,6 +1,18 @@
 // frontend/src/services/owner.service.ts
 import baseApi from "../api/baseAPI";
 
+export interface OwnerField {
+  id: string;
+  field_name: string;
+  field_location: string;
+  hasFloodlights: boolean;
+  capacity: number | null;
+  size: number;
+  onboardingStatus: string;
+  assignedAgent: { id: string; full_name: string } | null;
+  inspections: Array<{ status: string; inspectedAt: string; discrepancyNotes?: string | null }>;
+}
+
 export interface Owner {
   id: string;
   full_name: string;
@@ -8,6 +20,7 @@ export interface Owner {
   approval: "pending" | "approved" | "rejected";
   inspectionVerifiedAt: string | null;
   agreementAcceptedAt: string | null;
+  fields: OwnerField[];
 }
 
 export interface ApprovedOwner {
@@ -25,8 +38,8 @@ export const getApprovedOwners = async (): Promise<ApprovedOwner[]> => {
   return response.data;
 };
 
-export const markOwnerInspection = async (ownerId: string): Promise<void> => {
-  await baseApi.patch(`/admin/owners/${ownerId}/inspection`);
+export const assignFieldInspectionAgent = async (fieldId: string, agentId: string): Promise<void> => {
+  await baseApi.patch(`/admin/fields/${fieldId}/inspection/assign`, { agentId });
 };
 
 export const recordOwnerAgreement = async (ownerId: string): Promise<void> => {
