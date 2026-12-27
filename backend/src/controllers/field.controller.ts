@@ -43,7 +43,7 @@ export const createField = async (req: Request, res: Response) => {
         !Number.isInteger(opening_hour) || opening_hour < 0 || opening_hour > 23 ||
         !Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23 ||
         !Number.isInteger(size) || size < 1 || !Number.isInteger(price) || price <= 0 ||
-        ![15, 20, 30, 60].includes(slotDurationMinutes) || !Number.isInteger(minBookingSlots) || minBookingSlots < 1 ||
+        ![15, 20, 30, 60, 90, 120, 180, 240].includes(slotDurationMinutes) || !Number.isInteger(minBookingSlots) || minBookingSlots < 1 ||
         !Number.isInteger(maxBookingSlots) || maxBookingSlots < minBookingSlots || maxBookingSlots > 24) {
       return res.status(400).json({ message: "Provide an approved owner, field name, location, valid opening/closing hours, field size, and positive hourly price." });
     }
@@ -91,7 +91,7 @@ export const updateField = async (req: Request, res: Response) => {
     if (closing_hour !== undefined && (!Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23)) {
       return res.status(400).json({ message: "Closing hour must be between 0 and 23." });
     }
-    if (slotDurationMinutes !== undefined && ![15, 20, 30, 60].includes(slotDurationMinutes)) return res.status(400).json({ message: "Slot duration must be 15, 20, 30, or 60 minutes." });
+    if (slotDurationMinutes !== undefined && ![15, 20, 30, 60].includes(slotDurationMinutes)) return res.status(400).json({ message: "Slot duration must be 15, 20, 30, 60, 90, 120, 180, or 240 minutes." });
     if (minBookingSlots !== undefined && (!Number.isInteger(minBookingSlots) || minBookingSlots < 1)) return res.status(400).json({ message: "Minimum booking slots must be at least 1." });
     if (maxBookingSlots !== undefined && (!Number.isInteger(maxBookingSlots) || maxBookingSlots < 1 || maxBookingSlots > 24 || maxBookingSlots < (minBookingSlots ?? 1))) return res.status(400).json({ message: "Maximum booking slots must be between the minimum and 24." });
     const updatedField = await prisma.field.update({
