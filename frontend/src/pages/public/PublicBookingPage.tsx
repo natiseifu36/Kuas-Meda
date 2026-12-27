@@ -81,19 +81,22 @@ const PublicBookingPage: React.FC = () => {
     setSlots([]);
   };
 
-  const handleBookSlot = (fieldId: string, slotId: string) => {
+  const handleBookSlot = (fieldId: string, slotIds: string[]) => {
     const field = fields.find((f) => f.id === fieldId);
     if (!field) return;
 
-    const selectedSlot = slots.find((s) => s.id === slotId);
-    if (!selectedSlot) return;
+    const selectedSlots = slots.filter((s) => slotIds.includes(s.id)).sort((a,b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+    if (!selectedSlots.length || selectedSlots.length !== slotIds.length) return;
+    const selectedSlot = selectedSlots[0];
+    const finalSlot = selectedSlots[selectedSlots.length - 1];
 
     setSlot({
       id: selectedSlot.id,
       fieldId: field.id,
       fieldName: field.field_name,
       startTime: selectedSlot.startTime,
-      endTime: selectedSlot.endTime ?? selectedSlot.startTime,
+      endTime: finalSlot.endTime ?? finalSlot.startTime,
+      slotIds,
       price: field.price ?? 0,
     });
 
@@ -231,7 +234,9 @@ const PublicBookingPage: React.FC = () => {
           <Spin spinning={loadingSlots}>
             <PublicSlotGrid
               slots={slots}
-              onBook={(slotId) => handleBookSlot(selectedField.id, slotId)}
+              minBookingSlots={selectedField.minBookingSlots}
+              maxBookingSlots={selectedField.maxBookingSlots}
+              onBook={(slotIds) => handleBookSlot(selectedField.id, slotIds)}
             />
           </Spin>
         </div>
