@@ -36,7 +36,6 @@ export const createField = async (req: Request, res: Response) => {
     const {
       ownerId, field_name, field_location, field_latitude, field_longitude,
       opening_hour, closing_hour, break_start_hour, break_end_hour, size, price,
-      slotDurationMinutes, minBookingSlots, maxBookingSlots,
       slotDurationMinutes = 60, minBookingSlots = 1, maxBookingSlots = 4,
     } = req.body;
 
@@ -84,6 +83,7 @@ export const updateField = async (req: Request, res: Response) => {
     const {
       field_name, field_location, field_latitude, field_longitude,
       opening_hour, closing_hour, break_start_hour, break_end_hour, size, price,
+      slotDurationMinutes, minBookingSlots, maxBookingSlots,
     } = req.body;
     if (opening_hour !== undefined && (!Number.isInteger(opening_hour) || opening_hour < 0 || opening_hour > 23)) {
       return res.status(400).json({ message: "Opening hour must be between 0 and 23." });
