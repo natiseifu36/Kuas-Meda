@@ -39,7 +39,7 @@ export default function PaymentCodeStep() {
       setResendIn(result?.resendAfterSeconds ?? 60);
       setExpiresIn(result?.codeExpiresInSeconds ?? 600);
     } catch {
-      setResendIn(60);
+      // Keep the manual retry available after a failed request; never send automatically.
     } finally {
       setResending(false);
     }
@@ -77,8 +77,8 @@ export default function PaymentCodeStep() {
         <Typography.Text type="secondary">
           {expiresIn > 0 ? `Code expires in ${formatTime(expiresIn)}.` : "Your code may have expired. Request a new one below."}
         </Typography.Text>
-        <Button onClick={handleResend} loading={resending} disabled={resending || resendIn > 0} block>
-          {resendIn > 0 ? `Resend code in ${formatTime(resendIn)}` : "Resend code"}
+        <Button onClick={handleResend} loading={resending} disabled={resending || resendIn > 0 || expiresIn <= 0} block>
+          {resendIn > 0 ? `Send code again in ${formatTime(resendIn)}` : "Send code again"}
         </Button>
       </div>
       <Typography.Text type="secondary" className="block mt-3 text-xs">
