@@ -21,7 +21,7 @@ export default function PaymentCodeStep() {
   }, [resendIn > 0 || expiresIn > 0]);
 
   const handleVerify = async () => {
-    if (!/^\\d{6}$/.test(code) || submitting) return;
+    if (!/^\d{6}$/.test(code) || submitting) return;
     setSubmitting(true);
     try {
       await verifyCode(code);
@@ -60,7 +60,7 @@ export default function PaymentCodeStep() {
         placeholder="000000"
         maxLength={6}
         value={code}
-        onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+        onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
         className="rounded-md dark:bg-slate-700 dark:text-gray-100"
       />
       <Button
