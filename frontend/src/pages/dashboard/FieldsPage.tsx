@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Table, Button, Modal, Form, Input, InputNumber, message, Space,
-  Popconfirm, Select, Alert,
+  Popconfirm, Select, Alert, Checkbox,
 } from "antd";
 import {
   getFields, createField, updateField, deleteField,
@@ -24,6 +24,8 @@ interface Field {
   break_start?: string | null;
   break_end?: string | null;
   size?: number;
+  capacity?: number | null;
+  hasFloodlights?: boolean;
   price: number;
   slotDurationMinutes?: number;
   minBookingSlots?: number;
@@ -128,6 +130,7 @@ const FieldsPage: React.FC = () => {
               slotDurationMinutes: record.slotDurationMinutes ?? 60,
               minBookingSlots: record.minBookingSlots ?? 1,
               maxBookingSlots: record.maxBookingSlots ?? 4,
+              hasFloodlights: record.hasFloodlights ?? false,
             });
             setModalOpen(true);
           }}>Edit</Button>
@@ -197,6 +200,12 @@ const FieldsPage: React.FC = () => {
             </Form.Item>
             <Form.Item label="Field size" name="size" rules={[{ required: true, type: "number", min: 1 }]}>
               <InputNumber min={1} className="w-full" />
+            </Form.Item>
+            <Form.Item label="Maximum capacity (persons)" name="capacity" rules={[{ required: true, type: "number", min: 1 }]}>
+              <InputNumber min={1} className="w-full" />
+            </Form.Item>
+            <Form.Item name="hasFloodlights" valuePropName="checked" initialValue={false}>
+              <Checkbox>Field has working floodlights</Checkbox>
             </Form.Item>
             <Form.Item label="Price per hour (ETB)" name="price" rules={[{ required: true, type: "number", min: 1 }]}>
               <InputNumber min={1} className="w-full" />
