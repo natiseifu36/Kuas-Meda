@@ -100,55 +100,53 @@ const PublicSlotGrid: React.FC<Props> = ({
   const toggle = (slot: Slot) => {
     if (isUnavailable(slot)) return;
 
-    setSelected((current) => {
-      if (current.includes(slot.id)) {
-        const remaining = ordered.filter(
-          (item) => current.includes(item.id) && item.id !== slot.id,
-        );
-        if (!isContinuous(remaining)) {
-          setSelectionNotice(
-            "Your selection must stay consecutive. The selection was cleared; please choose the time range again.",
-          );
-          return [];
-        }
-        setSelectionNotice("");
-        return remaining.map((item) => item.id);
-      }
-
-      const chosen = ordered.filter((item) => current.includes(item.id));
-      const joinMode = isOpponentSlot(slot);
-      if (
-        chosen.length &&
-        chosen.some((item) => isOpponentSlot(item) !== joinMode)
-      ) {
-        setSelectionNotice(
-          "Choose either regular slots or an opponent-seeking match, not both.",
-        );
-        return current;
-      }
-
-      const candidate = [...chosen, slot].sort(
-        (a, b) =>
-          new Date(a.startTime).getTime() -
-          new Date(b.startTime).getTime(),
+    if (selected.includes(slot.id)) {
+      const remaining = ordered.filter(
+        (item) => selected.includes(item.id) && item.id !== slot.id,
       );
-
-      if (!isContinuous(candidate)) {
+      if (!isContinuous(remaining)) {
         setSelectionNotice(
-          "Please select consecutive slots without gaps.",
+          "Your selection must stay consecutive. The selection was cleared; please choose the time range again.",
         );
-        return current;
+        setSelected([]);
+        return;
       }
-      if (candidate.length > maxBookingSlots) {
-        setSelectionNotice(
-          `This field allows a maximum of ${maxBookingSlots} consecutive slots per booking.`,
-        );
-        return current;
-      }
-
       setSelectionNotice("");
-      return candidate.map((item) => item.id);
-    });
+      setSelected(remaining.map((item) => item.id));
+      return;
+    }
+
+    const chosen = ordered.filter((item) => selected.includes(item.id));
+    const joinMode = isOpponentSlot(slot);
+    if (
+      chosen.length &&
+      chosen.some((item) => isOpponentSlot(item) !== joinMode)
+    ) {
+      setSelectionNotice(
+        "Choose either regular slots or an opponent-seeking match, not both.",
+      );
+      return;
+    }
+
+    const candidate = [...chosen, slot].sort(
+      (a, b) =>
+        new Date(a.startTime).getTime() -
+        new Date(b.startTime).getTime(),
+    );
+
+    if (!isContinuous(candidate)) {
+      setSelectionNotice("Please select consecutive slots without gaps.");
+      return;
+    }
+    if (candidate.length > maxBookingSlots) {
+      setSelectionNotice(
+        `This field allows a maximum of ${maxBookingSlots} consecutive slots per booking.`,
+      );
+      return;
+    }
+
+    setSelectionNotice("");
+    setSelected(candidate.map((item) => item.id));
   };
 
   const status = (slot: Slot) =>
