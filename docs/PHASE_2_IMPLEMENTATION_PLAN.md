@@ -54,7 +54,7 @@ Database validation:
 - The additive migration was applied to the isolated Neon test branch `br-late-rain-ahv7li82`.
 - Verified the new Field columns and FieldInspection table on that test branch.
 - Production Neon branch was not modified.
-- GitHub CI/Phase 1 validation are being rerun after the latest implementation changes; final pass/fail will be recorded after completion.
+- GitHub CI and Phase 1 validation completed successfully on commit `987b64612aa3d7713570871651d24f21fb58a39e`: backend typecheck/build, frontend lint/production build, Prisma schema validation, and automated tests passed.
 
 Still outstanding:
 - Owner-side agreement signing, which depends on the approved legal agreement text/document.
