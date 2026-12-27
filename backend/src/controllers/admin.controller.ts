@@ -135,3 +135,18 @@ export const getSlotsForField = async (req: Request, res: Response) => {
     return res.status(500).json({ message: "Failed to fetch slots" });
   }
 };
+
+
+export const getAgents = async (_req: Request, res: Response) => {
+  try {
+    const agents = await prisma.user.findMany({
+      where: { role: "Agent" },
+      select: { id: true, full_name: true, email: true, phone: true },
+      orderBy: { full_name: "asc" },
+    });
+    return res.json(agents);
+  } catch (error) {
+    console.error("Error fetching agents:", error);
+    return res.status(500).json({ message: "Failed to fetch agents." });
+  }
+};
