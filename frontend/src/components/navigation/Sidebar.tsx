@@ -33,11 +33,13 @@ const Sidebar: React.FC = () => {
       label: "Issues",
     },
     { key: "/dashboard/agents", icon: <TeamOutlined />, label: "Agents" },
+    { key: "/dashboard/inspections", icon: <FieldTimeOutlined />, label: "Field Inspections" },
   ];
 
   // Filter menu items based on role
   const filteredMenuItems = menuItems.filter((item) => {
     if (!user) return false;
+    if (user.role === "Admin") return item.key !== "/dashboard/inspections";
     if (user.role === "Owner") {
       // Only show dashboard and fields, bookings, payments
       return [
@@ -50,7 +52,7 @@ const Sidebar: React.FC = () => {
     }
     if (user.role === "Agent") {
       // Only show dashboard, fields, issues
-      return ["/dashboard", "/dashboard/fields", "/dashboard/issues"].includes(
+      return ["/dashboard", "/dashboard/inspections", "/dashboard/issues"].includes(
         item.key,
       );
     }
