@@ -21,6 +21,21 @@ enum IssueStatus {
   RESOLVED
 }
 
+enum FieldOnboardingStatus {
+  PENDING_INSPECTION
+  INSPECTION_IN_PROGRESS
+  CHANGES_REQUIRED
+  INSPECTED
+  APPROVED
+  REJECTED
+}
+
+enum FieldInspectionStatus {
+  PASSED
+  CHANGES_REQUIRED
+  FAILED
+}
+
 model User {
   id                   String    @id @default(uuid())
   full_name            String
@@ -37,6 +52,8 @@ model User {
   bookings             Booking[]
   issues               Issue[]   @relation("UserCreatedIssues")
   assignedIssues       Issue[]   @relation("AgentAssignedIssues")
+  assignedFields       Field[]   @relation("AssignedFieldAgent")
+  fieldInspections     FieldInspection[] @relation("AgentFieldInspections")
   createdAt            DateTime  @default(now())
 
   @@index([role])
@@ -60,6 +77,12 @@ model Field {
   slotDurationMinutes Int @default(60)
   minBookingSlots Int @default(1)
   maxBookingSlots Int @default(4)
+  hasFloodlights Boolean @default(false)
+  capacity Int?
+  onboardingStatus FieldOnboardingStatus @default(PENDING_INSPECTION)
+  assignedAgentId String?
+  assignedAgent User? @relation("AssignedFieldAgent", fields: [assignedAgentId], references: [id])
+  inspections FieldInspection[]
   createdAt       DateTime  @default(now())
 
   bookings  Booking[]
@@ -70,6 +93,30 @@ model Field {
 
   @@index([ownerId])
   @@index([createdAt])
+  @@index([assignedAgentId])
+  @@index([onboardingStatus])
+}
+
+model FieldInspection {
+  id String @id @default(uuid())
+  fieldId String
+  field Field @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  agentId String
+  agent User @relation("AgentFieldInspections", fields: [agentId], references: [id])
+  status FieldInspectionStatus
+  verifiedHasFloodlights Boolean
+  verifiedCapacity Int
+  verifiedSize Int
+  verifiedOpeningHour Int
+  verifiedClosingHour Int
+  discrepancyNotes String?
+  evidence Json?
+  inspectedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  @@index([fieldId, inspectedAt])
+  @@index([agentId, inspectedAt])
+  @@index([status])
 }
 
 model Slot {
