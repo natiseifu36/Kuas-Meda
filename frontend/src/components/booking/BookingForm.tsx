@@ -4,7 +4,7 @@ import { Form, Input, Button, Checkbox } from "antd";
 import { useBooking } from "../../hooks/useBooking";
 
 export default function BookingForm() {
-  const { submitUserInfo, userInfo } = useBooking();
+  const { submitUserInfo, userInfo, slot, setSlot } = useBooking();
   const [form] = Form.useForm();
 
   useEffect(() => {
