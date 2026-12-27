@@ -7,7 +7,7 @@ export const createBooking = async (req: Request, res: Response) => {
   try {
     const { fullName, email, phone, additionalPhone, fieldId, slotId, slotIds, date, termsAccepted, needsOpponents } = req.body;
     const result = await bookingOtpService.requestCode({ fullName, email, phone, additionalPhone, fieldId, slotId, slotIds, date, termsAccepted, needsOpponents });
-    return res.status(200).json({ message: "Verification code sent. The selected slots are not reserved until the code is verified.", ...result });
+    return res.status(200).json({ message: "Verification code sent. Your selected slots are temporarily reserved for 10 minutes while you verify the code.", ...result });
   } catch (error) {
     const message = errorMessage(error);
     const status = /wait \d+ seconds|just requested/i.test(message) ? 429 : /already|reserved|one hour|valid|belongs|available|provide|required|not found|taken|consecutive|duration|choose|select|slots|gap|already been sent/i.test(message) ? 409 : 500;
