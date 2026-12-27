@@ -3,6 +3,7 @@ import crypto from "crypto";
 import otpGenerator from "./otp.service";
 import emailService from "./email.service";
 import { findOpponentJoinCandidate } from "./opponent-booking.rules";
+import { calculateBookingTotals } from "./booking-pricing";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
@@ -200,12 +201,12 @@ export class BookingOtpService {
         tx.user.findUnique({ where: { email: request.email } }), tx.user.findUnique({ where: { phone: request.phone } }),
       ]);
       const userId = emailUser && phoneUser && emailUser.id === phoneUser.id ? emailUser.id : null;
-      const durationHours = ids.length * field.slotDurationMinutes / 60;
       const opponentsMultiplier = (request.needsOpponents || isJoiningOpponentRequest) ? 0.5 : 1;
-      const amount = Number(field.price) * durationHours * opponentsMultiplier;
-      const vat = amount * 0.15;
-      const serviceCharge = amount * 0.05;
-      const total = amount + vat + serviceCharge;
+      const { amount, vat, serviceCharge, total } = calculateBookingTotals(
+        Number(field.price),
+        ids.length * field.slotDurationMinutes,
+        opponentsMultiplier,
+      );
       const booking = await tx.booking.create({ data: {
         fieldId: field.id, slotId: slots[0].id, userId, customerFullName: request.fullName,
         customerEmail: request.email, customerPhone: request.phone, date: slots[0].startTime,
