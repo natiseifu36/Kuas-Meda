@@ -81,21 +81,38 @@ export class BookingOtpService {
         resendAfterSeconds: Math.max(0, Math.ceil((existing.createdAt.getTime() + OTP_RESEND_COOLDOWN_MS - now.getTime()) / 1000)),
       };
     }
-    await prisma.bookingOtp.deleteMany({ where: { email, fieldId: input.fieldId } });
     const code = otpGenerator.generateOtp(6);
-    const request = await prisma.bookingOtp.create({ data: {
-      fullName, email, phone, additionalPhone: additionalPhone || null,
-      fieldId: input.fieldId, slotId: slots[0].id, slotIds, needsOpponents: input.needsOpponents === true, termsAccepted: true,
-      codeHash: crypto.createHash("sha256").update(code).digest("hex"),
-      expiresAt: new Date(Date.now() + OTP_TTL_MS),
-    }});
-    try {
+    const expiresAt = new Date(Date.now() + OTP_TTL_MS);
+    const request = await prisma.$transaction(async tx => {
+      // Serialize competing OTP requests for the same slot range.
+      await tx.$queryRawUnsafe('SELECT "id" FROM "Slot" WHERE "id" = ANY($1::text[]) ORDER BY "id" FOR UPDATE', slotIds);
+      const activeOtp = await tx.bookingOtp.findMany({ where: { fieldId: input.fieldId, expiresAt: { gt: now }, OR: [{ slotId: { in: slotIds } }, { slotIds: { hasSome: slotIds } }] } });
+      if (activeOtp.length) throw new Error("One or more selected slots are temporarily reserved while another customer verifies a booking.");
+      const activeLocks = await tx.slotLock.findMany({ where: { slotId: { in: slotIds }, lockedUntil: { gt: now } } });
+      if (activeLocks.length) throw new Error("One or more selected slots are temporarily reserved.");
+      const currentBookings = await tx.booking.findMany({
+        where: { fieldId: input.fieldId, status: { in: ["pending", "confirmed"] }, OR: [{ slotId: { in: slotIds } }, { slots: { some: { slotId: { in: slotIds } } } }] },
+        include: { slots: { select: { slotId: true } } },
+      });
+      const forSlot = (id: string) => currentBookings.filter(item => item.slotId === id || item.slots.some(link => link.slotId === id));
+      const perSlot = slots.map(slot => forSlot(slot.id));
+      const first = perSlot[0]?.length === 1 ? perSlot[0][0] : null;
+      const joining = Boolean(first && first.status === "confirmed" && first.needsOpponents && perSlot.every(list => list.length === 1 && list[0].id === first.id) && [...new Set([first.slotId, ...first.slots.map(link => link.slotId)])].sort().join("|") === selectedIds.join("|"));
+      if (!joining && (slots.some(slot => slot.userId) || perSlot.some(list => list.length))) throw new Error("One or more selected slots are already booked.");
+      const created = await tx.bookingOtp.create({ data: {
+        fullName, email, phone, additionalPhone: additionalPhone || null, fieldId: input.fieldId,
+        slotId: slots[0].id, slotIds, needsOpponents: input.needsOpponents === true, termsAccepted: true,
+        codeHash: crypto.createHash("sha256").update(code).digest("hex"), expiresAt,
+      }});
+      await tx.slotLock.createMany({ data: slots.map(slot => ({ id: created.id + ":" + slot.id, fieldId: input.fieldId, slotId: slot.id, date: slot.startTime, lockedUntil: expiresAt })) });
+      return created;
+    });    try {
       await emailService.sendEmail({
         from: process.env.FROM_EMAIL, to: email, subject: "Your Kuas-Meda booking verification code",
         html: `<h2>Hello ${fullName.replace(/[<>]/g, "")}</h2><p>Your six-digit Kuas-Meda verification code is:</p><h1 style="letter-spacing:6px">${code}</h1><p>Enter this code within 10 minutes to approve your booking.</p><p>Verifying confirms your booking and marks its payment as approved in Kuas-Meda. No Telebirr step is required.</p><p>Kuas-Meda Team</p>`,
       });
     } catch (error) {
-      await prisma.bookingOtp.deleteMany({ where: { id: request.id } });
+      await prisma.$transaction([prisma.slotLock.deleteMany({ where: { id: { startsWith: request.id + ":" } } }), prisma.bookingOtp.deleteMany({ where: { id: request.id } })]);
       console.error("Booking OTP email delivery failed:", error);
       const providerMessage = error instanceof Error ? error.message : "";
       if (providerMessage.includes("You can only send testing emails to your own email address")) {
@@ -128,6 +145,7 @@ export class BookingOtpService {
       },
     });
     if (updated.count !== 1) throw new Error("A code was just requested. Please wait 60 seconds before trying again.");
+    await prisma.slotLock.updateMany({ where: { id: { startsWith: requestId + ":" } }, data: { lockedUntil: new Date(now.getTime() + OTP_TTL_MS) } });
     try {
       await emailService.sendEmail({
         from: process.env.FROM_EMAIL, to: request.email, subject: "Your new Kuas-Meda booking verification code",
@@ -207,7 +225,7 @@ export class BookingOtpService {
       } else {
         await tx.slot.updateMany({ where: { id: { in: ids } }, data: { userId: userId ?? booking.id } });
       }
-      await tx.bookingOtp.delete({ where: { id: requestId } });
+      await tx.slotLock.deleteMany({ where: { id: { startsWith: requestId + ":" } } });\n      await tx.bookingOtp.delete({ where: { id: requestId } });
       return { booking, payment };
     });
   }
