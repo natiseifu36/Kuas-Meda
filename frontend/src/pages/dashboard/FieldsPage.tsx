@@ -10,6 +10,7 @@ import {
 import { getApprovedOwners, ApprovedOwner } from "../../services/owner.service";
 import { Link } from "react-router-dom";
 import { useLoginStore } from "../../store/loginStore";
+import baseAPI from "../../api/baseAPI";
 
 interface Field {
   id: string;
@@ -30,6 +31,8 @@ interface Field {
   slotDurationMinutes?: number;
   minBookingSlots?: number;
   maxBookingSlots?: number;
+  onboardingStatus?: string;
+  assignedAgent?: { id: string; full_name: string } | null;
 }
 
 const hourOptions = Array.from({ length: 24 }, (_, hour) => ({
@@ -47,6 +50,9 @@ const FieldsPage: React.FC = () => {
   const user = useLoginStore((state) => state.user);
   const [fields, setFields] = useState<Field[]>([]);
   const [approvedOwners, setApprovedOwners] = useState<ApprovedOwner[]>([]);
+  const [agents, setAgents] = useState<Array<{id:string;full_name:string}>>([]);
+  const [selectedAgents, setSelectedAgents] = useState<Record<string,string>>({});
+  const [assigningField, setAssigningField] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingField, setEditingField] = useState<Field | null>(null);
@@ -72,6 +78,9 @@ const FieldsPage: React.FC = () => {
       getApprovedOwners()
         .then(setApprovedOwners)
         .catch((err: any) => message.error(err.response?.data?.message || "Failed to load approved owners"));
+      baseAPI.get<Array<{id:string;full_name:string}>>("/admin/agents")
+        .then((response) => setAgents(response.data))
+        .catch((err: any) => message.error(err.response?.data?.message || "Failed to load agents"));
     }
   }, [user, isAdmin, fetchAllFields]);
 
@@ -94,6 +103,24 @@ const FieldsPage: React.FC = () => {
     }
   };
 
+  const assignInspectionAgent = async (field: Field) => {
+    const agentId = selectedAgents[field.id] || field.assignedAgent?.id;
+    if (!agentId) {
+      message.warning("Select an agent first.");
+      return;
+    }
+    setAssigningField(field.id);
+    try {
+      await baseAPI.patch(`/admin/fields/${field.id}/inspection/assign`, { agentId });
+      message.success("Agent assigned for physical inspection.");
+      await fetchAllFields();
+    } catch (err: any) {
+      message.error(err.response?.data?.message || "Could not assign inspection agent.");
+    } finally {
+      setAssigningField(null);
+    }
+  };
+
   const handleDeleteField = async (id: string) => {
     try {
       await deleteField(id);
@@ -113,6 +140,32 @@ const FieldsPage: React.FC = () => {
       title: "Owner",
       key: "owner",
       render: (_: unknown, record: Field) => record.owner?.full_name || "N/A",
+    }] : []),
+    ...(isAdmin ? [{
+      title: "Inspection",
+      key: "inspection",
+      render: (_: unknown, record: Field) => (
+        <Space direction="vertical" size={2}>
+          <span>{(record.onboardingStatus || "PENDING_INSPECTION").replaceAll("_", " ")}</span>
+          <Space wrap>
+            <Select
+              size="small"
+              showSearch
+              optionFilterProp="label"
+              placeholder="Assign agent"
+              style={{ minWidth: 150 }}
+              value={selectedAgents[record.id] || record.assignedAgent?.id}
+              onChange={(value) => setSelectedAgents((prev) => ({ ...prev, [record.id]: value }))}
+              options={agents.map((agent) => ({ value: agent.id, label: agent.full_name }))}
+            />
+            <Button size="small" loading={assigningField === record.id}
+              disabled={!agents.length || ["INSPECTED", "APPROVED"].includes(record.onboardingStatus || "")}
+              onClick={() => void assignInspectionAgent(record)}>
+              Assign
+            </Button>
+          </Space>
+        </Space>
+      ),
     }] : []),
     {
       title: "Actions",
