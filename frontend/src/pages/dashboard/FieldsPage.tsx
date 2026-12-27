@@ -25,6 +25,9 @@ interface Field {
   break_end?: string | null;
   size?: number;
   price: number;
+  slotDurationMinutes?: number;
+  minBookingSlots?: number;
+  maxBookingSlots?: number;
 }
 
 const hourOptions = Array.from({ length: 24 }, (_, hour) => ({
@@ -122,6 +125,9 @@ const FieldsPage: React.FC = () => {
               closing_hour: getHour(record.closing_time),
               break_start_hour: getHour(record.break_start),
               break_end_hour: getHour(record.break_end),
+              slotDurationMinutes: record.slotDurationMinutes ?? 60,
+              minBookingSlots: record.minBookingSlots ?? 1,
+              maxBookingSlots: record.maxBookingSlots ?? 4,
             });
             setModalOpen(true);
           }}>Edit</Button>
@@ -194,6 +200,15 @@ const FieldsPage: React.FC = () => {
             </Form.Item>
             <Form.Item label="Price per hour (ETB)" name="price" rules={[{ required: true, type: "number", min: 1 }]}>
               <InputNumber min={1} className="w-full" />
+            </Form.Item>
+            <Form.Item label="Slot duration" name="slotDurationMinutes" rules={[{ required: true }]} initialValue={60}>
+              <Select options={[{value:15,label:"15 minutes"},{value:20,label:"20 minutes"},{value:30,label:"30 minutes"},{value:60,label:"1 hour"}]} />
+            </Form.Item>
+            <Form.Item label="Minimum slots per booking" name="minBookingSlots" rules={[{required:true,type:"number",min:1}]} initialValue={1}>
+              <InputNumber min={1} max={24} className="w-full" />
+            </Form.Item>
+            <Form.Item label="Maximum slots per booking" name="maxBookingSlots" rules={[{required:true,type:"number",min:1}]} initialValue={4}>
+              <InputNumber min={1} max={24} className="w-full" />
             </Form.Item>
           </div>
         </Form>
