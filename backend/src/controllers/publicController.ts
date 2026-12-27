@@ -45,7 +45,7 @@ export const availableSlots = async (req: Request, res: Response) => {
     let slots = await prisma.slot.findMany({
       where: {
         fieldId,
-        startTime: { gte: startOfDay, lte: endOfDay },
+        startTime: { gte: new Date(Math.max(startOfDay.getTime(), now.getTime() + 60 * 60 * 1000)), lte: endOfDay },
       },
       include: {
         slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } },
