@@ -27,6 +27,7 @@ export async function generateSlotsForFieldOnDate(
     closing_time: Date;
     break_start: Date | null;
     break_end: Date | null;
+    slotDurationMinutes?: number;
   },
   dateStr: string,
 ): Promise<number> {
@@ -35,17 +36,27 @@ export async function generateSlotsForFieldOnDate(
   const breakStart = field.break_start ? timeFieldHour(field.break_start) : undefined;
   const breakEnd = field.break_end ? timeFieldHour(field.break_end) : undefined;
 
+  const durationMinutes = field.slotDurationMinutes ?? 60;
+  if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 240 || 60 % durationMinutes !== 0) {
+    throw new Error("Slot duration must be 15, 20, 30, or 60 minutes.");
+  }
   const slotData: { fieldId: string; startTime: Date; endTime: Date }[] = [];
-  for (let hour = openingHour; hour < closingHour; hour++) {
+  const openingMinute = openingHour * 60;
+  const closingMinute = closingHour * 60;
+  for (let minute = openingMinute; minute + durationMinutes <= closingMinute; minute += durationMinutes) {
+    const hour = Math.floor(minute / 60);
+    const minutePart = minute % 60;
     if (
       breakStart !== undefined &&
       breakEnd !== undefined &&
       (breakStart <= breakEnd
-        ? hour >= breakStart && hour < breakEnd
-        : hour >= breakStart || hour < breakEnd)
+        ? minute >= breakStart * 60 && minute < breakEnd * 60
+        : minute >= breakStart * 60 || minute < breakEnd * 60)
     ) continue;
 
-    const { startTime, endTime } = slotAtLocalHour(dateStr, hour);
+    const { startTime } = slotAtLocalHour(dateStr, hour);
+    startTime.setMinutes(minutePart, 0, 0);
+    const endTime = new Date(startTime.getTime() + durationMinutes * 60_000);
     slotData.push({ fieldId: field.id, startTime, endTime });
   }
 
