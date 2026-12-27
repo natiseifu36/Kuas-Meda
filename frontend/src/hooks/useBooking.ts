@@ -18,7 +18,7 @@ export const useBooking = () => {
     if (!slot) return message.error("Selected time slot is missing.");
     if (!userInfo.termsAccepted) return message.error("Please accept the booking terms.");
     const bookingData: BookingData = {
-      ...userInfo, fieldId: slot.fieldId, slotId: slot.id,
+      ...userInfo, fieldId: slot.fieldId, slotId: slot.id, slotIds: slot.slotIds?.length ? slot.slotIds : [slot.id], needsOpponents: slot.needsOpponents,
       date: slot.startTime instanceof Date ? slot.startTime.toISOString() : slot.startTime,
     };
     try {
