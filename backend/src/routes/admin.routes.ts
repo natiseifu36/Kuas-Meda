@@ -4,6 +4,7 @@ import {
   getDashboard,
   getFieldsWithBookingStatus,
   getSlotsForField,
+  getAgents,
 } from "../controllers/admin.controller";
 import {
   getPendingOwnersService,
@@ -21,6 +22,7 @@ const router = Router();
 router.use(authMiddleware);
 
 router.get("/dashboard", requireRoles(UserRole.Admin), getDashboard);
+router.get("/agents", requireRoles(UserRole.Admin), getAgents);
 router.get("/fields", requireRoles(UserRole.Admin, UserRole.Owner), getFieldsWithBookingStatus);
 router.get(
   "/fields/slots/:fieldId",
