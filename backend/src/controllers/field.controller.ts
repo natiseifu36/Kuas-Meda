@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 import prisma from "../config/prisma";
 import { numberToHour } from "../config/number_to_hour";
 import { generateSlotsForOwner } from "../services/slot.service";
+import { FieldOnboardingStatus } from "@prisma/client";
 
 export const getFields = async (
   req: Request & { user?: { id: string; role: string } },
@@ -96,7 +97,7 @@ export const updateField = async (req: Request, res: Response) => {
     }
     if (slotDurationMinutes !== undefined && ![15, 20, 30, 60, 90, 120, 180, 240].includes(slotDurationMinutes)) return res.status(400).json({ message: "Slot duration must be 15, 20, 30, 60, 90, 120, 180, or 240 minutes." });
     if (minBookingSlots !== undefined && (!Number.isInteger(minBookingSlots) || minBookingSlots < 1)) return res.status(400).json({ message: "Minimum booking slots must be at least 1." });
-    const existingField = await prisma.field.findUnique({ where: { id }, select: { minBookingSlots: true, maxBookingSlots: true } });
+    const existingField = await prisma.field.findUnique({ where: { id }, select: { minBookingSlots: true, maxBookingSlots: true, ownerId: true, assignedAgentId: true } });
     if (!existingField) return res.status(404).json({ message: "Field not found." });
     if (capacity !== undefined && (!Number.isInteger(capacity) || capacity < 1)) return res.status(400).json({ message: "Capacity must be a positive whole number." });
     if (hasFloodlights !== undefined && typeof hasFloodlights !== "boolean") return res.status(400).json({ message: "Floodlight status must be true or false." });
@@ -114,8 +115,26 @@ export const updateField = async (req: Request, res: Response) => {
         break_start: break_start_hour === undefined ? undefined : break_start_hour == null ? null : numberToHour(break_start_hour),
         break_end: break_end_hour === undefined ? undefined : break_end_hour == null ? null : numberToHour(break_end_hour),
         size, capacity, hasFloodlights, price, slotDurationMinutes, minBookingSlots, maxBookingSlots,
+        onboardingStatus:
+          field_name !== undefined || field_location !== undefined || size !== undefined ||
+          capacity !== undefined || hasFloodlights !== undefined || opening_hour !== undefined ||
+          closing_hour !== undefined
+            ? existingField.assignedAgentId
+              ? FieldOnboardingStatus.INSPECTION_IN_PROGRESS
+              : FieldOnboardingStatus.PENDING_INSPECTION
+            : undefined,
       },
     });
+    const inspectionRelevantChange =
+      field_name !== undefined || field_location !== undefined || size !== undefined ||
+      capacity !== undefined || hasFloodlights !== undefined || opening_hour !== undefined ||
+      closing_hour !== undefined;
+    if (inspectionRelevantChange) {
+      await prisma.user.update({
+        where: { id: existingField.ownerId },
+        data: { inspectionVerifiedAt: null },
+      });
+    }
     const scheduleChanged = opening_hour !== undefined || closing_hour !== undefined || break_start_hour !== undefined || break_end_hour !== undefined || slotDurationMinutes !== undefined;
     if (scheduleChanged) {
       await prisma.bookingOtp.deleteMany({ where: { fieldId: id } });
