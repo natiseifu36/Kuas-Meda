@@ -49,8 +49,8 @@ export const availableSlots = async (req: Request, res: Response) => {
       },
       include: {
         slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } },
-        bookings: { select: { needsOpponents: true, status: true } },
-        bookingSlots: { select: { booking: { select: { needsOpponents: true, status: true } } } },
+        bookings: { select: { id: true, needsOpponents: true, status: true, slotId: true } },
+        bookingSlots: { select: { booking: { select: { id: true, needsOpponents: true, status: true, slotId: true } } } },
       },
       orderBy: { startTime: "asc" },
     });
@@ -58,25 +58,30 @@ export const availableSlots = async (req: Request, res: Response) => {
     if (slots.length === 0) {
       await generateSlotsForFieldOnDate(field, dateStr);
       slots = await prisma.slot.findMany({
-        where: { fieldId, startTime: { gte: startOfDay, lte: endOfDay } },
+        where: { fieldId, startTime: { gte: new Date(Math.max(startOfDay.getTime(), now.getTime() + 60 * 60 * 1000)), lte: endOfDay } },
         include: {
           slotLocks: { where: { lockedUntil: { gt: now } }, select: { id: true } },
-          bookings: { select: { needsOpponents: true, status: true } },
-          bookingSlots: { select: { booking: { select: { needsOpponents: true, status: true } } } },
+          bookings: { select: { id: true, needsOpponents: true, status: true, slotId: true } },
+          bookingSlots: { select: { booking: { select: { id: true, needsOpponents: true, status: true, slotId: true } } } },
         },
         orderBy: { startTime: "asc" },
       });
     }
 
-    return res.json(slots.map((slot) => ({
-      id: slot.id,
-      startTime: slot.startTime,
-      endTime: slot.endTime,
-      userId: slot.userId,
-      isBooked: Boolean(slot.userId) || slot.slotLocks.length > 0 || slot.bookings.some(b => ["pending", "confirmed"].includes(b.status)) || slot.bookingSlots.some(b => ["pending", "confirmed"].includes(b.booking.status)),
-      isMissed: slot.bookings.some(b => b.status === "missed") || slot.bookingSlots.some(b => b.booking.status === "missed"),
-      needsOpponents: slot.bookings.some(b => b.needsOpponents && b.status === "confirmed") || slot.bookingSlots.some(b => b.booking.needsOpponents && b.booking.status === "confirmed"),
-    })));
+    return res.json(slots.map(slot => {
+      const linkedBookings = [...slot.bookings, ...slot.bookingSlots.map(link => link.booking)]
+        .filter((booking, index, all) => all.findIndex(item => item.id === booking.id) === index);
+      const activeBookings = linkedBookings.filter(b => ["pending", "confirmed"].includes(b.status));
+      const opponentBookings = activeBookings.filter(b => b.status === "confirmed" && b.needsOpponents);
+      const isOpponentJoinable = slot.slotLocks.length === 0 && activeBookings.length === 1 && opponentBookings.length === 1;
+      return {
+        id: slot.id, startTime: slot.startTime, endTime: slot.endTime, userId: slot.userId,
+        isBooked: slot.slotLocks.length > 0 || activeBookings.some(b => b.status === "pending") ||
+          (activeBookings.some(b => b.status === "confirmed") && !isOpponentJoinable) || (Boolean(slot.userId) && !isOpponentJoinable),
+        isMissed: linkedBookings.some(b => b.status === "missed"),
+        needsOpponents: isOpponentJoinable, isOpponentJoinable,
+      };
+    }));
   } catch (error) {
     console.error("Public availability error:", error);
     return res.status(500).json({ message: "Unable to load available slots." });
