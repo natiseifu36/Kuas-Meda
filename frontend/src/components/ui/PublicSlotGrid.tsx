@@ -17,7 +17,7 @@ const PublicSlotGrid: React.FC<Props> = ({ slots, onBook, minBookingSlots = 1, m
       return candidate.map(s=>s.id);
     });
   };
-  const status = (slot: Slot) => slot.isMissed ? "MISSED" : slot.needsOpponents ? "WE NEED OPPONENTS" : slot.isBooked ? "BOOKED" : "AVAILABLE";
+  const status = (slot: Slot) => slot.isMissed ? "MISSED" : slot.needsOpponents ? "We need opponents" : slot.isBooked ? "BOOKED" : "AVAILABLE";
   const style = (slot: Slot) => slot.isMissed ? "bg-red-600 cursor-not-allowed" : slot.needsOpponents ? "bg-amber-500 cursor-not-allowed" : slot.isBooked ? "bg-gray-500 cursor-not-allowed" : selected.includes(slot.id) ? "bg-blue-600 ring-4 ring-blue-300" : "bg-green-600 hover:bg-green-700 cursor-pointer";
   return <div>
     <div className="flex flex-wrap gap-3 mb-4 text-sm">
@@ -30,7 +30,7 @@ const PublicSlotGrid: React.FC<Props> = ({ slots, onBook, minBookingSlots = 1, m
         <div className="mt-2 text-xs">{status(slot)}</div>
       </button>)}
     </div>
-    <button type="button" disabled={selected.length<minBookingSlots} onClick={()=>onBook(selected)} className="mt-5 rounded-lg bg-blue-700 text-white px-5 py-3 font-semibold disabled:opacity-40">Continue with {selected.length} slot(s)</button>
+    <button type="button" disabled={selected.length<minBookingSlots} onClick={()=>{ onBook(selected); setSelected([]); }} className="mt-5 rounded-lg bg-blue-700 text-white px-5 py-3 font-semibold disabled:opacity-40">Continue with {selected.length} slot(s)</button>
   </div>;
 };
 export default PublicSlotGrid;
