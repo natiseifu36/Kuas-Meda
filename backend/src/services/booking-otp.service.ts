@@ -27,13 +27,13 @@ export class BookingOtpService {
   async requestCode(input: BookingRequestInput) {
     const fullName = String(input.fullName || "").trim();
     const email = String(input.email || "").trim().toLowerCase();
-    const phone = String(input.phone || "").replace(/[\\s-]/g, "");
-    const additionalPhone = input.additionalPhone ? String(input.additionalPhone).replace(/[\\s-]/g, "") : undefined;
+    const phone = String(input.phone || "").replace(/[\s-]/g, "");
+    const additionalPhone = input.additionalPhone ? String(input.additionalPhone).replace(/[\s-]/g, "") : undefined;
     const slotIds = normalizeSlotIds(input);
     if (!fullName || !email || !phone || !input.fieldId || input.termsAccepted !== true) throw new Error("Please provide all required booking details and accept the terms.");
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Please provide a valid email address.");
-    if (!/^(\\+251|0)9\\d{8}$/.test(phone)) throw new Error("Enter a valid Ethiopian mobile number.");
-    if (additionalPhone && !/^(\\+251|0)9\\d{8}$/.test(additionalPhone)) throw new Error("Enter a valid additional Ethiopian mobile number.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Please provide a valid email address.");
+    if (!/^(\+251|0)9\d{8}$/.test(phone)) throw new Error("Enter a valid Ethiopian mobile number.");
+    if (additionalPhone && !/^(\+251|0)9\d{8}$/.test(additionalPhone)) throw new Error("Enter a valid additional Ethiopian mobile number.");
 
     const field = await prisma.field.findFirst({ where: { id: input.fieldId }, include: { owner: true } });
     if (!field) throw new Error("The selected field was not found.");
@@ -114,7 +114,7 @@ export class BookingOtpService {
   }
 
   async verifyCodeAndCreateBooking(requestId: string, code: string) {
-    if (!requestId || !/^\\d{6}$/.test(String(code))) throw new Error("Booking request and a six-digit code are required.");
+    if (!requestId || !/^\d{6}$/.test(String(code))) throw new Error("Booking request and a six-digit code are required.");
     const request = await prisma.bookingOtp.findUnique({ where: { id: requestId } });
     if (!request) throw new Error("Booking verification request not found. Please start again.");
     if (request.expiresAt <= new Date()) {
