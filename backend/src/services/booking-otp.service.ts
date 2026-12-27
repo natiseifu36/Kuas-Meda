@@ -60,7 +60,18 @@ export class BookingOtpService {
       where: { email, fieldId: input.fieldId, expiresAt: { gt: now } },
       orderBy: { createdAt: "desc" },
     });
-    if (existing) throw new Error("A verification email was already sent for this booking. Enter that code or use Resend code.");
+    if (existing) {
+      const sameSlots = (existing.slotIds.length ? existing.slotIds : [existing.slotId]).slice().sort().join("|") === slotIds.slice().sort().join("|");
+      const sameCustomer = existing.fullName === fullName && existing.phone === phone && existing.needsOpponents === (input.needsOpponents === true);
+      if (!sameSlots || !sameCustomer) {
+        throw new Error("A different booking verification is already active for this email and field. Use its email code or wait for it to expire.");
+      }
+      return {
+        requestId: existing.id,
+        codeExpiresInSeconds: Math.max(0, Math.ceil((existing.expiresAt.getTime() - now.getTime()) / 1000)),
+        resendAfterSeconds: Math.max(0, Math.ceil((existing.createdAt.getTime() + OTP_RESEND_COOLDOWN_MS - now.getTime()) / 1000)),
+      };
+    }
     await prisma.bookingOtp.deleteMany({ where: { email, fieldId: input.fieldId } });
     const code = otpGenerator.generateOtp(6);
     const request = await prisma.bookingOtp.create({ data: {
