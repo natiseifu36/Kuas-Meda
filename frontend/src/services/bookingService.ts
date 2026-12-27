@@ -13,10 +13,14 @@ export interface BookingResponse {
   field: { id: string; field_name: string; price: number };
   payment?: { id: string; bookingId: string; fieldId: string; amount: number; vat: number; serviceCharge: number; total: number; status: string; createdAt: string; updatedAt: string };
 }
-export interface BookingOtpResponse { requestId: string; codeExpiresInSeconds: number; }
+export interface BookingOtpResponse { requestId: string; codeExpiresInSeconds: number; resendAfterSeconds?: number; }
 export const bookingService = {
   requestBookingCode: async (data: BookingData): Promise<BookingOtpResponse> => {
     const response = await baseApi.post("/bookings/create", data);
+    return response.data;
+  },
+  resendBookingCode: async (requestId: string): Promise<BookingOtpResponse> => {
+    const response = await baseApi.post("/bookings/resend-code", { requestId });
     return response.data;
   },
   verifyPayment: async (requestId: string, code: string): Promise<BookingResponse> => {
