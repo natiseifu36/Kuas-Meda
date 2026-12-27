@@ -4,6 +4,7 @@ import otpGenerator from "./otp.service";
 import emailService from "./email.service";
 
 const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
 const MINIMUM_NOTICE_MS = 60 * 60 * 1000;
 interface BookingRequestInput {
   fullName: string; email: string; phone: string; additionalPhone?: string;
@@ -26,13 +27,13 @@ export class BookingOtpService {
   async requestCode(input: BookingRequestInput) {
     const fullName = String(input.fullName || "").trim();
     const email = String(input.email || "").trim().toLowerCase();
-    const phone = String(input.phone || "").replace(/[\s-]/g, "");
-    const additionalPhone = input.additionalPhone ? String(input.additionalPhone).replace(/[\s-]/g, "") : undefined;
+    const phone = String(input.phone || "").replace(/[\\s-]/g, "");
+    const additionalPhone = input.additionalPhone ? String(input.additionalPhone).replace(/[\\s-]/g, "") : undefined;
     const slotIds = normalizeSlotIds(input);
     if (!fullName || !email || !phone || !input.fieldId || input.termsAccepted !== true) throw new Error("Please provide all required booking details and accept the terms.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Please provide a valid email address.");
-    if (!/^(\+251|0)9\d{8}$/.test(phone)) throw new Error("Enter a valid Ethiopian mobile number.");
-    if (additionalPhone && !/^(\+251|0)9\d{8}$/.test(additionalPhone)) throw new Error("Enter a valid additional Ethiopian mobile number.");
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error("Please provide a valid email address.");
+    if (!/^(\\+251|0)9\\d{8}$/.test(phone)) throw new Error("Enter a valid Ethiopian mobile number.");
+    if (additionalPhone && !/^(\\+251|0)9\\d{8}$/.test(additionalPhone)) throw new Error("Enter a valid additional Ethiopian mobile number.");
 
     const field = await prisma.field.findFirst({ where: { id: input.fieldId }, include: { owner: true } });
     if (!field) throw new Error("The selected field was not found.");
@@ -53,6 +54,13 @@ export class BookingOtpService {
     }));
     if (active.some(Boolean)) throw new Error("One or more selected slots are reserved or already booked.");
 
+    // Keep an existing unexpired request for this same email/field instead of invalidating
+    // a code that may already be in the customer's inbox after a repeated button press.
+    const existing = await prisma.bookingOtp.findFirst({
+      where: { email, fieldId: input.fieldId, expiresAt: { gt: now } },
+      orderBy: { createdAt: "desc" },
+    });
+    if (existing) throw new Error("A verification email was already sent for this booking. Enter that code or use Resend code.");
     await prisma.bookingOtp.deleteMany({ where: { email, fieldId: input.fieldId } });
     const code = otpGenerator.generateOtp(6);
     const request = await prisma.bookingOtp.create({ data: {
@@ -71,19 +79,50 @@ export class BookingOtpService {
       console.error("Booking OTP email delivery failed:", error);
       throw new Error("We could not send your booking code. Please check your email address or try again.");
     }
-    return { requestId: request.id, codeExpiresInSeconds: 600 };
+    return { requestId: request.id, codeExpiresInSeconds: 600, resendAfterSeconds: 60 };
+  }
+
+  async resendCode(requestId: string) {
+    const request = await prisma.bookingOtp.findUnique({ where: { id: requestId } });
+    if (!request) throw new Error("This booking request is no longer available. Please start the booking again.");
+    const now = new Date();
+    const cooldownEndsAt = new Date(request.createdAt.getTime() + OTP_RESEND_COOLDOWN_MS);
+    if (cooldownEndsAt > now) {
+      const seconds = Math.ceil((cooldownEndsAt.getTime() - now.getTime()) / 1000);
+      throw new Error(`Please wait ${seconds} seconds before requesting another code.`);
+    }
+    const code = otpGenerator.generateOtp(6);
+    const updated = await prisma.bookingOtp.updateMany({
+      where: { id: requestId, createdAt: { lte: new Date(now.getTime() - OTP_RESEND_COOLDOWN_MS) } },
+      data: {
+        codeHash: crypto.createHash("sha256").update(code).digest("hex"),
+        expiresAt: new Date(now.getTime() + OTP_TTL_MS),
+        createdAt: now,
+      },
+    });
+    if (updated.count !== 1) throw new Error("A code was just requested. Please wait 60 seconds before trying again.");
+    try {
+      await emailService.sendEmail({
+        from: process.env.FROM_EMAIL, to: request.email, subject: "Your new Kuas-Meda booking verification code",
+        html: `<h2>Hello ${request.fullName.replace(/[<>]/g, "")}</h2><p>Your new six-digit Kuas-Meda verification code is:</p><h1 style="letter-spacing:6px">${code}</h1><p>Enter this code within 10 minutes to approve your booking. Your previous code is no longer valid.</p><p>Verifying confirms your booking and marks its payment as approved in Kuas-Meda.</p><p>Kuas-Meda Team</p>`,
+      });
+    } catch (error) {
+      console.error("Booking OTP resend failed:", error);
+      throw new Error("We couldn't resend the email. Please wait 60 seconds, then try again.");
+    }
+    return { requestId, codeExpiresInSeconds: 600, resendAfterSeconds: 60 };
   }
 
   async verifyCodeAndCreateBooking(requestId: string, code: string) {
-    if (!requestId || !/^\d{6}$/.test(String(code))) throw new Error("Booking request and a six-digit code are required.");
+    if (!requestId || !/^\\d{6}$/.test(String(code))) throw new Error("Booking request and a six-digit code are required.");
     const request = await prisma.bookingOtp.findUnique({ where: { id: requestId } });
     if (!request) throw new Error("Booking verification request not found. Please start again.");
     if (request.expiresAt <= new Date()) {
       await prisma.bookingOtp.deleteMany({ where: { id: requestId } });
-      throw new Error("This code has expired. Please start a new booking.");
+      throw new Error("This code has expired. You can request a new code or start the booking again.");
     }
     const suppliedHash = crypto.createHash("sha256").update(code).digest("hex");
-    if (request.codeHash.length !== suppliedHash.length || !crypto.timingSafeEqual(Buffer.from(request.codeHash), Buffer.from(suppliedHash))) throw new Error("Invalid six-digit code.");
+    if (request.codeHash.length !== suppliedHash.length || !crypto.timingSafeEqual(Buffer.from(request.codeHash), Buffer.from(suppliedHash))) throw new Error("Invalid six-digit code. Check the email and try again.");
 
     return prisma.$transaction(async tx => {
       const ids = request.slotIds.length ? request.slotIds : [request.slotId];
