@@ -81,20 +81,10 @@ export const verifyOwnerInspection = async (req: Request, res: Response) => {
 };
 
 // Admin records that the owner has signed/accepted the formal agreement.
-export const recordOwnerAgreement = async (req: Request, res: Response) => {
-  const ownerId = String(req.params.id || "");
-  if (!ownerId) return res.status(400).json({ message: "Owner ID is required." });
-  try {
-    const result = await prisma.user.updateMany({
-      where: { id: ownerId, role: "Owner", approval: "pending" },
-      data: { agreementAcceptedAt: new Date() },
-    });
-    if (!result.count) return res.status(404).json({ message: "Pending owner not found." });
-    return res.json({ message: "Signed agreement recorded." });
-  } catch (error) {
-    console.error("Error recording owner agreement:", error);
-    return res.status(500).json({ message: "Failed to record signed agreement." });
-  }
+export const recordOwnerAgreement = async (_req: Request, res: Response) => {
+  return res.status(409).json({
+    message: "Manual admin recording is disabled. The owner must accept the approved agreement through the owner signing workflow.",
+  });
 };
 
 export const approveOwner = async (req: Request, res: Response) => {
