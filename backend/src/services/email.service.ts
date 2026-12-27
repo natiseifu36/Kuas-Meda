@@ -16,7 +16,10 @@ class EmailService {
       throw new Error("RESEND_API_KEY is not configured.");
     }
 
+    // Prefer the sender supplied by the calling workflow (FROM_EMAIL), then the
+    // shared Resend sender setting, and finally the restricted test sender.
     const from =
+      options.from ||
       process.env.RESEND_FROM_EMAIL ||
       "Kuas-Meda <onboarding@resend.dev>";
 
