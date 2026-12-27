@@ -10,7 +10,6 @@ import {
 import {
   getPendingOwnersService,
   getApprovedOwnersService,
-  verifyOwnerInspection,
   recordOwnerAgreement,
   approveOwner,
   rejectOwner,
@@ -38,7 +37,6 @@ router.get("/owners/pending", requireRoles(UserRole.Admin), getPendingOwnersServ
 router.get("/owners/approved", requireRoles(UserRole.Admin), getApprovedOwnersService);
 router.patch("/fields/:fieldId/inspection/assign", requireRoles(UserRole.Admin), assignFieldInspectionAgent);
 router.post("/fields/:fieldId/approve", requireRoles(UserRole.Admin), approveInspectedField);
-router.patch("/owners/:id/inspection", requireRoles(UserRole.Admin), verifyOwnerInspection);
 router.patch("/owners/:id/agreement", requireRoles(UserRole.Admin), recordOwnerAgreement);
 router.post("/owners/:id/approve", requireRoles(UserRole.Admin), approveOwner);
 router.post("/owners/:id/reject", requireRoles(UserRole.Admin), rejectOwner);
