@@ -239,7 +239,7 @@ const FieldList: React.FC = () => {
           <Form.Item>
             <Button
               type="dashed"
-              onClick={() => add()}
+              onClick={() => add({ hasFloodlights: false })}
               block
               icon={<PlusOutlined />}
               className="h-12 rounded-xl font-semibold text-green-600 border-green-500 hover:bg-green-50 dark:hover:bg-slate-600"
