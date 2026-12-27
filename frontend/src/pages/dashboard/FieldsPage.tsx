@@ -202,7 +202,7 @@ const FieldsPage: React.FC = () => {
               <InputNumber min={1} className="w-full" />
             </Form.Item>
             <Form.Item label="Slot duration" name="slotDurationMinutes" rules={[{ required: true }]} initialValue={60}>
-              <Select options={[{value:15,label:"15 minutes"},{value:20,label:"20 minutes"},{value:30,label:"30 minutes"},{value:60,label:"1 hour"}]} />
+              <Select options={[{value:15,label:"15 minutes"},{value:20,label:"20 minutes"},{value:30,label:"30 minutes"},{value:60,label:"1 hour"},{value:90,label:"1.5 hours"},{value:120,label:"2 hours"},{value:180,label:"3 hours"},{value:240,label:"4 hours"}]} />
             </Form.Item>
             <Form.Item label="Minimum slots per booking" name="minBookingSlots" rules={[{required:true,type:"number",min:1}]} initialValue={1}>
               <InputNumber min={1} max={24} className="w-full" />
