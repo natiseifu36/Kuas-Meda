@@ -45,6 +45,7 @@ export const generateSlotsForField = async (req: Request, res: Response) => {
         closing_time: true,
         break_start: true,
         break_end: true,
+        slotDurationMinutes: true,
       },
     });
     if (!field) return res.status(404).json({ message: "Field not found." });
