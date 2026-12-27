@@ -51,8 +51,6 @@ export class BookingOtpService {
       include: { slots: { select: { slotId: true } } },
     });
     const bookingsForSlot = (slotId: string) => existingBookings.filter(b => b.slotId === slotId || b.slots.some(link => link.slotId === slotId));
-    const slotLocks = await prisma.slotLock.findMany({ where: { slotId: { in: slotIds }, lockedUntil: { gt: now } }, select: { slotId: true } });
-    if (slotLocks.length) throw new Error("One or more selected slots are temporarily reserved.");
     const perSlotBookings = slots.map(s => bookingsForSlot(s.id));
     const candidate = perSlotBookings[0]?.length === 1 ? perSlotBookings[0][0] : null;
     const isJoiningOpponentRequest = Boolean(candidate && candidate.status === "confirmed" && candidate.needsOpponents &&
@@ -163,7 +161,7 @@ export class BookingOtpService {
     const request = await prisma.bookingOtp.findUnique({ where: { id: requestId } });
     if (!request) throw new Error("Booking verification request not found. Please start again.");
     if (request.expiresAt <= new Date()) {
-      await prisma.bookingOtp.deleteMany({ where: { id: requestId } });
+      await prisma.$transaction([prisma.slotLock.deleteMany({ where: { id: { startsWith: requestId + ":" } } }), prisma.bookingOtp.deleteMany({ where: { id: requestId } })]);
       throw new Error("This code has expired. You can request a new code or start the booking again.");
     }
     const suppliedHash = crypto.createHash("sha256").update(code).digest("hex");
@@ -181,6 +179,7 @@ export class BookingOtpService {
       assertContinuous(slots, field.slotDurationMinutes);
       const now = new Date();
       if (slots[0].startTime.getTime() < now.getTime() + MINIMUM_NOTICE_MS) throw new Error("Bookings must be made at least one hour before the start time.");
+      await tx.slotLock.deleteMany({ where: { id: { startsWith: requestId + ":" } } });
       for (const s of slots) {
         await tx.slotLock.deleteMany({ where: { slotId: s.id, lockedUntil: { lte: now } } });
         const lock = await tx.slotLock.findFirst({ where: { slotId: s.id, lockedUntil: { gt: now } } });
@@ -225,7 +224,7 @@ export class BookingOtpService {
       } else {
         await tx.slot.updateMany({ where: { id: { in: ids } }, data: { userId: userId ?? booking.id } });
       }
-      await tx.slotLock.deleteMany({ where: { id: { startsWith: requestId + ":" } } });\n      await tx.bookingOtp.delete({ where: { id: requestId } });
+      await tx.bookingOtp.delete({ where: { id: requestId } });
       return { booking, payment };
     });
   }
