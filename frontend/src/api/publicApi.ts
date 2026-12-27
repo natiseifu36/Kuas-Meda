@@ -7,6 +7,7 @@ export interface Slot {
   endTime?: string;
   isBooked: boolean;
   isMissed: boolean;
+  needsOpponents?: boolean;
 }
 
 export interface FieldSummary {
