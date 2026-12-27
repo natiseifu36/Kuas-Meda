@@ -59,11 +59,17 @@ export default function BookingForm() {
         <Input placeholder="09XXXXXXXX" maxLength={13} />
       </Form.Item>
 
-      <Form.Item name="needsOpponents" valuePropName="checked" initialValue={false}>
-        <Checkbox onChange={(event) => { if (slot) setSlot({ ...slot, needsOpponents: event.target.checked }); }}>
-          We need opponents (let other teams know this booking is looking for opponents).
+      <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 dark:bg-amber-950/30 dark:border-amber-700">
+        <Checkbox
+          checked={Boolean(slot?.needsOpponents)}
+          onChange={(event) => { if (slot) setSlot({ ...slot, needsOpponents: event.target.checked }); }}
+        >
+          <strong>We need opponents</strong>
         </Checkbox>
-      </Form.Item>
+        <p className="mt-1 ml-6 text-sm text-gray-700 dark:text-gray-300">
+          Tick this if you want another team to join your match. Your booking payment will be 50% of the normal total.
+        </p>
+      </div>
 
       <Form.Item
         name="termsAccepted"
