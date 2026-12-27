@@ -4,7 +4,7 @@ import { useBookingStore, UserInfo, Payment } from "../store/bookingStore";
 import { bookingService, BookingResponse, BookingData } from "../services/bookingService";
 
 export const useBooking = () => {
-  const { step, setStep, slot, setSlot, userInfo, setUserInfo, requestId, setRequestId, setBookingId, reset } = useBookingStore();
+  const { step, setStep, slot, setSlot, userInfo, setUserInfo, requestId, setRequestId, setBookingId, codeExpiresInSeconds, resendAfterSeconds, setOtpTimers, reset } = useBookingStore();
 
   const submitUserInfo = (data: UserInfo) => {
     setUserInfo(data);
@@ -28,6 +28,7 @@ export const useBooking = () => {
     try {
       const result = await bookingService.requestBookingCode(bookingData);
       setRequestId(result.requestId);
+      setOtpTimers(result.codeExpiresInSeconds ?? 600, result.resendAfterSeconds ?? 60);
       setStep(2);
       message.success("Verification code sent. Enter it to confirm your booking.");
     } catch (error: any) {
@@ -83,5 +84,5 @@ export const useBooking = () => {
     }
   };
 
-  return { step, slot, setSlot, userInfo, requestId, confirmBooking, resendCode, verifyCode, finishBooking: reset, reset, setStep, submitUserInfo };
+  return { step, slot, setSlot, userInfo, requestId, codeExpiresInSeconds, resendAfterSeconds, confirmBooking, resendCode, verifyCode, finishBooking: reset, reset, setStep, submitUserInfo };
 };
