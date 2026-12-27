@@ -12,7 +12,7 @@ interface BookingRequestInput {
 }
 function normalizeSlotIds(input: BookingRequestInput): string[] {
   const ids = Array.isArray(input.slotIds) ? input.slotIds : input.slotId ? [input.slotId] : [];
-  if (!ids.length || ids.length > 24 || new Set(ids).size !== ids.length) throw new Error("Select a valid range of available slots.");
+  if (!ids.length || new Set(ids).size !== ids.length) throw new Error("Select a valid range of available slots.");
   return ids;
 }
 function assertContinuous(slots: Array<{startTime: Date; endTime: Date}>, durationMinutes: number) {
