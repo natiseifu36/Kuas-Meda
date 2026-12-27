@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import dayjs from "dayjs";
 
-interface Slot { id: string; startTime: string; endTime?: string; isBooked?: boolean; isMissed?: boolean; needsOpponents?: boolean; isOpponentJoinable?: boolean; }
+interface Slot { id: string; startTime: string; endTime?: string; isBooked?: boolean; isMissed?: boolean; needsOpponents?: boolean; isOpponentJoinable?: boolean; customerCount?: number; }
 interface Props { slots: Slot[]; onBook: (slotIds: string[]) => void; minBookingSlots?: number; maxBookingSlots?: number; }
 const PublicSlotGrid: React.FC<Props> = ({ slots, onBook, minBookingSlots = 1, maxBookingSlots = 4 }) => {
   const [selected, setSelected] = useState<string[]>([]);
@@ -21,7 +21,7 @@ const PublicSlotGrid: React.FC<Props> = ({ slots, onBook, minBookingSlots = 1, m
       return candidate.map(s=>s.id);
     });
   };
-  const status = (slot: Slot) => slot.isMissed ? "MISSED" : (slot.isOpponentJoinable || slot.needsOpponents) ? "We need opponents" : slot.isBooked ? "BOOKED" : "AVAILABLE";
+  const status = (slot: Slot) => slot.isMissed ? "MISSED" : (slot.isOpponentJoinable || slot.needsOpponents) ? "We need opponents" : (slot.customerCount ?? 0) >= 2 ? "Booked by 2 customers" : slot.isBooked ? "BOOKED" : "AVAILABLE";
   const style = (slot: Slot) => slot.isMissed ? "bg-red-600 cursor-not-allowed" : (slot.isOpponentJoinable || slot.needsOpponents) ? (selected.includes(slot.id) ? "bg-amber-700 ring-4 ring-amber-300" : "bg-amber-500 hover:bg-amber-600 cursor-pointer") : slot.isBooked ? "bg-gray-500 cursor-not-allowed" : selected.includes(slot.id) ? "bg-blue-600 ring-4 ring-blue-300" : "bg-green-600 hover:bg-green-700 cursor-pointer";
   return <div>
     <div className="flex flex-wrap gap-3 mb-4 text-sm">
