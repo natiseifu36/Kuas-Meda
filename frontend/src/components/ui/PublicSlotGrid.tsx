@@ -1,88 +1,36 @@
-// frontend/src/components/ui/PublicSlotGrid.tsx
-import React from "react";
+import React, { useMemo, useState } from "react";
 import dayjs from "dayjs";
 
-interface Slot {
-  id: string;
-  startTime: string;
-  endTime?: string;
-  isBooked?: boolean;
-  isMissed?: boolean;
-}
-
-interface Props {
-  slots: Slot[];
-  onBook: (slotId: string) => void;
-  columns?: number;
-}
-
-const PublicSlotGrid: React.FC<Props> = ({ slots, onBook, columns = 6 }) => {
-  const getStatus = (slot: Slot) => {
-    if (slot.isBooked) return "booked";
-    if (slot.isMissed) return "missed";
-    return "available";
+interface Slot { id: string; startTime: string; endTime?: string; isBooked?: boolean; isMissed?: boolean; needsOpponents?: boolean; }
+interface Props { slots: Slot[]; onBook: (slotIds: string[]) => void; minBookingSlots?: number; maxBookingSlots?: number; }
+const PublicSlotGrid: React.FC<Props> = ({ slots, onBook, minBookingSlots = 1, maxBookingSlots = 4 }) => {
+  const [selected, setSelected] = useState<string[]>([]);
+  const ordered = useMemo(() => [...slots].sort((a,b)=>new Date(a.startTime).getTime()-new Date(b.startTime).getTime()), [slots]);
+  const toggle = (slot: Slot) => {
+    if (slot.isBooked || slot.isMissed) return;
+    setSelected(current => {
+      if (current.includes(slot.id)) return current.filter(id=>id!==slot.id);
+      const chosen = ordered.filter(s=>current.includes(s.id));
+      const candidate = [...chosen, slot].sort((a,b)=>new Date(a.startTime).getTime()-new Date(b.startTime).getTime());
+      for (let i=1;i<candidate.length;i++) if (new Date(candidate[i-1].endTime || "").getTime() !== new Date(candidate[i].startTime).getTime()) return current;
+      if (candidate.length > maxBookingSlots) return current;
+      return candidate.map(s=>s.id);
+    });
   };
-
-  const getStyle = (status: string) => {
-    switch (status) {
-      case "available":
-        return "bg-green-500 dark:bg-green-600 hover:scale-105 cursor-pointer shadow-lg transform transition-all";
-      case "booked":
-        return "bg-gray-400 dark:bg-gray-700 opacity-70 cursor-not-allowed";
-      case "missed":
-        return "bg-red-500 opacity-80 cursor-not-allowed";
-      default:
-        return "bg-gray-200";
-    }
-  };
-
-  return (
-    <div
-      className="grid gap-4"
-      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-    >
-      {slots.map((slot) => {
-        const status = getStatus(slot);
-        const start = dayjs(slot.startTime).format("HH:mm");
-        const end = slot.endTime
-          ? dayjs(slot.endTime).format("HH:mm")
-          : "--:--";
-
-        return (
-          <div
-            key={slot.id}
-            className={`p-4 rounded-xl text-center text-white font-bold ${getStyle(status)}`}
-            onClick={() => status === "available" && onBook(slot.id)}
-            title={
-              status === "available"
-                ? "Click to book this slot"
-                : status === "booked"
-                  ? "Already booked"
-                  : "Slot missed"
-            }
-          >
-            <div className="text-lg sm:text-xl font-semibold mb-2">
-              {start} - {end}
-            </div>
-            <div
-              className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${
-                status === "available"
-                  ? "bg-green-900 dark:bg-green-800"
-                  : status === "booked"
-                    ? "bg-gray-700 dark:bg-gray-600"
-                    : "bg-red-700 dark:bg-red-600"
-              }`}
-            >
-              {status.toUpperCase()}
-            </div>
-            {status === "available" && (
-              <div className="mt-2 w-8 h-2 mx-auto bg-yellow-400 dark:bg-yellow-500 rounded-full animate-pulse"></div>
-            )}
-          </div>
-        );
-      })}
+  const status = (slot: Slot) => slot.isMissed ? "MISSED" : slot.needsOpponents ? "WE NEED OPPONENTS" : slot.isBooked ? "BOOKED" : "AVAILABLE";
+  const style = (slot: Slot) => slot.isMissed ? "bg-red-600 cursor-not-allowed" : slot.needsOpponents ? "bg-amber-500 cursor-not-allowed" : slot.isBooked ? "bg-gray-500 cursor-not-allowed" : selected.includes(slot.id) ? "bg-blue-600 ring-4 ring-blue-300" : "bg-green-600 hover:bg-green-700 cursor-pointer";
+  return <div>
+    <div className="flex flex-wrap gap-3 mb-4 text-sm">
+      <span className="text-green-700">● Available</span><span className="text-gray-600">● Booked</span><span className="text-red-600">● Missed</span><span className="text-amber-600">● We need opponents</span>
     </div>
-  );
+    <p className="mb-3 text-sm">Choose {minBookingSlots===maxBookingSlots ? minBookingSlots : `${minBookingSlots}–${maxBookingSlots}`} consecutive slot(s). Selected: {selected.length}</p>
+    <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      {ordered.map(slot=><button type="button" key={slot.id} disabled={slot.isBooked || slot.isMissed || slot.needsOpponents} onClick={()=>toggle(slot)} className={`p-3 rounded-xl text-center text-white font-bold transition ${style(slot)}`}>
+        <div>{dayjs(slot.startTime).format("HH:mm")} – {slot.endTime ? dayjs(slot.endTime).format("HH:mm") : "--:--"}</div>
+        <div className="mt-2 text-xs">{status(slot)}</div>
+      </button>)}
+    </div>
+    <button type="button" disabled={selected.length<minBookingSlots} onClick={()=>onBook(selected)} className="mt-5 rounded-lg bg-blue-700 text-white px-5 py-3 font-semibold disabled:opacity-40">Continue with {selected.length} slot(s)</button>
+  </div>;
 };
-
 export default PublicSlotGrid;
