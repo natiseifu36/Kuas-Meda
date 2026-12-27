@@ -131,8 +131,8 @@ export default function AgentInspectionsPage() {
                 <Form.Item name="verifiedOpeningHour" label="Opening hour" rules={[{required:true,type:"number",min:0,max:23}]}>
                   <InputNumber min={0} max={23} className="w-full" />
                 </Form.Item>
-                <Form.Item name="verifiedClosingHour" label="Closing hour" rules={[{required:true,type:"number",min:1,max:24}]}>
-                  <InputNumber min={1} max={24} className="w-full" />
+                <Form.Item name="verifiedClosingHour" label="Closing hour" rules={[{required:true,type:"number",min:1,max:23}]}>
+                  <InputNumber min={1} max={23} className="w-full" />
                 </Form.Item>
               </div>
               <Form.Item name="status" label="Inspection result" rules={[{required:true}]}>
