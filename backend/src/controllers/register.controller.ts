@@ -41,6 +41,10 @@ export async function registerUser(req: Request, res: Response) {
       });
     }
 
+    if (error instanceof Error && (error.message.includes("required") || error.message.includes("valid"))) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+
     console.error("Registration error:", error);
 
     return res.status(500).json({
