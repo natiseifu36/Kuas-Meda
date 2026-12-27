@@ -1,8 +1,15 @@
 // frontend/src/store/bookingStore.ts
 import { create } from "zustand";
 
+export interface SelectedBookingSlot {
+  id: string;
+  startTime: string | Date;
+  endTime: string | Date;
+}
 export interface Slot {
-  id: string; fieldId: string; fieldName?: string; slotIds?: string[]; needsOpponents?: boolean; isOpponentJoinable?: boolean;
+  id: string; fieldId: string; fieldName?: string; slotIds?: string[];
+  selectedSlots?: SelectedBookingSlot[];
+  needsOpponents?: boolean; isOpponentJoinable?: boolean;
   startTime: string | Date; endTime: string | Date; price: number; payment?: Payment;
 }
 export interface UserInfo {
