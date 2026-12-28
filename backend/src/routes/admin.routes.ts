@@ -25,7 +25,7 @@ import { getOwnerAgreementAdmin, publishOwnerAgreement } from "../controllers/on
 const router = Router();
 router.use(authMiddleware);
 
-router.get("/dashboard", requireRoles(UserRole.Admin), getDashboard);
+router.get("/dashboard", requireRoles(UserRole.Admin, UserRole.Owner, UserRole.Agent), getDashboard);
 router.get("/agents", requireRoles(UserRole.Admin), getAgents);
 router.post("/agents", requireRoles(UserRole.Admin), createAgent);
 router.patch("/agents/:id/availability", requireRoles(UserRole.Admin), updateAgentAvailability);
