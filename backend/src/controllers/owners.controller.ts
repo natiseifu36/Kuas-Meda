@@ -32,7 +32,10 @@ export const getPendingOwnersService = async (_req: Request, res: Response) => {
             id: true, field_name: true, field_location: true, hasFloodlights: true,
             capacity: true, size: true, onboardingStatus: true,
             assignedAgent: { select: { id: true, full_name: true } },
-            inspections: { orderBy: { inspectedAt: "desc" }, take: 1 },
+            inspections: {
+              orderBy: { inspectedAt: "desc" },
+              include: { agent: { select: { id: true, full_name: true } } },
+            },
           },
         },
       },
