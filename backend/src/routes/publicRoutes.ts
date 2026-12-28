@@ -20,7 +20,7 @@ router.get("/owner-agreement", async (_req, res) => {
     // before the final legal agreement wording is supplied and approved.
     const activeAgreement = agreement || await prisma.ownerAgreementTemplate.upsert({
       where: { version: "TEST-LOREM-1.0" },
-      update: {},
+      update: { isActive: true },
       create: {
         version: "TEST-LOREM-1.0",
         isActive: true,
@@ -38,7 +38,7 @@ router.get("/owner-agreement", async (_req, res) => {
           "By accepting this placeholder during testing, the user confirms only that they have viewed the temporary test text. This acceptance must not be treated as acceptance of the final owner agreement.",
           "",
           "END OF TEMPORARY TEST PLACEHOLDER"
-        ].join("\\n")
+        ].join("\n")
       },
       select: { version: true, content: true, approvedAt: true }
     });
