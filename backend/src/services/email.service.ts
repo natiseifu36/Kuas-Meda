@@ -4,6 +4,7 @@ interface EmailOptions {
   subject: string;
   html?: string;
   text?: string;
+  inlineImage?: { filename: string; contentType: string; contentBase64: string; contentId: string };
 }
 
 interface GoogleTokenResponse {
@@ -66,6 +67,7 @@ class EmailService {
     const from = (options.from || `Kuas-Meda <${user}>`).replace(/[\r\n]/g, " ").trim();
     const subject = encodeHeader(options.subject || "Kuas-Meda notification");
     const boundary = `kuasmeda_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const alternativeBoundary = `${boundary}_alternative`;
     const parts: string[] = [];
     if (options.text) {
       parts.push(
@@ -79,7 +81,20 @@ class EmailService {
     }
     if (!parts.length) throw new Error("Email must include a text or HTML body.");
 
-    const mimeMessage = [
+    const bodyParts = options.inlineImage
+      ? [
+          `--${boundary}`,
+          `Content-Type: multipart/alternative; boundary="${alternativeBoundary}"`,
+          "",
+          ...parts.map((part) => part.replaceAll(boundary, alternativeBoundary)),
+          `--${alternativeBoundary}--`,
+          `--${boundary}`,
+          `Content-Type: ${options.inlineImage.contentType}; name="${options.inlineImage.filename}"`,
+          "Content-Transfer-Encoding: base64",
+          `Content-ID: <${options.inlineImage.contentId}>`,
+          `Content-Disposition: inline; filename="${options.inlineImage.filename}"`,
+          "",
+          options.inlineImage.contentBase64.replace(/.{1,76}/g, "    const mimeMessage = [
       `From: ${from}`,
       `To: ${recipients.join(", ")}`,
       `Subject: ${subject}`,
@@ -88,6 +103,19 @@ class EmailService {
       "",
       ...parts,
       `--${boundary}--`,
+      "",
+    ].join("\r\n");\\r\\n").trim(),
+          `--${boundary}--`,
+        ]
+      : [...parts, `--${boundary}--`];
+    const mimeMessage = [
+      `From: ${from}`,
+      `To: ${recipients.join(", ")}`,
+      `Subject: ${subject}`,
+      "MIME-Version: 1.0",
+      `Content-Type: ${options.inlineImage ? "multipart/related" : "multipart/alternative"}; boundary="${boundary}"`,
+      "",
+      ...bodyParts,
       "",
     ].join("\r\n");
     const raw = Buffer.from(mimeMessage, "utf8").toString("base64url");
