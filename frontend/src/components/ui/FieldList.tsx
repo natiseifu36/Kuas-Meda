@@ -18,7 +18,8 @@ const FieldList: React.FC = () => {
     }
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        form.setFieldsValue({ fields: form.getFieldValue("fields").map((field: any, fieldIndex: number) =>
+        const currentFields = form.getFieldValue("fields") || [];
+        form.setFieldsValue({ fields: currentFields.map((field: any, fieldIndex: number) =>
           fieldIndex === index ? { ...field, field_latitude: Number(coords.latitude.toFixed(6)), field_longitude: Number(coords.longitude.toFixed(6)) } : field
         ) });
         message.success("Field coordinates added.");
