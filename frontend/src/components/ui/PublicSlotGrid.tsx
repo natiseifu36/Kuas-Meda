@@ -41,8 +41,10 @@ const PublicSlotGrid: React.FC<Props> = ({
       [...slots]
         .filter(
           (slot) =>
+            !slot.isBooked &&
+            (slot.customerCount ?? 0) < 2 &&
             new Date(slot.startTime).getTime() >=
-            now + 60 * 60 * 1000,
+              now + 60 * 60 * 1000,
         )
         .sort(
           (a, b) =>
@@ -181,7 +183,6 @@ const PublicSlotGrid: React.FC<Props> = ({
     <div>
       <div className="mb-4 flex flex-wrap gap-3 text-sm">
         <span className="text-green-700">● Available</span>
-        <span className="text-gray-600">● Booked</span>
         <span className="text-red-600">● Missed</span>
         <span className="text-amber-600">● We need opponents</span>
       </div>
@@ -234,7 +235,9 @@ const PublicSlotGrid: React.FC<Props> = ({
         ))}
         {visible.length === 0 && (
           <p className="col-span-full text-sm text-gray-500">
-            No slots currently need opponents for this date.
+            {opponentsOnly
+              ? "No slots currently need opponents for this date."
+              : "No available slots for this date."}
           </p>
         )}
       </div>
