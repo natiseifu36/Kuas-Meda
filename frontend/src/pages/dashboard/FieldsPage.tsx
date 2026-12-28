@@ -27,6 +27,8 @@ interface Field {
   size?: number;
   capacity?: number | null;
   hasFloodlights?: boolean;
+  hasShower?: boolean;
+  hasLockerRoom?: boolean;
   price: number;
   slotDurationMinutes?: number;
   minBookingSlots?: number;
@@ -273,11 +275,17 @@ const FieldsPage: React.FC = () => {
             <Form.Item name="hasFloodlights" valuePropName="checked" initialValue={false}>
               <Checkbox>Field has working floodlights</Checkbox>
             </Form.Item>
+            <Form.Item name="hasShower" valuePropName="checked" initialValue={false}>
+              <Checkbox>Shower facility available</Checkbox>
+            </Form.Item>
+            <Form.Item name="hasLockerRoom" valuePropName="checked" initialValue={false}>
+              <Checkbox>Locker room available</Checkbox>
+            </Form.Item>
             <Form.Item label="Price per hour (ETB)" name="price" rules={[{ required: true, type: "number", min: 1 }]}>
               <InputNumber min={1} className="w-full" />
             </Form.Item>
             <Form.Item label="Slot duration" name="slotDurationMinutes" rules={[{ required: true }]} initialValue={60}>
-              <Select options={[{value:15,label:"15 minutes"},{value:20,label:"20 minutes"},{value:30,label:"30 minutes"},{value:60,label:"1 hour"},{value:90,label:"1.5 hours"},{value:120,label:"2 hours"},{value:180,label:"3 hours"},{value:240,label:"4 hours"}]} />
+              <Select options={[{value:15,label:"15 minutes"},{value:20,label:"20 minutes"},{value:30,label:"30 minutes"},{value:45,label:"45 minutes"},{value:60,label:"1 hour"},{value:90,label:"1.5 hours"},{value:120,label:"2 hours"},{value:180,label:"3 hours"},{value:240,label:"4 hours"}]} />
             </Form.Item>
             <Form.Item label="Minimum slots per booking" name="minBookingSlots" rules={[{required:true,type:"number",min:1}]} initialValue={1}>
               <InputNumber min={1} className="w-full" />
