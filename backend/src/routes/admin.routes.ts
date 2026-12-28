@@ -8,6 +8,7 @@ import {
   createAgent,
   updateAgentAvailability,
   updateAgentLocation,
+  resetAgentPassword,
 } from "../controllers/admin.controller";
 import {
   getPendingOwnersService,
@@ -30,6 +31,7 @@ router.get("/agents", requireRoles(UserRole.Admin), getAgents);
 router.post("/agents", requireRoles(UserRole.Admin), createAgent);
 router.patch("/agents/:id/availability", requireRoles(UserRole.Admin), updateAgentAvailability);
 router.patch("/agents/:id/location", requireRoles(UserRole.Admin), updateAgentLocation);
+router.post("/agents/:id/reset-password", requireRoles(UserRole.Admin), resetAgentPassword);
 router.get("/fields", requireRoles(UserRole.Admin, UserRole.Owner), getFieldsWithBookingStatus);
 router.get(
   "/fields/slots/:fieldId",
