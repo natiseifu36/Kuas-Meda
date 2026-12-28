@@ -35,11 +35,10 @@ const Banner: React.FC = () => {
           <div className="absolute inset-0 bg-linear-to-r from-black/70 via-black/40 to-black/60 flex items-center">
             <div className="max-w-7xl mx-auto px-6 text-white">
               <h1 className="text-4xl md:text-6xl font-bold leading-tight mb-6">
-                Book Your Match <br /> Under the Lights
+                Find Your Field <br /> Book Your Match
               </h1>
               <p className="text-lg md:text-xl mb-8 text-gray-200 max-w-xl">
-                Find the perfect football field near you and reserve your spot
-                in seconds.
+                Choose an available football field and reserve your match in advance.
               </p>
               <Link to="/booknow">
                 <Button
