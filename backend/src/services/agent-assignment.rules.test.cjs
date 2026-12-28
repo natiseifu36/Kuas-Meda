@@ -22,3 +22,11 @@ test("leaves assignment pending when field coordinates or agents are unavailable
   assert.equal(findNearestAgentId(null, null, [{ id: "a", agentLatitude: 8, agentLongitude: 38 }]), null);
   assert.equal(findNearestAgentId(8, 38, []), null);
 });
+
+test("does not assign an agent marked unavailable", () => {
+  const agents = [
+    { id: "unavailable-nearest", agentLatitude: 8.98, agentLongitude: 38.75, agentAvailableForInspections: false },
+    { id: "available-farther", agentLatitude: 9.01, agentLongitude: 38.79, agentAvailableForInspections: true },
+  ];
+  assert.equal(findNearestAgentId(8.98, 38.75, agents), "available-farther");
+});
