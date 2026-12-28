@@ -100,3 +100,11 @@ Verification for this follow-on audit is tracked by GitHub Actions on the curren
 - `server.ts` runs that seed only when `NODE_ENV=test` and `KUAS_MEDA_TEST_MODE=true`. Production startup never runs it.
 - The test service still needs these three environment values added directly in Render before its next deploy: `DATABASE_URL` and `DIRECT_URL` pointing to the `kuas_meda_test` database on branch `br-withered-credit-ahbbqp1x`, and a test-only `JWT_SECRET`. Do not use the production branch or production database.
 - Once connected, test login accounts are seeded automatically: `admin.test@kuas-meda.test`, `agent.test@kuas-meda.test`, `owner.approved@kuas-meda.test`, and `owner.pending@kuas-meda.test`. The shared test password is `KuasMedaTest!2026`.
+
+
+### Test startup smoke checks
+
+- Added a test-only startup runner that executes after synthetic data seeding and before the test API begins listening.
+- It checks Admin/Agent/approved-Owner login, confirms pending Owners are blocked, verifies two consecutive slots can be reserved and confirmed, verifies the 60-second OTP resend cooldown, verifies opponent matching at half price for both customers, and confirms a third customer cannot join the full slot.
+- Smoke tests use dedicated slots and synthetic emails, clean up their own temporary bookings/payments/locks, and do not touch the sample records intended for dashboard viewing.
+- These checks run only when both test-mode environment flags are enabled. They have passed TypeScript compilation and the repository's unit-test/build pipeline; they will execute against the live isolated database when the test Render service is redeployed with its three required secret settings.
