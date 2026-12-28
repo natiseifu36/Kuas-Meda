@@ -204,7 +204,6 @@ const PublicBookingPage: React.FC = () => {
               slots={slots}
               minBookingSlots={selectedField.minBookingSlots}
               maxBookingSlots={selectedField.maxBookingSlots}
-              pricePerHour={selectedField.price}
               slotDurationMinutes={selectedField.slotDurationMinutes}
               onBook={(slotIds) => handleBookSlot(selectedField.id, slotIds)}
             />
