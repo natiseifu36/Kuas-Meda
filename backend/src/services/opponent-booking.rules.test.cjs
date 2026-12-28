@@ -31,6 +31,16 @@ test("pending booking or OTP lock is unavailable", () => {
   assert.equal(getPublicSlotState([{ status: "confirmed", needsOpponents: true }], true, true).isOpponentJoinable, false);
 });
 
+test("pending reservations block a slot but are not counted as confirmed customers", () => {
+  const state = getPublicSlotState([
+    { status: "confirmed", needsOpponents: true },
+    { status: "pending", needsOpponents: false },
+  ], false, true);
+  assert.equal(state.isBooked, true);
+  assert.equal(state.isOpponentJoinable, false);
+  assert.equal(state.customerCount, 1);
+});
+
 test("two confirmed customers make the slot fully booked and not joinable", () => {
   const state = getPublicSlotState([
     { status: "confirmed", needsOpponents: false },
