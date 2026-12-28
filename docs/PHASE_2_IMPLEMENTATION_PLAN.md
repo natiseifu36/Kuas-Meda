@@ -45,7 +45,7 @@ Branch: `kuas-meda/completion-audit`
 
 - GitHub CI completed successfully on the backend onboarding-rule commit `06cfd7e8d3f14e9a8c9e3cf4468702bb56509a50`, including Prisma validation, backend typecheck, backend tests, frontend lint, and frontend production build.
 - Netlify built the frontend preview successfully for commit `19fe0f31439601a30657446604603e4e17dae420`; this preview is not the production site.
-- Latest small frontend validation commits are still being checked by GitHub CI.
+- GitHub CI and Phase 1 validation both completed successfully on the latest code commit `19fe0f31439601a30657446604603e4e17dae420`, including frontend lint/build, Prisma validation, backend typecheck, and backend tests.
 - No live browser-to-API end-to-end test has been claimed. Render production is intentionally not deployed, and the new database migrations have not been applied to production. Physical inspection, paper signature collection, and in-person training can only be verified during real agent visits.
 - Before opening owner registration, an admin must paste and publish the actual approved legal agreement text. No legal wording has been invented or supplied in this implementation.
 - For automatic agent assignment, admin must enter each agent's service-base coordinates and mark them available. Owners should use the field-location capture control while physically at the field; if coordinates are unavailable, admin assignment is the fallback.
