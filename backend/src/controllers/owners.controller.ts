@@ -32,6 +32,7 @@ export const getPendingOwnersService = async (_req: Request, res: Response) => {
         paperAgreementSignedAt: true,
         trainingCompletedAt: true,
         trainedEmployeeCount: true,
+        onboardingCompletedByAgent: { select: { id: true, full_name: true } },
         fields: {
           select: {
             id: true, field_name: true, field_location: true, hasFloodlights: true, hasShower: true, hasLockerRoom: true,
