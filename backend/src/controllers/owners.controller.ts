@@ -94,6 +94,7 @@ export const approveOwner = async (req: Request, res: Response) => {
       select: {
         id: true, full_name: true, email: true,
         inspectionVerifiedAt: true, agreementAcceptedAt: true,
+        onlineAgreementAcceptedAt: true, onlineAgreementVersion: true,
         paperAgreementSignedAt: true, trainingCompletedAt: true, trainedEmployeeCount: true,
       },
     });
@@ -114,6 +115,9 @@ export const approveOwner = async (req: Request, res: Response) => {
         fields: fieldBlockers,
       });
     }
+    if (!owner.onlineAgreementAcceptedAt || !owner.onlineAgreementVersion) {
+      return res.status(409).json({ message: "The owner must accept the active online agreement during registration before final approval." });
+    }
     if (!owner.paperAgreementSignedAt) {
       return res.status(409).json({ message: "The agent must record the owner's signed paper agreement before final approval." });
     }
@@ -125,7 +129,7 @@ export const approveOwner = async (req: Request, res: Response) => {
     const hashedPassword = await hashPassword(otp);
     const updated = await prisma.$transaction(async (tx) => {
       const result = await tx.user.updateMany({
-        where: { id: ownerId, role: "Owner", approval: "pending", paperAgreementSignedAt: { not: null }, trainingCompletedAt: { not: null }, trainedEmployeeCount: 2 },
+        where: { id: ownerId, role: "Owner", approval: "pending", onlineAgreementAcceptedAt: { not: null }, paperAgreementSignedAt: { not: null }, trainingCompletedAt: { not: null }, trainedEmployeeCount: 2 },
         data: { approval: "approved", password: hashedPassword, first_login: true, inspectionVerifiedAt: new Date() },
       });
       if (result.count) {
