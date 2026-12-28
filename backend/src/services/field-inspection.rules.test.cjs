@@ -4,6 +4,8 @@ const { compareFieldInspection } = require("./field-inspection.rules.cjs");
 
 const submitted = {
   hasFloodlights: true,
+  hasShower: true,
+  hasLockerRoom: false,
   capacity: 6,
   size: 5,
   openingHour: 8,
@@ -12,6 +14,13 @@ const submitted = {
 
 test("passes when every inspected facility detail matches registration", () => {
   assert.deepEqual(compareFieldInspection(submitted, { ...submitted }), []);
+});
+
+test("detects shower and locker room mismatches", () => {
+  assert.deepEqual(
+    compareFieldInspection(submitted, { ...submitted, hasShower: false, hasLockerRoom: true }),
+    ["shower availability", "locker room availability"],
+  );
 });
 
 test("detects floodlight mismatch", () => {
