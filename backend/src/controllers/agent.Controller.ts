@@ -98,9 +98,10 @@ export const getAssignedFieldInspections = async (req: AuthRequest, res: Respons
       where: { assignedAgentId: agentId, onboardingStatus: { in: [
         FieldOnboardingStatus.INSPECTION_IN_PROGRESS,
         FieldOnboardingStatus.CHANGES_REQUIRED,
+        FieldOnboardingStatus.INSPECTED,
       ] } },
       include: {
-        owner: { select: { id: true, full_name: true, email: true, phone: true } },
+        owner: { select: { id: true, full_name: true, email: true, phone: true, paperAgreementSignedAt: true, trainingCompletedAt: true, trainedEmployeeCount: true } },
         inspections: { orderBy: { inspectedAt: "desc" }, take: 1 },
       },
       orderBy: { createdAt: "asc" },
