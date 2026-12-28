@@ -5,6 +5,7 @@ import otpService from "../services/otp.service";
 import emailService from "../services/email.service";
 import { hashPassword } from "../config/hash";
 import { FieldInspectionStatus, FieldOnboardingStatus } from "@prisma/client";
+const { getOwnerApprovalBlockers } = require("../services/owner-approval.rules.cjs");
 
 export interface PendingOwner {
   id: string;
@@ -91,15 +92,11 @@ export const approveOwner = async (req: Request, res: Response) => {
         inspections: { orderBy: { inspectedAt: "desc" }, take: 1, select: { status: true } },
       },
     });
-    const allFieldsPassed = fields.length > 0 &&
-      fields.every((field) => field.inspections[0]?.status === FieldInspectionStatus.PASSED);
-    if (!allFieldsPassed) {
+    const fieldBlockers = getOwnerApprovalBlockers(fields);
+    if (fieldBlockers.length) {
       return res.status(409).json({
-        message: "Every registered field must have a latest passing physical inspection before owner approval.",
-        fields: fields.map((field) => ({
-          fieldId: field.id,
-          inspectionStatus: field.inspections[0]?.status ?? "NOT_INSPECTED",
-        })),
+        message: "Every registered field must be in the inspected state and have a latest passing physical inspection before owner approval.",
+        fields: fieldBlockers,
       });
     }
     if (!owner.agreementAcceptedAt) {
@@ -239,8 +236,9 @@ export const approveInspectedField = async (req: Request, res: Response) => {
     if (field.owner.role !== "Owner" || field.owner.approval !== "approved") {
       return res.status(409).json({ message: "The owner must be approved before approving an additional field." });
     }
-    if (field.inspections[0]?.status !== FieldInspectionStatus.PASSED) {
-      return res.status(409).json({ message: "The field's latest physical inspection must pass first." });
+    if (field.onboardingStatus !== FieldOnboardingStatus.INSPECTED ||
+        field.inspections[0]?.status !== FieldInspectionStatus.PASSED) {
+      return res.status(409).json({ message: "The field must remain in the inspected state and have a latest passing physical inspection first." });
     }
     const updated = await prisma.field.update({
       where: { id: fieldId },
