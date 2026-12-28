@@ -89,6 +89,7 @@ export const approveOwner = async (req: Request, res: Response) => {
       where: { ownerId },
       select: {
         id: true,
+        onboardingStatus: true,
         inspections: { orderBy: { inspectedAt: "desc" }, take: 1, select: { status: true } },
       },
     });
