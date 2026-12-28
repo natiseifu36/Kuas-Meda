@@ -128,7 +128,7 @@ export class BookingOtpService {
       }
       const safeReason = providerMessage.replace(/\s+/g, " ").slice(0, 240);
       throw new Error(safeReason
-        ? `Email provider rejected the booking code: ${safeReason}`
+        ? `Gmail could not send the booking code: ${safeReason}`
         : "We couldn't send your booking code because the email provider rejected the request. Please try again shortly.");
     }
     return { requestId: request.id, codeExpiresInSeconds: 600, resendAfterSeconds: 60, ...(isTestOtpMode ? { testCode: code } : {}) };
@@ -176,7 +176,7 @@ export class BookingOtpService {
       console.error("Booking OTP resend failed:", error);
       const providerMessage = error instanceof Error ? error.message.replace(/\s+/g, " ").slice(0, 240) : "";
       throw new Error(providerMessage
-        ? `Email provider rejected the new code: ${providerMessage}. Your previous code is still valid.`
+        ? `Gmail could not send the new booking code: ${providerMessage}. Your previous code is still valid.`
         : "We couldn't send the new email. Your previous code is still valid. Please try again.");
     }
     return { requestId, codeExpiresInSeconds: 600, resendAfterSeconds: 60, ...(isTestOtpMode ? { testCode: code } : {}) };
