@@ -17,6 +17,40 @@ export const getDashboard = async (req: Request, res: Response) => {
     todayUtc.setUTCDate(todayUtc.getUTCDate() - todayUtc.getUTCDay());
     const startOfWeek = getDayBounds(todayUtc.toISOString().slice(0, 10)).startOfDay;
 
+    const userId = (req as any).user?.id;
+    if (role !== UserRole.Admin) {
+      if (!userId || ![UserRole.Owner, UserRole.Agent].includes(role)) {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
+      const fields = await prisma.field.findMany({
+        where: role === UserRole.Owner ? { ownerId: userId } : { assignedAgentId: userId },
+        select: { id: true },
+      });
+      const fieldIds = fields.map((field) => field.id);
+      const [totalSlotsToday, bookedSlotsToday, missedSlotsToday, totalIssues, inProgressIssues, resolvedIssues, confirmedPayments] = await Promise.all([
+        prisma.slot.count({ where: { fieldId: { in: fieldIds }, startTime: { gte: startOfToday, lt: endOfToday } } }),
+        prisma.slot.count({ where: { fieldId: { in: fieldIds }, startTime: { gte: startOfToday, lt: endOfToday }, userId: { not: null } } }),
+        prisma.slot.count({ where: { fieldId: { in: fieldIds }, startTime: { gte: startOfToday, lt: endOfToday }, endTime: { lte: now }, userId: null } }),
+        prisma.issue.count({ where: role === UserRole.Owner ? { fieldId: { in: fieldIds } } : { agentId: userId } }),
+        prisma.issue.count({ where: { ...(role === UserRole.Owner ? { fieldId: { in: fieldIds } } : { agentId: userId }), status: IssueStatus.IN_PROGRESS } }),
+        prisma.issue.count({ where: { ...(role === UserRole.Owner ? { fieldId: { in: fieldIds } } : { agentId: userId }), status: IssueStatus.RESOLVED } }),
+        role === UserRole.Owner
+          ? prisma.payment.aggregate({ _sum: { total: true }, where: { status: "CONFIRMED", booking: { field: { ownerId: userId } } } })
+          : Promise.resolve({ _sum: { total: null } }),
+      ]);
+
+      return res.json({
+        role,
+        owners: { total: 0, approved: 0, pending: 0, rejected: 0 },
+        fields: { totalFields: fields.length, registeredToday: 0, booked: bookedSlotsToday, notBooked: Math.max(0, totalSlotsToday - bookedSlotsToday - missedSlotsToday) },
+        bookings: { totalSlotsToday, bookedToday: bookedSlotsToday, unBookedToday: Math.max(0, totalSlotsToday - bookedSlotsToday - missedSlotsToday), missedToday: missedSlotsToday },
+        issues: { totalIssues, resolved: resolvedIssues, inProgress: inProgressIssues },
+        payments: { todayIncome: 0, weekIncome: 0, totalIncome: confirmedPayments._sum.total ?? 0, profit: 0 },
+        agents: { totalAgents: 0, assignedToday: 0, topAgent: null },
+      });
+    }
+
     const [
       totalOwners, approvedOwners, pendingOwners, rejectedOwners,
       totalFields, registeredToday,
