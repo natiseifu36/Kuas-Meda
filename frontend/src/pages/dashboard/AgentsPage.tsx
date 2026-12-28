@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Form, Input, InputNumber, Modal, Table, Tag, Typography, message } from "antd";
+import { Alert, Button, Form, Input, InputNumber, Modal, Switch, Table, Tag, Typography, message } from "antd";
 import baseAPI from "../../api/baseAPI";
 
 interface Agent {
@@ -11,6 +11,7 @@ interface Agent {
   createdAt?: string;
   agentLatitude?: number | null;
   agentLongitude?: number | null;
+  agentAvailableForInspections: boolean;
 }
 
 export default function AgentsPage() {
@@ -33,6 +34,16 @@ export default function AgentsPage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const setAvailability = async (agent: Agent, available: boolean) => {
+    try {
+      await baseAPI.patch(`/admin/agents/${agent.id}/availability`, { available });
+      setAgents((current) => current.map((item) => item.id === agent.id ? { ...item, agentAvailableForInspections: available } : item));
+      message.success(available ? "Agent available for new inspections." : "Agent marked unavailable.");
+    } catch (error: any) {
+      message.error(error.response?.data?.message || "Could not update agent availability.");
+    }
+  };
 
   const create = async (values: any) => {
     setSaving(true);
@@ -58,6 +69,7 @@ export default function AgentsPage() {
     { title: "Email", dataIndex: "email", key: "email" },
     { title: "Phone", dataIndex: "phone", key: "phone" },
     { title: "Base coordinates", key: "coordinates", render: (_: unknown, agent: Agent) => agent.agentLatitude != null && agent.agentLongitude != null ? `${agent.agentLatitude}, ${agent.agentLongitude}` : "Not set — manual assignment only" },
+    { title: "Available for inspections", key: "availability", render: (_: unknown, agent: Agent) => <Switch checked={agent.agentAvailableForInspections} onChange={(checked) => void setAvailability(agent, checked)} /> },
     { title: "Role", dataIndex: "role", key: "role", render: () => <Tag color="blue">Agent</Tag> },
     { title: "Joined", dataIndex: "createdAt", key: "createdAt", render: (value?: string) => value ? new Date(value).toLocaleDateString() : "—" },
   ];
