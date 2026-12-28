@@ -182,6 +182,7 @@ const PaymentPage: React.FC = () => {
             totalProfit: 0,
             totalTransactions: 0,
             pendingTransactions: 0,
+            failedTransactions: 0,
             details: [],
           };
         }
@@ -194,6 +195,8 @@ const PaymentPage: React.FC = () => {
           acc[fieldKey].totalTransactions += 1;
         } else if (normalizeStatus(curr.status) === "PENDING") {
           acc[fieldKey].pendingTransactions += 1;
+        } else if (normalizeStatus(curr.status) === "FAILED") {
+          acc[fieldKey].failedTransactions += 1;
         }
         acc[fieldKey].details.push(curr);
 
@@ -208,6 +211,7 @@ const PaymentPage: React.FC = () => {
           totalProfit: number;
           totalTransactions: number;
           pendingTransactions: number;
+          failedTransactions: number;
           details: Payment[];
         }
       >,
@@ -301,6 +305,11 @@ const PaymentPage: React.FC = () => {
       title: "Pending",
       dataIndex: "pendingTransactions",
       key: "pendingTransactions",
+    },
+    {
+      title: "Failed",
+      dataIndex: "failedTransactions",
+      key: "failedTransactions",
     },
     {
       title: "Confirmed Profit",
