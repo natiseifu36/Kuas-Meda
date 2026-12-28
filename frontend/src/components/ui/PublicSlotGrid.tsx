@@ -33,8 +33,14 @@ const PublicSlotGrid: React.FC<Props> = ({
   slotDurationMinutes = 60,
 }) => {
   const [selected, setSelected] = useState<string[]>([]);
+  const [now, setNow] = useState(() => Date.now());
   const [opponentsOnly, setOpponentsOnly] = useState(false);
   const [selectionNotice, setSelectionNotice] = useState("");
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   const ordered = useMemo(
     () =>
@@ -42,14 +48,14 @@ const PublicSlotGrid: React.FC<Props> = ({
         .filter(
           (slot) =>
             new Date(slot.startTime).getTime() >=
-            Date.now() + 60 * 60 * 1000,
+            now + 60 * 60 * 1000,
         )
         .sort(
           (a, b) =>
             new Date(a.startTime).getTime() -
             new Date(b.startTime).getTime(),
         ),
-    [slots],
+    [slots, now],
   );
 
   useEffect(() => {
