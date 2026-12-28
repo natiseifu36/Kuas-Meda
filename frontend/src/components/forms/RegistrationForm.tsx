@@ -1,7 +1,6 @@
 // frontend/src/components/forms/RegistrationForm.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Form, Button, Steps, message, Modal, Checkbox, Alert, Typography } from "antd";
-import { useCallback } from "react";
 import baseAPI from "../../api/baseAPI";
 import UserField from "../ui/UserList";
 import FieldList from "../ui/FieldList";
