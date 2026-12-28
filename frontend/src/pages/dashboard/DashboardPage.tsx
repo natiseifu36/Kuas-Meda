@@ -148,6 +148,14 @@ export default function DashboardPage() {
     const stats = getFieldStats();
     cards.push(
       {
+        title: "Field Inspections",
+        link: "/dashboard/inspections",
+        stats: [
+          { label: "Workflow", value: "Inspect and verify" },
+          { label: "Owner visit", value: "Agreement + training" },
+        ],
+      },
+      {
         title: "Assigned Fields",
         link: "/dashboard/fields",
         stats: [
