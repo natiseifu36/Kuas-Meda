@@ -257,7 +257,7 @@ export class BookingOtpService {
       if (!qrResponse.ok) throw new Error(`QR service returned HTTP ${qrResponse.status}`);
       const qrBase64 = Buffer.from(await qrResponse.arrayBuffer()).toString("base64");
       const booking = result.booking;
-      const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", \`"\`: "&quot;", "'": "&#39;" }[char] || char));
+      const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[char] || char));
       const slotRows = (booking.slots || []).map((item: any) => {
         const start = new Date(item.slot.startTime).toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa", dateStyle: "medium", timeStyle: "short" });
         const end = new Date(item.slot.endTime).toLocaleTimeString("en-GB", { timeZone: "Africa/Addis_Ababa", hour: "2-digit", minute: "2-digit" });
