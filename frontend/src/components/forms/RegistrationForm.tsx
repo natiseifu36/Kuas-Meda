@@ -12,7 +12,7 @@ const RegistrationForm: React.FC = () => {
   const [formData, setFormData] = useState<any>({}); // <-- store step values
 
   useEffect(() => {
-    form.setFieldsValue({ fields: [{ hasFloodlights: false }] });
+    form.setFieldsValue({ fields: [{ hasFloodlights: false, hasShower: false, hasLockerRoom: false, slotDurationMinutes: 60, minBookingSlots: 1, maxBookingSlots: 4 }] });
   }, [form]);
 
   const stepItems = [
