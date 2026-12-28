@@ -19,7 +19,7 @@ export const generateSlotsForOwner = async (ownerId: string) => {
   }
 };
 
-/** Generate hourly slots for one field on one Ethiopia calendar day. */
+/** Generate owner-configured duration slots for one field on one Ethiopia calendar day. */
 export async function generateSlotsForFieldOnDate(
   field: {
     id: string;
@@ -37,8 +37,8 @@ export async function generateSlotsForFieldOnDate(
   const breakEnd = field.break_end ? timeFieldHour(field.break_end) : undefined;
 
   const durationMinutes = field.slotDurationMinutes ?? 60;
-  if (!Number.isInteger(durationMinutes) || ![15, 20, 30, 60, 90, 120, 180, 240].includes(durationMinutes)) {
-    throw new Error("Slot duration must be 15, 20, 30, 60, 90, 120, 180, or 240 minutes.");
+  if (!Number.isInteger(durationMinutes) || ![15, 20, 30, 45, 60, 90, 120, 180, 240].includes(durationMinutes)) {
+    throw new Error("Slot duration must be 15, 20, 30, 45, 60, 90, 120, 180, or 240 minutes.");
   }
   const slotData: { fieldId: string; startTime: Date; endTime: Date }[] = [];
   const openingMinute = openingHour * 60;
