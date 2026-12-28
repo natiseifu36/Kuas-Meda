@@ -1,7 +1,6 @@
 // frontend/src/components/forms/PublicIssueModal.tsx
 import React, { useEffect, useState } from "react";
-import { Modal, Form, Input, Select, Upload, Button, message } from "antd";
-import { UploadOutlined } from "@ant-design/icons";
+import { Modal, Form, Input, Select, Button, message } from "antd";
 import { createIssue } from "../../api/issueApi";
 import dayjs from "dayjs";
 import {
@@ -86,13 +85,13 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
         <Form.Item
           label="Your Email"
           name="email"
-          rules={[{ required: true, message: "Email is required" }]}
+          rules={[{ required: true, type: "email", message: "Enter a valid email address." }]}
         >
           <Input placeholder="Enter your email" />
         </Form.Item>
 
-        <Form.Item label="Phone Number" name="phone">
-          <Input placeholder="Optional phone number" />
+        <Form.Item label="Phone Number" name="phone" rules={[{ pattern: /^(\\+251|0)9\\d{8}$/, message: "Use 09XXXXXXXX or +2519XXXXXXXX." }]}>
+          <Input placeholder="Optional phone number" maxLength={13} />
         </Form.Item>
 
         <Form.Item
@@ -153,11 +152,6 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
           </Select>
         </Form.Item>
 
-        <Form.Item name="attachments" label="Attachments">
-          <Upload>
-            <Button icon={<UploadOutlined />}>Upload File</Button>
-          </Upload>
-        </Form.Item>
 
         <Button
           type="primary"
