@@ -14,9 +14,7 @@ class EmailService {
     const appPassword = process.env.GMAIL_APP_PASSWORD;
 
     if (!user || !appPassword) {
-      throw new Error(
-        "Gmail email is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in the backend environment.",
-      );
+      throw new Error("Gmail email is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in the backend environment.");
     }
 
     const transporter = nodemailer.createTransport({
@@ -26,7 +24,7 @@ class EmailService {
       auth: { user, pass: appPassword.replace(/\s/g, "") },
     });
 
-    const from = options.from || \`Kuas-Meda <\${user}>\`;
+    const from = options.from || "Kuas-Meda <" + user + ">";
     return transporter.sendMail({
       from,
       to: options.to,
