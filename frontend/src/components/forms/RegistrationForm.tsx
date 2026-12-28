@@ -111,6 +111,11 @@ const RegistrationForm: React.FC = () => {
               message="Agent assignment uses the football field location. Add latitude and longitude when available for accurate nearest-agent matching; if omitted, an administrator will assign an agent." />
             <div className="rounded-xl border border-gray-200 dark:border-slate-600 p-4 space-y-3">
               <Typography.Text strong>Terms and Agreement</Typography.Text>
+              {agreement?.version.startsWith("TEST-LOREM-") && (
+                <Alert type="warning" showIcon
+                  message="Temporary test agreement"
+                  description="This Lorem Ipsum text is only a placeholder to test registration. It is not a legal agreement and will be replaced after the final terms are prepared." />
+              )}
               <div><Button onClick={() => { setAgreementViewed(true); setAgreementOpen(true); }} loading={agreementLoading} disabled={!agreement}>
                 Read temporary test agreement
               </Button></div>
