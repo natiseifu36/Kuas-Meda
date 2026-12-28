@@ -21,12 +21,12 @@ interface GmailSendResponse {
 }
 
 function encodeBase64Lines(value: string): string {
-  return Buffer.from(value, "utf8").toString("base64").replace(/.{1,76}/g, "$&\r\n").trim();
+  return Buffer.from(value, "utf8").toString("base64").match(/.{1,76}/g)?.join("\r\n") || "";
 }
 
 function encodeHeader(value: string): string {
   const clean = value.replace(/[\r\n]/g, " ").trim();
-  return `=?UTF-8?B?${Buffer.from(clean, "utf8").toString("base64")}?=`;
+  return `=?UTF-8?B?${Buffer.from(clean, "utf8").toString("base64")}?`;
 }
 
 class EmailService {
@@ -37,22 +37,14 @@ class EmailService {
     const refreshToken = process.env.GMAIL_REFRESH_TOKEN?.trim();
 
     if (!user || !clientId || !clientSecret || !refreshToken) {
-      throw new Error(
-        "Gmail API is not configured. Set GMAIL_USER, GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, and GMAIL_REFRESH_TOKEN in the backend environment.",
-      );
+      throw new Error("Gmail API is not configured. Set GMAIL_USER, GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, and GMAIL_REFRESH_TOKEN in the backend environment.");
     }
 
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: clientId,
-        client_secret: clientSecret,
-        refresh_token: refreshToken,
-        grant_type: "refresh_token",
-      }),
+      body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: "refresh_token" }),
     });
-
     const tokenData = (await tokenResponse.json()) as GoogleTokenResponse;
     if (!tokenResponse.ok || !tokenData.access_token) {
       const reason = tokenData.error_description || tokenData.error || `HTTP ${tokenResponse.status}`;
@@ -60,8 +52,7 @@ class EmailService {
     }
 
     const recipients = (Array.isArray(options.to) ? options.to : [options.to])
-      .map((address) => address.replace(/[\r\n]/g, "").trim())
-      .filter(Boolean);
+      .map((address) => address.replace(/[\r\n]/g, "").trim()).filter(Boolean);
     if (!recipients.length) throw new Error("At least one valid email recipient is required.");
 
     const from = (options.from || `Kuas-Meda <${user}>`).replace(/[\r\n]/g, " ").trim();
@@ -70,14 +61,10 @@ class EmailService {
     const alternativeBoundary = `${boundary}_alternative`;
     const parts: string[] = [];
     if (options.text) {
-      parts.push(
-        `--${boundary}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encodeBase64Lines(options.text)}`,
-      );
+      parts.push(`--${alternativeBoundary}\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encodeBase64Lines(options.text)}`);
     }
     if (options.html) {
-      parts.push(
-        `--${boundary}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encodeBase64Lines(options.html)}`,
-      );
+      parts.push(`--${alternativeBoundary}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${encodeBase64Lines(options.html)}`);
     }
     if (!parts.length) throw new Error("Email must include a text or HTML body.");
 
@@ -86,7 +73,7 @@ class EmailService {
           `--${boundary}`,
           `Content-Type: multipart/alternative; boundary="${alternativeBoundary}"`,
           "",
-          ...parts.map((part) => part.replaceAll(boundary, alternativeBoundary)),
+          ...parts,
           `--${alternativeBoundary}--`,
           `--${boundary}`,
           `Content-Type: ${options.inlineImage.contentType}; name="${options.inlineImage.filename}"`,
@@ -94,20 +81,11 @@ class EmailService {
           `Content-ID: <${options.inlineImage.contentId}>`,
           `Content-Disposition: inline; filename="${options.inlineImage.filename}"`,
           "",
-          options.inlineImage.contentBase64.replace(/.{1,76}/g, "    const mimeMessage = [
-      `From: ${from}`,
-      `To: ${recipients.join(", ")}`,
-      `Subject: ${subject}`,
-      "MIME-Version: 1.0",
-      `Content-Type: multipart/alternative; boundary="${boundary}"`,
-      "",
-      ...parts,
-      `--${boundary}--`,
-      "",
-    ].join("\r\n");\\r\\n").trim(),
+          encodeBase64Lines(Buffer.from(options.inlineImage.contentBase64, "base64").toString("binary")),
           `--${boundary}--`,
         ]
-      : [...parts, `--${boundary}--`];
+      : [...parts.map((part) => part.replaceAll(alternativeBoundary, boundary)), `--${boundary}--`];
+
     const mimeMessage = [
       `From: ${from}`,
       `To: ${recipients.join(", ")}`,
@@ -122,13 +100,9 @@ class EmailService {
 
     const sendResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${tokenData.access_token}`,
-        "Content-Type": "application/json",
-      },
+      headers: { Authorization: `Bearer ${tokenData.access_token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ raw }),
     });
-
     if (!sendResponse.ok) {
       const detail = (await sendResponse.text()).replace(/\s+/g, " ").slice(0, 300);
       throw new Error(`Gmail API rejected the message (HTTP ${sendResponse.status}): ${detail}`);
