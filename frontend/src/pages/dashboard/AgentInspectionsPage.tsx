@@ -12,6 +12,8 @@ interface InspectionField {
   size: number;
   capacity: number | null;
   hasFloodlights: boolean;
+  hasShower: boolean;
+  hasLockerRoom: boolean;
   opening_time: string;
   closing_time: string;
   onboardingStatus: string;
@@ -96,6 +98,8 @@ export default function AgentInspectionsPage() {
                 <Descriptions.Item label="Registered capacity">{field.capacity ?? "Not supplied"}</Descriptions.Item>
                 <Descriptions.Item label="Registered field size">{field.size}</Descriptions.Item>
                 <Descriptions.Item label="Floodlights">{field.hasFloodlights ? "Yes" : "No"}</Descriptions.Item>
+                <Descriptions.Item label="Shower">{field.hasShower ? "Yes" : "No"}</Descriptions.Item>
+                <Descriptions.Item label="Locker room">{field.hasLockerRoom ? "Yes" : "No"}</Descriptions.Item>
                 <Descriptions.Item label="Working hours">{String(hourOf(field.opening_time)).padStart(2, "0")}:00 – {String(hourOf(field.closing_time)).padStart(2, "0")}:00</Descriptions.Item>
               </Descriptions>
               {field.inspections[0]?.discrepancyNotes && (
@@ -120,6 +124,12 @@ export default function AgentInspectionsPage() {
                   { value: true, label: "Yes — working floodlights are installed" },
                   { value: false, label: "No — working floodlights are not installed" },
                 ]} />
+              </Form.Item>
+              <Form.Item name="verifiedHasShower" label="Is a shower facility available and usable?" rules={[{ required: true, message: "Verify and select yes or no." }]}>
+                <Select placeholder="Select verified result" options={[{ value: true, label: "Yes" }, { value: false, label: "No" }]} />
+              </Form.Item>
+              <Form.Item name="verifiedHasLockerRoom" label="Is a locker room available and usable?" rules={[{ required: true, message: "Verify and select yes or no." }]}>
+                <Select placeholder="Select verified result" options={[{ value: true, label: "Yes" }, { value: false, label: "No" }]} />
               </Form.Item>
               <div className="grid grid-cols-2 gap-3">
                 <Form.Item name="verifiedCapacity" label="Verified capacity (persons)" rules={[{required:true,type:"number",min:1,message:"Enter the capacity you physically verified."}]}>
