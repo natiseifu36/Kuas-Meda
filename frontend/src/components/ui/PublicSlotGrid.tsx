@@ -45,7 +45,6 @@ const PublicSlotGrid: React.FC<Props> = ({
       [...slots]
         .filter(
           (slot) =>
-            !slot.isBooked &&
             !slot.isMissed &&
             (slot.customerCount ?? 0) < 2 &&
             new Date(slot.startTime).getTime() >=
@@ -215,6 +214,7 @@ const PublicSlotGrid: React.FC<Props> = ({
       <div className="mb-3 flex flex-wrap gap-3 text-sm">
         <span className="text-green-700">● Available</span>
         <span className="text-amber-600">● We need opponents</span>
+        <span className="text-gray-500">● Booked</span>
       </div>
 
       <p className="mb-3 text-sm">
