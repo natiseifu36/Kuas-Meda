@@ -8,6 +8,13 @@ import { calculateBookingTotals } from "./booking-pricing";
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
 const MINIMUM_NOTICE_MS = 60 * 60 * 1000;
+const isTestOtpMode = process.env.NODE_ENV === "test" && process.env.KUAS_MEDA_TEST_MODE === "true";
+function generateBookingOtp() {
+  if (!isTestOtpMode) return otpGenerator.generateOtp(6);
+  const testCode = process.env.BOOKING_OTP_TEST_CODE || "";
+  if (!/^\\d{6}$/.test(testCode)) throw new Error("Test OTP mode requires a six-digit BOOKING_OTP_TEST_CODE.");
+  return testCode;
+}
 interface BookingRequestInput {
   fullName: string; email: string; phone: string; additionalPhone?: string;
   fieldId: string; slotId?: string; slotIds?: string[]; date: string | Date;
@@ -77,9 +84,10 @@ export class BookingOtpService {
         requestId: existing.id,
         codeExpiresInSeconds: Math.max(0, Math.ceil((existing.expiresAt.getTime() - now.getTime()) / 1000)),
         resendAfterSeconds: Math.max(0, Math.ceil((existing.createdAt.getTime() + OTP_RESEND_COOLDOWN_MS - now.getTime()) / 1000)),
+        ...(isTestOtpMode ? { testCode: generateBookingOtp() } : {}),
       };
     }
-    const code = otpGenerator.generateOtp(6);
+    const code = generateBookingOtp();
     const expiresAt = new Date(Date.now() + OTP_TTL_MS);
     const request = await prisma.$transaction(async tx => {
       // Serialize competing OTP requests for the same slot range.
@@ -104,7 +112,7 @@ export class BookingOtpService {
       await tx.slotLock.createMany({ data: slots.map(slot => ({ id: created.id + ":" + slot.id, fieldId: input.fieldId, slotId: slot.id, date: slot.startTime, lockedUntil: expiresAt })) });
       return created;
     });    try {
-      await emailService.sendEmail({
+      if (!isTestOtpMode) await emailService.sendEmail({
         from: process.env.FROM_EMAIL, to: email, subject: "Your Kuas-Meda booking verification code",
         html: `<h2>Hello ${fullName.replace(/[<>]/g, "")}</h2><p>Your six-digit Kuas-Meda verification code is:</p><h1 style="letter-spacing:6px">${code}</h1><p>Enter this code within 10 minutes to approve your booking.</p><p>Verifying confirms your booking and marks its payment as approved in Kuas-Meda. No Telebirr step is required.</p><p>Kuas-Meda Team</p>`,
       });
@@ -123,7 +131,7 @@ export class BookingOtpService {
         ? `Email provider rejected the booking code: ${safeReason}`
         : "We couldn't send your booking code because the email provider rejected the request. Please try again shortly.");
     }
-    return { requestId: request.id, codeExpiresInSeconds: 600, resendAfterSeconds: 60 };
+    return { requestId: request.id, codeExpiresInSeconds: 600, resendAfterSeconds: 60, ...(isTestOtpMode ? { testCode: code } : {}) };
   }
 
   async resendCode(requestId: string) {
@@ -138,7 +146,7 @@ export class BookingOtpService {
       const seconds = Math.ceil((cooldownEndsAt.getTime() - now.getTime()) / 1000);
       throw new Error(`Please wait ${seconds} seconds before requesting another code.`);
     }
-    const code = otpGenerator.generateOtp(6);
+    const code = generateBookingOtp();
     const previousCodeHash = request.codeHash;
     const previousExpiresAt = request.expiresAt;
     const previousCreatedAt = request.createdAt;
@@ -151,7 +159,7 @@ export class BookingOtpService {
     if (updated.count !== 1) throw new Error("A code was just requested. Please wait 60 seconds before trying again.");
     await prisma.slotLock.updateMany({ where: { id: { startsWith: requestId + ":" } }, data: { lockedUntil: nextExpiresAt } });
     try {
-      await emailService.sendEmail({
+      if (!isTestOtpMode) await emailService.sendEmail({
         from: process.env.FROM_EMAIL, to: request.email, subject: "Your new Kuas-Meda booking verification code",
         html: `<h2>Hello ${request.fullName.replace(/[<>]/g, "")}</h2><p>Your new six-digit Kuas-Meda verification code is:</p><h1 style="letter-spacing:6px">${code}</h1><p>Enter this code within 10 minutes to approve your booking. Your previous code is no longer valid.</p><p>Verifying confirms your booking and marks its payment as approved in Kuas-Meda.</p><p>Kuas-Meda Team</p>`,
       });
@@ -171,7 +179,7 @@ export class BookingOtpService {
         ? `Email provider rejected the new code: ${providerMessage}. Your previous code is still valid.`
         : "We couldn't send the new email. Your previous code is still valid. Please try again.");
     }
-    return { requestId, codeExpiresInSeconds: 600, resendAfterSeconds: 60 };
+    return { requestId, codeExpiresInSeconds: 600, resendAfterSeconds: 60, ...(isTestOtpMode ? { testCode: code } : {}) };
   }
 
   async verifyCodeAndCreateBooking(requestId: string, code: string) {
