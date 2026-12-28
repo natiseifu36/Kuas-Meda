@@ -4,6 +4,7 @@ import { Form, Input, InputNumber, Button, Checkbox, Select, message } from "ant
 import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import {
   hourRule,
+  optionalHourRule,
   sizeRule,
   priceRule,
   isWithinRange,
@@ -148,7 +149,7 @@ const FieldList: React.FC = () => {
                     ["fields", name, "break_end"],
                   ]}
                   rules={[
-                    hourRule,
+                    optionalHourRule,
                     ({ getFieldValue }) => ({
                       validator(_, value) {
                         const opening = getFieldValue([
