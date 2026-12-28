@@ -15,4 +15,12 @@ function getOwnerApprovalBlockers(fields) {
     }));
 }
 
-module.exports = { getOwnerApprovalBlockers };
+function getOwnerCompletionBlockers(owner) {
+  const blockers = [];
+  if (!owner?.onlineAgreementAcceptedAt || !owner?.onlineAgreementVersion) blockers.push("ONLINE_AGREEMENT_NOT_ACCEPTED");
+  if (!owner?.paperAgreementSignedAt) blockers.push("PAPER_AGREEMENT_NOT_COLLECTED");
+  if (!owner?.trainingCompletedAt || owner?.trainedEmployeeCount !== 2) blockers.push("OWNER_AND_TWO_EMPLOYEE_TRAINING_INCOMPLETE");
+  return blockers;
+}
+
+module.exports = { getOwnerApprovalBlockers, getOwnerCompletionBlockers };
