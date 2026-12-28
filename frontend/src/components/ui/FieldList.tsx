@@ -1,6 +1,6 @@
 // frontend/src/components/FieldList.tsx
 import React from "react";
-import { Form, Input, InputNumber, Button, Checkbox } from "antd";
+import { Form, Input, InputNumber, Button, Checkbox, Select } from "antd";
 import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import {
   hourRule,
@@ -62,6 +62,15 @@ const FieldList: React.FC = () => {
                     className="h-11 rounded-lg"
                     placeholder="e.g. Bole, Addis Ababa"
                   />
+                </Form.Item>
+
+                <Form.Item {...restField} label="Latitude (optional)" name={[name, "field_latitude"]}
+                  rules={[{ type: "number", min: -90, max: 90, message: "Latitude must be between -90 and 90." }]}>
+                  <InputNumber className="w-full h-11 rounded-lg" placeholder="e.g. 8.9806" />
+                </Form.Item>
+                <Form.Item {...restField} label="Longitude (optional)" name={[name, "field_longitude"]}
+                  rules={[{ type: "number", min: -180, max: 180, message: "Longitude must be between -180 and 180." }]}>
+                  <InputNumber className="w-full h-11 rounded-lg" placeholder="e.g. 38.7578" />
                 </Form.Item>
 
                 {/* Opening Time */}
@@ -227,6 +236,25 @@ const FieldList: React.FC = () => {
                   <Checkbox>Field has a locker room</Checkbox>
                 </Form.Item>
 
+                <Form.Item {...restField} label="Slot Division (minutes)" name={[name, "slotDurationMinutes"]}
+                  initialValue={60} rules={[{ required: true }, { type: "number", min: 15, max: 180, message: "Choose 15–180 minutes." }]}>
+                  <Select options={[15, 20, 30, 45, 60, 90, 120, 180].map((value) => ({ value, label: `${value} minutes` }))} />
+                </Form.Item>
+                <Form.Item {...restField} label="Minimum Consecutive Slots" name={[name, "minBookingSlots"]}
+                  initialValue={1} rules={[{ required: true }, { type: "number", min: 1, max: 24 }]}>
+                  <InputNumber min={1} max={24} className="w-full h-11 rounded-lg" />
+                </Form.Item>
+                <Form.Item {...restField} label="Maximum Consecutive Slots" name={[name, "maxBookingSlots"]}
+                  initialValue={4} dependencies={[[ "fields", name, "minBookingSlots" ]]}
+                  rules={[{ required: true }, { type: "number", min: 1, max: 24 }, ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      const minimum = getFieldValue(["fields", name, "minBookingSlots"]) || 1;
+                      return value >= minimum ? Promise.resolve() : Promise.reject(new Error("Maximum must be at least the minimum."));
+                    }
+                  })]}>
+                  <InputNumber min={1} max={24} className="w-full h-11 rounded-lg" />
+                </Form.Item>
+
                 {/* Price */}
                 <Form.Item
                   {...restField}
@@ -247,7 +275,7 @@ const FieldList: React.FC = () => {
           <Form.Item>
             <Button
               type="dashed"
-              onClick={() => add({ hasFloodlights: false, hasShower: false, hasLockerRoom: false })}
+              onClick={() => add({ hasFloodlights: false, hasShower: false, hasLockerRoom: false, slotDurationMinutes: 60, minBookingSlots: 1, maxBookingSlots: 4 })}
               block
               icon={<PlusOutlined />}
               className="h-12 rounded-xl font-semibold text-green-600 border-green-500 hover:bg-green-50 dark:hover:bg-slate-600"
