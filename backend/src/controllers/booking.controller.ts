@@ -33,11 +33,11 @@ export const verifyPayment = async (req: Request, res: Response) => {
     const requestId = String(req.body.requestId || "");
     const code = String(req.body.code || "");
     if (!requestId || !/^\d{6}$/.test(code)) return res.status(400).json({ message: "Booking request and a six-digit code are required." });
-    const { booking, payment } = await bookingOtpService.verifyCodeAndCreateBooking(requestId, code);
+    const { booking, payment, confirmationEmailSent } = await bookingOtpService.verifyCodeAndCreateBooking(requestId, code);
     const { paymentCode: _privateCode, ...safeBooking } = booking;
     return res.status(201).json({
       message: "Email verified. Your booking and payment are approved and confirmed.",
-      booking: safeBooking, payment,
+      booking: safeBooking, payment, confirmationEmailSent,
     });
   } catch (error) { return res.status(400).json({ message: errorMessage(error) }); }
 };
