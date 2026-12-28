@@ -89,3 +89,14 @@ Verification for this follow-on audit is tracked by GitHub Actions on the curren
 - Its start command is `node dist/server.js` rather than the normal migration-running start command because the test branch schema has already been provisioned and checked. Do not change it to `npm start` until the test migration history is verified through Prisma.
 - The branch was cloned from production data. The public test service has no database connection yet; do not add one until test-data privacy is addressed. The test branch must be anonymized or otherwise access-restricted before exposing its records through the public test API.
 - The service build succeeded, but no browser/API end-to-end workflow has been claimed. CI and pure service-rule tests remain the verified automated coverage. Full owner/agent/admin and booking HTTP tests are still pending a safely connected, anonymized test database and a supported HTTP test runner.
+
+
+### Clean test database and synthetic accounts
+
+- Created a separate empty database named `kuas_meda_test` inside the isolated Neon test branch. It does not contain the production users, bookings, or payment rows from the branch's default `neondb` database.
+- Applied all 13 Prisma migrations in order to `kuas_meda_test`, recorded their exact SQL checksums in `_prisma_migrations`, and verified the latest migration is `202612280004_issue_reporter_contact`.
+- Seeded one explicitly test-only owner agreement in this empty database.
+- Added `backend/src/scripts/seed-test-data.ts`. It creates synthetic Admin, Agent, approved Owner, pending Owner, approved/pending fields, future slots, one sample confirmed booking/payment, and one sample issue. It refuses to run unless both test-mode flags are enabled and the database name is exactly `kuas_meda_test`.
+- `server.ts` runs that seed only when `NODE_ENV=test` and `KUAS_MEDA_TEST_MODE=true`. Production startup never runs it.
+- The test service still needs these three environment values added directly in Render before its next deploy: `DATABASE_URL` and `DIRECT_URL` pointing to the `kuas_meda_test` database on branch `br-withered-credit-ahbbqp1x`, and a test-only `JWT_SECRET`. Do not use the production branch or production database.
+- Once connected, test login accounts are seeded automatically: `admin.test@kuas-meda.test`, `agent.test@kuas-meda.test`, `owner.approved@kuas-meda.test`, and `owner.pending@kuas-meda.test`. The shared test password is `KuasMedaTest!2026`.
