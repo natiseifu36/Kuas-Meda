@@ -156,7 +156,7 @@ const PaymentPage: React.FC = () => {
   const adminTableData = (() => {
     if (!isAdmin) return [];
 
-    const grouped = confirmedPayments.reduce(
+    const grouped = filtered.reduce(
       (acc, curr) => {
         const fieldKey = getFieldKey(curr);
         const fieldName = curr.booking?.field?.field_name ?? "Unknown Field";
@@ -168,14 +168,20 @@ const PaymentPage: React.FC = () => {
             totalRevenue: 0,
             totalProfit: 0,
             totalTransactions: 0,
+            pendingTransactions: 0,
             details: [],
           };
         }
 
-        // Add confirmed payments only
-        acc[fieldKey].totalRevenue += Number(curr.total ?? 0);
-        acc[fieldKey].totalProfit += Number(curr.serviceCharge ?? 0);
-        acc[fieldKey].totalTransactions += 1;
+        // Revenue/profit include confirmed payments only; the detail list
+        // respects the selected status filter so pending records remain visible.
+        if (normalizeStatus(curr.status) === "CONFIRMED") {
+          acc[fieldKey].totalRevenue += Number(curr.total ?? 0);
+          acc[fieldKey].totalProfit += Number(curr.serviceCharge ?? 0);
+          acc[fieldKey].totalTransactions += 1;
+        } else if (normalizeStatus(curr.status) === "PENDING") {
+          acc[fieldKey].pendingTransactions += 1;
+        }
         acc[fieldKey].details.push(curr);
 
         return acc;
@@ -188,6 +194,7 @@ const PaymentPage: React.FC = () => {
           totalRevenue: number;
           totalProfit: number;
           totalTransactions: number;
+          pendingTransactions: number;
           details: Payment[];
         }
       >,
@@ -270,7 +277,12 @@ const PaymentPage: React.FC = () => {
       key: "totalTransactions",
     },
     {
-      title: "Total Profit",
+      title: "Pending",
+      dataIndex: "pendingTransactions",
+      key: "pendingTransactions",
+    },
+    {
+      title: "Confirmed Profit",
       dataIndex: "totalProfit",
       key: "totalProfit",
       render: (v: number) => `ETB ${Number(v)}`,
@@ -402,7 +414,7 @@ const PaymentPage: React.FC = () => {
           <Table
             rowKey={(record) => record.id}
             columns={ownerColumns}
-            dataSource={confirmedPayments} // ✅ only confirmed
+            dataSource={filtered}
             pagination={{ pageSize: 8 }}
             loading={loading}
             locale={{ emptyText: "No transactions available" }}
