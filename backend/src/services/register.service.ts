@@ -69,7 +69,7 @@ export async function createUserWithFields(data: RegisterRequest) {
   }
 
   const agents = await prisma.user.findMany({
-    where: { role: UserRole.Agent, approval: "approved", agentLatitude: { not: null }, agentLongitude: { not: null } },
+    where: { role: UserRole.Agent, approval: "approved", agentAvailableForInspections: true, agentLatitude: { not: null }, agentLongitude: { not: null } },
     select: { id: true, agentLatitude: true, agentLongitude: true },
   });
   const nearestAgentId = (latitude?: number | null, longitude?: number | null) =>
