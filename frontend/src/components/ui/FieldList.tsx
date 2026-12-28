@@ -308,8 +308,8 @@ const FieldList: React.FC = () => {
                   rules={[priceRule]}
                 >
                   <InputNumber
-                    min={0}
-                    precision={2}
+                    min={1}
+                    precision={0}
                     className="w-full h-11 rounded-lg"
                   />
                 </Form.Item>
