@@ -145,6 +145,7 @@ const FieldList: React.FC = () => {
                   dependencies={[
                     ["fields", name, "opening_time"],
                     ["fields", name, "closing_time"],
+                    ["fields", name, "break_end"],
                   ]}
                   rules={[
                     hourRule,
@@ -160,8 +161,12 @@ const FieldList: React.FC = () => {
                           name,
                           "closing_time",
                         ]);
+                        const breakEnd = getFieldValue(["fields", name, "break_end"]);
 
-                        if (!value) return Promise.resolve();
+                        if ((value == null) !== (breakEnd == null)) {
+                          return Promise.reject(new Error("Enter both break start and break end, or leave both blank."));
+                        }
+                        if (value == null) return Promise.resolve();
                         if (!isWithinRange(opening, closing, value)) {
                           return Promise.reject(
                             new Error(
@@ -206,7 +211,10 @@ const FieldList: React.FC = () => {
                           "closing_time",
                         ]);
 
-                        if (!value) return Promise.resolve();
+                        if ((value == null) !== (breakStart == null)) {
+                          return Promise.reject(new Error("Enter both break start and break end, or leave both blank."));
+                        }
+                        if (value == null) return Promise.resolve();
                         if (!isWithinRange(breakStart, closing, value)) {
                           return Promise.reject(
                             new Error("Break end must be after break start"),
