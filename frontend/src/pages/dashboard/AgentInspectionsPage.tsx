@@ -17,7 +17,7 @@ interface InspectionField {
   opening_time: string;
   closing_time: string;
   onboardingStatus: string;
-  owner: { full_name: string; email: string; phone: string };
+  owner: { id: string; full_name: string; email: string; phone: string; paperAgreementSignedAt?: string | null; trainingCompletedAt?: string | null; trainedEmployeeCount?: number };
   inspections: Array<{ status: string; inspectedAt: string; discrepancyNotes?: string | null }>;
 }
 
@@ -32,6 +32,9 @@ export default function AgentInspectionsPage() {
   const [active, setActive] = useState<InspectionField | null>(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
+  const [visitOwner, setVisitOwner] = useState<InspectionField["owner"] | null>(null);
+  const [visitSaving, setVisitSaving] = useState(false);
+  const [visitForm] = Form.useForm();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,6 +54,19 @@ export default function AgentInspectionsPage() {
     setActive(field);
     form.resetFields();
     form.setFieldsValue({ status: undefined, discrepancyNotes: "", evidenceUrl: "" });
+  };
+
+  const submitVisit = async (values: any) => {
+    if (!visitOwner) return;
+    setVisitSaving(true);
+    try {
+      await baseAPI.post(`/agent/owners/${visitOwner.id}/visit-completion`, values);
+      message.success("Paper agreement and training completion recorded.");
+      setVisitOwner(null);
+      await load();
+    } catch (error: any) {
+      message.error(error.response?.data?.message || "Could not record owner visit completion.");
+    } finally { setVisitSaving(false); }
   };
 
   const submit = async (values: any) => {
@@ -105,7 +121,11 @@ export default function AgentInspectionsPage() {
               {field.inspections[0]?.discrepancyNotes && (
                 <Alert className="mb-3" type="warning" showIcon message="Previous inspection notes" description={field.inspections[0].discrepancyNotes} />
               )}
-              <Button type="primary" block onClick={() => openInspection(field)}>Record physical inspection</Button>
+              {field.onboardingStatus === "INSPECTED" ? (
+                field.owner.paperAgreementSignedAt && field.owner.trainingCompletedAt
+                  ? <Tag color="green">Paper agreement and training recorded</Tag>
+                  : <Button type="primary" block onClick={() => { setVisitOwner(field.owner); visitForm.setFieldsValue({ paperAgreementSigned: true, trainingCompleted: true, trainedEmployeeCount: 2 }); }}>Record paper agreement and training</Button>
+              ) : <Button type="primary" block onClick={() => openInspection(field)}>Record physical inspection</Button>}
             </Card>
           ))}
         </div>
@@ -167,6 +187,23 @@ export default function AgentInspectionsPage() {
             </Form>
           </>
         )}
+      </Modal>
+
+      <Modal title={visitOwner ? `Complete owner visit: ${visitOwner.full_name}` : "Owner visit completion"}
+        open={Boolean(visitOwner)} onCancel={() => setVisitOwner(null)} onOk={() => visitForm.submit()}
+        confirmLoading={visitSaving} okText="Save visit completion" destroyOnClose>
+        <Alert className="mb-4" type="info" showIcon message="Only submit after collecting the owner's signed paper agreement and training the owner plus two employees." />
+        <Form form={visitForm} layout="vertical" onFinish={submitVisit}>
+          <Form.Item name="paperAgreementSigned" valuePropName="checked" rules={[{validator:(_, value) => value ? Promise.resolve() : Promise.reject(new Error("Confirm that the paper agreement was signed and collected."))}]}>
+            <Checkbox>I collected the owner's signed paper agreement.</Checkbox>
+          </Form.Item>
+          <Form.Item name="trainingCompleted" valuePropName="checked" rules={[{validator:(_, value) => value ? Promise.resolve() : Promise.reject(new Error("Confirm training was completed."))}]}>
+            <Checkbox>I trained the owner and two employees, demonstrated the website and booking workflow, and tested it with them.</Checkbox>
+          </Form.Item>
+          <Form.Item name="trainedEmployeeCount" label="Employees trained (owner is counted separately)" rules={[{required:true,type:"number",min:2,max:2,message:"Exactly two employees must be trained."}]}>
+            <InputNumber min={2} max={2} className="w-full" />
+          </Form.Item>
+        </Form>
       </Modal>
     </div>
   );
