@@ -126,7 +126,7 @@ export default function OwnersPage() {
           field.onboardingStatus === "INSPECTED" &&
           field.inspections?.[0]?.status === "PASSED"
         );
-      const ready = inspectionsPassed && Boolean(owner.paperAgreementSignedAt) && Boolean(owner.trainingCompletedAt) && owner.trainedEmployeeCount === 2;
+      const ready = inspectionsPassed && Boolean(owner.onlineAgreementAcceptedAt) && Boolean(owner.paperAgreementSignedAt) && Boolean(owner.trainingCompletedAt) && owner.trainedEmployeeCount === 2;
       return (
         <Space wrap>
           <Button type="primary" size="small" disabled={loading || !ready}
