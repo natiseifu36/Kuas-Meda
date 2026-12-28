@@ -59,14 +59,26 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AdminLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/dashboard/fields" element={<FieldsPage />} />
-            <Route path="/dashboard/owners" element={<OwnersPage />} />
-            <Route path="/dashboard/bookings" element={<BookingPage />} />
-            <Route path="/dashboard/issues" element={<IssuesPage />} />
-            <Route path="/dashboard/payments" element={<PaymentsPage />} />
-            <Route path="/dashboard/inspections" element={<AgentInspectionsPage />} />
-            <Route path="/dashboard/agents" element={<AgentsPage />} />
-            <Route path="/dashboard/owner-agreement" element={<OwnerAgreementPage />} />
+
+            <Route element={<ProtectedRoute allowedRoles={["Admin", "Owner"]} />}>
+              <Route path="/dashboard/fields" element={<FieldsPage />} />
+              <Route path="/dashboard/bookings" element={<BookingPage />} />
+              <Route path="/dashboard/payments" element={<PaymentsPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute allowedRoles={["Admin", "Owner", "Agent"]} />}>
+              <Route path="/dashboard/issues" element={<IssuesPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute allowedRoles={["Agent"]} />}>
+              <Route path="/dashboard/inspections" element={<AgentInspectionsPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute allowedRoles={["Admin"]} />}>
+              <Route path="/dashboard/owners" element={<OwnersPage />} />
+              <Route path="/dashboard/agents" element={<AgentsPage />} />
+              <Route path="/dashboard/owner-agreement" element={<OwnerAgreementPage />} />
+            </Route>
           </Route>
         </Route>
       </Routes>
