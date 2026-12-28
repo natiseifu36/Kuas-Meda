@@ -47,22 +47,19 @@ export default function AgentInspectionsPage() {
 
   const openInspection = (field: InspectionField) => {
     setActive(field);
-    form.setFieldsValue({
-      verifiedHasFloodlights: field.hasFloodlights,
-      verifiedCapacity: field.capacity ?? undefined,
-      verifiedSize: field.size,
-      verifiedOpeningHour: hourOf(field.opening_time),
-      verifiedClosingHour: hourOf(field.closing_time),
-      status: "PASSED",
-      discrepancyNotes: "",
-    });
+    form.resetFields();
+    form.setFieldsValue({ status: undefined, discrepancyNotes: "", evidenceUrl: "" });
   };
 
   const submit = async (values: any) => {
     if (!active) return;
     setSaving(true);
     try {
-      await baseAPI.post(`/agent/field-inspections/${active.id}`, values);
+      const { evidenceUrl, ...inspectionValues } = values;
+      await baseAPI.post(`/agent/field-inspections/${active.id}`, {
+        ...inspectionValues,
+        evidence: evidenceUrl?.trim() ? [evidenceUrl.trim()] : undefined,
+      });
       message.success("Inspection report submitted.");
       setActive(null);
       await load();
@@ -118,20 +115,23 @@ export default function AgentInspectionsPage() {
             <Alert className="mb-4" type="info" showIcon
               message="Enter what you physically verified at the field, not what the owner originally submitted." />
             <Form form={form} layout="vertical" onFinish={submit}>
-              <Form.Item name="verifiedHasFloodlights" label="Working floodlights present" valuePropName="checked">
-                <Checkbox>Yes, working floodlights are installed</Checkbox>
+              <Form.Item name="verifiedHasFloodlights" label="Are working floodlights installed?" rules={[{ required: true, message: "Verify and select yes or no." }]}>
+                <Select placeholder="Select the physically verified result" options={[
+                  { value: true, label: "Yes — working floodlights are installed" },
+                  { value: false, label: "No — working floodlights are not installed" },
+                ]} />
               </Form.Item>
               <div className="grid grid-cols-2 gap-3">
-                <Form.Item name="verifiedCapacity" label="Verified capacity (persons)" rules={[{required:true,type:"number",min:1}]}>
+                <Form.Item name="verifiedCapacity" label="Verified capacity (persons)" rules={[{required:true,type:"number",min:1,message:"Enter the capacity you physically verified."}]}>
                   <InputNumber min={1} className="w-full" />
                 </Form.Item>
-                <Form.Item name="verifiedSize" label="Verified field size (players)" rules={[{required:true,type:"number",min:1}]}>
+                <Form.Item name="verifiedSize" label="Verified field size (players)" rules={[{required:true,type:"number",min:1,message:"Enter the field size you physically verified."}]}>
                   <InputNumber min={1} max={22} className="w-full" />
                 </Form.Item>
-                <Form.Item name="verifiedOpeningHour" label="Opening hour" rules={[{required:true,type:"number",min:0,max:23}]}>
+                <Form.Item name="verifiedOpeningHour" label="Opening hour" rules={[{required:true,type:"number",min:0,max:23,message:"Enter the verified opening hour."}]}>
                   <InputNumber min={0} max={23} className="w-full" />
                 </Form.Item>
-                <Form.Item name="verifiedClosingHour" label="Closing hour" rules={[{required:true,type:"number",min:1,max:23}]}>
+                <Form.Item name="verifiedClosingHour" label="Closing hour" rules={[{required:true,type:"number",min:1,max:23,message:"Enter the verified closing hour."}]}>
                   <InputNumber min={1} max={23} className="w-full" />
                 </Form.Item>
               </div>
@@ -142,8 +142,17 @@ export default function AgentInspectionsPage() {
                   {value:"FAILED",label:"Failed — field does not meet requirements"},
                 ]} />
               </Form.Item>
-              <Form.Item name="discrepancyNotes" label="Notes / differences found">
+              <Form.Item name="discrepancyNotes" label="Notes / differences found" dependencies={["status"]}
+                rules={[{ validator: async (_, value) => {
+                  const status = form.getFieldValue("status");
+                  if (status !== "PASSED" && !String(value || "").trim()) {
+                    throw new Error("Explain why this field did not pass inspection.");
+                  }
+                }}]}>
                 <Input.TextArea rows={3} placeholder="Explain any differences or issues found during the visit." />
+              </Form.Item>
+              <Form.Item name="evidenceUrl" label="Supporting evidence link (optional)" rules={[{type:"url",message:"Enter a valid https:// or http:// link."}]}>
+                <Input placeholder="https://..." />
               </Form.Item>
             </Form>
           </>
