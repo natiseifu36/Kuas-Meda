@@ -156,8 +156,8 @@ export default function DashboardPage() {
         ],
       },
       {
-        title: "Assigned Fields",
-        link: "/dashboard/fields",
+        title: "Assigned Field Inspections",
+        link: "/dashboard/inspections",
         stats: [
           { label: "Total assigned", value: stats.totalFields },
           { label: "Booked today", value: stats.booked },
