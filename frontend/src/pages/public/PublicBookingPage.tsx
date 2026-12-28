@@ -196,12 +196,10 @@ const PublicBookingPage: React.FC = () => {
 
       {view === "slots" && selectedField && (
         <div className="max-w-6xl mx-auto px-6 mt-6">
-          <Button onClick={handleBackToList} className="mb-4 sticky top-4 left-0 z-50 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow">
-            ← Back to Fields
-          </Button>
           <Spin spinning={loadingSlots}>
             <PublicSlotGrid
               slots={slots}
+              onBackToFields={handleBackToList}
               minBookingSlots={selectedField.minBookingSlots}
               maxBookingSlots={selectedField.maxBookingSlots}
               slotDurationMinutes={selectedField.slotDurationMinutes}
