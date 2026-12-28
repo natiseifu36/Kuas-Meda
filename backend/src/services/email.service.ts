@@ -24,6 +24,10 @@ function encodeBase64Lines(value: string): string {
   return Buffer.from(value, "utf8").toString("base64").match(/.{1,76}/g)?.join("\r\n") || "";
 }
 
+function wrapBase64(value: string): string {
+  return value.match(/.{1,76}/g)?.join("\r\n") || "";
+}
+
 function encodeHeader(value: string): string {
   const clean = value.replace(/[\r\n]/g, " ").trim();
   return `=?UTF-8?B?${Buffer.from(clean, "utf8").toString("base64")}?`;
@@ -81,7 +85,7 @@ class EmailService {
           `Content-ID: <${options.inlineImage.contentId}>`,
           `Content-Disposition: inline; filename="${options.inlineImage.filename}"`,
           "",
-          encodeBase64Lines(Buffer.from(options.inlineImage.contentBase64, "base64").toString("binary")),
+          wrapBase64(options.inlineImage.contentBase64),
           `--${boundary}--`,
         ]
       : [...parts.map((part) => part.replaceAll(alternativeBoundary, boundary)), `--${boundary}--`];
