@@ -13,6 +13,7 @@ const RegistrationForm: React.FC = () => {
   const [formData, setFormData] = useState<any>({});
   const [agreement, setAgreement] = useState<{version:string;content:string}|null>(null);
   const [agreementOpen, setAgreementOpen] = useState(false);
+  const [agreementViewed, setAgreementViewed] = useState(false);
   const [agreementLoading, setAgreementLoading] = useState(false);
 
   useEffect(() => {
@@ -109,11 +110,11 @@ const RegistrationForm: React.FC = () => {
               message="Agent assignment uses the football field location. Add latitude and longitude when available for accurate nearest-agent matching; if omitted, an administrator will assign an agent." />
             <div className="rounded-xl border border-gray-200 dark:border-slate-600 p-4 space-y-3">
               <Typography.Text strong>Terms and Agreement</Typography.Text>
-              <div><Button onClick={() => setAgreementOpen(true)} loading={agreementLoading} disabled={!agreement}>
+              <div><Button onClick={() => { setAgreementViewed(true); setAgreementOpen(true); }} loading={agreementLoading} disabled={!agreement}>
                 Read approved agreement
               </Button></div>
               <Form.Item name="agreementAccepted" valuePropName="checked" rules={[{ validator: (_, value) => value ? Promise.resolve() : Promise.reject(new Error("You must accept the approved agreement.")) }]} noStyle>
-                <Checkbox>I have read and accept the owner agreement shown above.</Checkbox>
+                <Checkbox disabled={!agreementViewed}>I have read and accept the owner agreement shown above.</Checkbox>
               </Form.Item>
               {agreement && <Typography.Text type="secondary">Agreement version: {agreement.version}</Typography.Text>}
             </div>
