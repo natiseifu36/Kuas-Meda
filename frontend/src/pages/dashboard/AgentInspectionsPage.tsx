@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Alert, Button, Card, Checkbox, Descriptions, Empty, Form, Input, InputNumber,
+  Alert, Button, Card, Descriptions, Empty, Form, Input, InputNumber,
   message, Modal, Select, Space, Tag, Typography,
 } from "antd";
 import baseAPI from "../../api/baseAPI";
