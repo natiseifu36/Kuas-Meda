@@ -3,6 +3,7 @@ import React from "react";
 import { Form, Input, Button, Alert } from "antd";
 import { useLogin } from "../../hooks/useLogin";
 import { Link } from "react-router-dom";
+import footballFieldImage from "../../assets/images/football_field.jpg";
 
 const LoginPage: React.FC = () => {
   const { handleLogin, submitting, error } = useLogin();
@@ -12,7 +13,7 @@ const LoginPage: React.FC = () => {
       {/* Left Side - Image Section */}
       <div className="hidden md:flex relative">
         <img
-          src="src/assets/images/football_field.jpg"
+          src={footballFieldImage}
           alt="football stadium"
           className="w-full h-full object-cover"
         />
