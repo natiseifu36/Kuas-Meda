@@ -33,6 +33,11 @@ export interface Owner {
   approval: "pending" | "approved" | "rejected";
   inspectionVerifiedAt: string | null;
   agreementAcceptedAt: string | null;
+  onlineAgreementAcceptedAt?: string | null;
+  onlineAgreementVersion?: string | null;
+  paperAgreementSignedAt?: string | null;
+  trainingCompletedAt?: string | null;
+  trainedEmployeeCount?: number;
   fields: OwnerField[];
 }
 
