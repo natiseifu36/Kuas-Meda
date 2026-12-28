@@ -90,7 +90,7 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
           <Input placeholder="Enter your email" />
         </Form.Item>
 
-        <Form.Item label="Phone Number" name="phone" rules={[{ pattern: /^(\\+251|0)9\\d{8}$/, message: "Use 09XXXXXXXX or +2519XXXXXXXX." }]}>
+        <Form.Item label="Phone Number" name="phone" rules={[{ pattern: /^(\+251|0)9\d{8}$/, message: "Use 09XXXXXXXX or +2519XXXXXXXX." }]}>
           <Input placeholder="Optional phone number" maxLength={13} />
         </Form.Item>
 
