@@ -10,6 +10,7 @@ function findNearestAgentId(latitude, longitude, agents) {
     return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   };
   const sorted = agents
+    .filter((agent) => agent.agentAvailableForInspections !== false)
     .map((agent) => ({ id: agent.id, distance: distance(agent) }))
     .filter((agent) => Number.isFinite(agent.distance))
     .sort((a, b) => a.distance - b.distance);
