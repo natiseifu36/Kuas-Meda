@@ -33,6 +33,10 @@ export const createIssue = async (req: Request, res: Response) => {
     res.status(400).json({ message: "Provide a valid email address." });
     return;
   }
+  if (category && !["booking", "payment", "technical"].includes(String(category))) {
+    res.status(400).json({ message: "Select a valid issue category." });
+    return;
+  }
   if (reporterPhone && !/^(\+251|0)9\d{8}$/.test(reporterPhone.replace(/[\s-]/g, ""))) {
     res.status(400).json({ message: "Provide a valid Ethiopian phone number." });
     return;
@@ -48,6 +52,7 @@ export const createIssue = async (req: Request, res: Response) => {
         attachments,
         reporterEmail,
         reporterPhone: reporterPhone ? reporterPhone.replace(/[\s-]/g, "") : null,
+        category: category ? String(category) : null,
         userId: user?.id,
       },
     });
