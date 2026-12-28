@@ -179,6 +179,10 @@ const PublicBookingPage: React.FC = () => {
                 <div className="p-4">
                   <h3 className="text-xl font-bold text-gray-800 dark:text-gray-100">{field.field_name}</h3>
                   <p className="text-gray-600 dark:text-gray-300">{field.field_location}</p>
+                  <div className="mt-2 flex flex-wrap gap-2 text-sm text-gray-600 dark:text-gray-300">
+                    <span className="rounded-full bg-gray-100 dark:bg-slate-700 px-2 py-1">Shower: {field.hasShower ? "Yes" : "No"}</span>
+                    <span className="rounded-full bg-gray-100 dark:bg-slate-700 px-2 py-1">Locker room: {field.hasLockerRoom ? "Yes" : "No"}</span>
+                  </div>
                   <div className="mt-2 flex items-center justify-between">
                     <span className="px-3 py-1 rounded-full text-white font-semibold bg-green-500">{Number(field.slotsCount ?? 0)} Slots</span>
                     <Button type="primary" className="bg-yellow-500 hover:bg-yellow-600 text-black font-bold" onClick={() => handleViewSlots(field)}>View Slots</Button>
