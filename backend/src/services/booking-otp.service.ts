@@ -12,7 +12,7 @@ const isTestOtpMode = process.env.NODE_ENV === "test" && process.env.KUAS_MEDA_T
 function generateBookingOtp() {
   if (!isTestOtpMode) return otpGenerator.generateOtp(6);
   const testCode = process.env.BOOKING_OTP_TEST_CODE || "";
-  if (!/^\\d{6}$/.test(testCode)) throw new Error("Test OTP mode requires a six-digit BOOKING_OTP_TEST_CODE.");
+  if (!/^\d{6}$/.test(testCode))) throw new Error("Test OTP mode requires a six-digit BOOKING_OTP_TEST_CODE.");
   return testCode;
 }
 interface BookingRequestInput {
