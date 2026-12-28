@@ -251,6 +251,7 @@ export class BookingOtpService {
 
     // Booking is already committed at this point. A delivery problem must never
     // turn a successful confirmation into a failed OTP response.
+    let confirmationEmailSent = false;
     try {
       const qrPayload = `KUAS-MEDA|BOOKING|${result.booking.id}`;
       const qrResponse = await fetch(`https://quickchart.io/qr?text=${encodeURIComponent(qrPayload)}&size=320&margin=2&format=png`);
@@ -271,10 +272,11 @@ export class BookingOtpService {
         text: `Booking confirmed\\nReference: ${booking.id}\\nField: ${booking.field.field_name}\\nLocation: ${booking.field.field_location}\\nDate: ${date}\\nTotal: ${Number(result.payment.total).toFixed(2)} ETB\\nYour booking QR code is attached inline in this email.`,
         inlineImage: { filename: "kuas-meda-booking-qr.png", contentType: "image/png", contentBase64: qrBase64, contentId: "kuasmeda-booking-qr" },
       });
+      confirmationEmailSent = true;
     } catch (emailError) {
       console.error("Booking confirmation email with QR code failed:", emailError);
     }
-    return result;
+    return { ...result, confirmationEmailSent };
   }
 }
 export const bookingOtpService = new BookingOtpService();
