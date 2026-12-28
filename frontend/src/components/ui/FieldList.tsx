@@ -199,7 +199,7 @@ const FieldList: React.FC = () => {
                     ["fields", name, "closing_time"],
                   ]}
                   rules={[
-                    hourRule,
+                    optionalHourRule,
                     ({ getFieldValue }) => ({
                       validator(_, value) {
                         const breakStart = getFieldValue([
@@ -266,22 +266,18 @@ const FieldList: React.FC = () => {
                   />
                 </Form.Item>
 
-                {/* Floodlights */}
-                <Form.Item
-                  {...restField}
-                  name={[name, "hasFloodlights"]}
-                  valuePropName="checked"
-                  initialValue={false}
-                >
-                  <Checkbox>Field has working floodlights</Checkbox>
+                {/* Require explicit Yes/No values for every facility on every field. */}
+                <Form.Item {...restField} label="Working Floodlights" name={[name, "hasFloodlights"]}
+                  rules={[{ required: true, message: "Select Yes or No for working floodlights." }]}>
+                  <Select placeholder="Select Yes or No" options={[{ label: "Yes", value: true }, { label: "No", value: false }]} />
                 </Form.Item>
-
-                <Form.Item {...restField} name={[name, "hasShower"]} valuePropName="checked" initialValue={false}>
-                  <Checkbox>Field has shower facilities</Checkbox>
+                <Form.Item {...restField} label="Shower Facilities" name={[name, "hasShower"]}
+                  rules={[{ required: true, message: "Select Yes or No for shower facilities." }]}>
+                  <Select placeholder="Select Yes or No" options={[{ label: "Yes", value: true }, { label: "No", value: false }]} />
                 </Form.Item>
-
-                <Form.Item {...restField} name={[name, "hasLockerRoom"]} valuePropName="checked" initialValue={false}>
-                  <Checkbox>Field has a locker room</Checkbox>
+                <Form.Item {...restField} label="Locker Room" name={[name, "hasLockerRoom"]}
+                  rules={[{ required: true, message: "Select Yes or No for a locker room." }]}>
+                  <Select placeholder="Select Yes or No" options={[{ label: "Yes", value: true }, { label: "No", value: false }]} />
                 </Form.Item>
 
                 <Form.Item {...restField} label="Slot Division (minutes)" name={[name, "slotDurationMinutes"]}
@@ -323,7 +319,7 @@ const FieldList: React.FC = () => {
           <Form.Item>
             <Button
               type="dashed"
-              onClick={() => add({ hasFloodlights: false, hasShower: false, hasLockerRoom: false, slotDurationMinutes: 60, minBookingSlots: 1, maxBookingSlots: 4 })}
+              onClick={() => add({ slotDurationMinutes: 60, minBookingSlots: 1, maxBookingSlots: 4 })}
               block
               icon={<PlusOutlined />}
               className="h-12 rounded-xl font-semibold text-green-600 border-green-500 hover:bg-green-50 dark:hover:bg-slate-600"
