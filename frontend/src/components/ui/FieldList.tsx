@@ -1,6 +1,6 @@
 // frontend/src/components/FieldList.tsx
 import React from "react";
-import { Form, Input, InputNumber, Button, Checkbox, Select } from "antd";
+import { Form, Input, InputNumber, Button, Checkbox, Select, message } from "antd";
 import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import {
   hourRule,
@@ -10,6 +10,23 @@ import {
 } from "../../config/fieldValidation";
 
 const FieldList: React.FC = () => {
+  const form = Form.useFormInstance();
+  const useCurrentLocation = (index: number) => {
+    if (!navigator.geolocation) {
+      message.error("Location access is not supported by this device or browser.");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        form.setFieldsValue({ fields: form.getFieldValue("fields").map((field: any, fieldIndex: number) =>
+          fieldIndex === index ? { ...field, field_latitude: Number(coords.latitude.toFixed(6)), field_longitude: Number(coords.longitude.toFixed(6)) } : field
+        ) });
+        message.success("Field coordinates added.");
+      },
+      () => message.error("Could not get this device's location. Enter the coordinates manually or leave them for admin assignment."),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+  };
   return (
     <Form.List name="fields">
       {(fields, { add, remove }) => (
@@ -72,6 +89,10 @@ const FieldList: React.FC = () => {
                   rules={[{ type: "number", min: -180, max: 180, message: "Longitude must be between -180 and 180." }]}>
                   <InputNumber className="w-full h-11 rounded-lg" placeholder="e.g. 38.7578" />
                 </Form.Item>
+                <div className="md:col-span-2">
+                  <Button type="dashed" onClick={() => useCurrentLocation(name)}>Use this device's location for this field</Button>
+                  <span className="ml-2 text-xs text-gray-500">Allow location access while at the football field.</span>
+                </div>
 
                 {/* Opening Time */}
                 <Form.Item
