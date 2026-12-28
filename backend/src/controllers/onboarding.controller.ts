@@ -62,8 +62,8 @@ export async function recordOwnerVisitCompletion(req: Request, res: Response) {
       return res.status(409).json({ message: "Complete and pass every field inspection before recording the paper agreement and training." });
     }
     const owner = await prisma.user.updateMany({
-      where: { id: ownerId, role: "Owner", approval: "pending" },
-      data: { paperAgreementSignedAt: new Date(), trainingCompletedAt: new Date(), trainedEmployeeCount },
+      where: { id: ownerId, role: "Owner", approval: "pending", paperAgreementSignedAt: null, trainingCompletedAt: null },
+      data: { paperAgreementSignedAt: new Date(), trainingCompletedAt: new Date(), trainedEmployeeCount, onboardingCompletedByAgentId: agentId },
     });
     if (!owner.count) return res.status(404).json({ message: "Pending owner not found." });
     return res.json({ message: "Paper agreement and owner/employee training recorded." });
