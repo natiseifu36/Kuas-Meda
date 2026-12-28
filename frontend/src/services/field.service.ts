@@ -15,6 +15,8 @@ export interface Field {
   size?: number;
   capacity?: number;
   hasFloodlights?: boolean;
+  hasShower?: boolean;
+  hasLockerRoom?: boolean;
   price: number;
   slotDurationMinutes?: number;
   minBookingSlots?: number;
