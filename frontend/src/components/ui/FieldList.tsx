@@ -120,6 +120,7 @@ const FieldList: React.FC = () => {
                   <InputNumber
                     min={0}
                     max={23}
+                    precision={0}
                     className="w-full h-11 rounded-lg"
                   />
                 </Form.Item>
@@ -244,6 +245,7 @@ const FieldList: React.FC = () => {
                   <InputNumber
                     min={1}
                     max={22}
+                    precision={0}
                     className="w-full h-11 rounded-lg"
                   />
                 </Form.Item>
@@ -258,6 +260,7 @@ const FieldList: React.FC = () => {
                   <InputNumber
                     min={1}
                     max={1000}
+                    precision={0}
                     className="w-full h-11 rounded-lg"
                     placeholder="e.g. 6"
                   />
@@ -287,7 +290,7 @@ const FieldList: React.FC = () => {
                 </Form.Item>
                 <Form.Item {...restField} label="Minimum Consecutive Slots" name={[name, "minBookingSlots"]}
                   initialValue={1} rules={[{ required: true }, { type: "number", min: 1, max: 24 }]}>
-                  <InputNumber min={1} max={24} className="w-full h-11 rounded-lg" />
+                  <InputNumber min={1} max={24} precision={0} className="w-full h-11 rounded-lg" />
                 </Form.Item>
                 <Form.Item {...restField} label="Maximum Consecutive Slots" name={[name, "maxBookingSlots"]}
                   initialValue={4} dependencies={[[ "fields", name, "minBookingSlots" ]]}
