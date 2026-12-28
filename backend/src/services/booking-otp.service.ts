@@ -191,7 +191,7 @@ export class BookingOtpService {
     const suppliedHash = crypto.createHash("sha256").update(code).digest("hex");
     if (request.codeHash.length !== suppliedHash.length || !crypto.timingSafeEqual(Buffer.from(request.codeHash), Buffer.from(suppliedHash))) throw new Error("Invalid six-digit code. Check the email and try again.");
 
-    return prisma.$transaction(async tx => {
+    const result = await prisma.$transaction(async tx => {
       const ids = request.slotIds.length ? request.slotIds : [request.slotId];
       const locked = await tx.$queryRaw<Array<{id:string}>>`SELECT "id" FROM "Slot" WHERE "id" = ANY(${ids}) ORDER BY "id" FOR UPDATE`;
       if (locked.length !== ids.length) throw new Error("One or more selected slots no longer exist.");
@@ -248,6 +248,33 @@ export class BookingOtpService {
       await tx.bookingOtp.delete({ where: { id: requestId } });
       return { booking, payment };
     });
+
+    // Booking is already committed at this point. A delivery problem must never
+    // turn a successful confirmation into a failed OTP response.
+    try {
+      const qrPayload = `KUAS-MEDA|BOOKING|${result.booking.id}`;
+      const qrResponse = await fetch(`https://quickchart.io/qr?text=${encodeURIComponent(qrPayload)}&size=320&margin=2&format=png`);
+      if (!qrResponse.ok) throw new Error(`QR service returned HTTP ${qrResponse.status}`);
+      const qrBase64 = Buffer.from(await qrResponse.arrayBuffer()).toString("base64");
+      const booking = result.booking;
+      const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", \`"\`: "&quot;", "'": "&#39;" }[char] || char));
+      const slotRows = (booking.slots || []).map((item: any) => {
+        const start = new Date(item.slot.startTime).toLocaleString("en-GB", { timeZone: "Africa/Addis_Ababa", dateStyle: "medium", timeStyle: "short" });
+        const end = new Date(item.slot.endTime).toLocaleTimeString("en-GB", { timeZone: "Africa/Addis_Ababa", hour: "2-digit", minute: "2-digit" });
+        return `<li>${escapeHtml(start)} – ${escapeHtml(end)}</li>`;
+      }).join("");
+      const date = new Date(booking.date).toLocaleDateString("en-GB", { timeZone: "Africa/Addis_Ababa", dateStyle: "full" });
+      await emailService.sendEmail({
+        to: booking.customerEmail,
+        subject: `Kuas-Meda booking confirmed – ${booking.field.field_name}`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;color:#172033"><h2>Booking confirmed</h2><p>Hello ${escapeHtml(booking.customerFullName)},</p><p>Your Kuas-Meda booking is confirmed. Keep this email and show the QR code when checking in.</p><h3>Booking details</h3><p><b>Booking reference:</b> ${escapeHtml(booking.id)}</p><p><b>Field:</b> ${escapeHtml(booking.field.field_name)}</p><p><b>Location:</b> ${escapeHtml(booking.field.field_location)}</p><p><b>Date:</b> ${escapeHtml(date)}</p><p><b>Time slots:</b></p><ul>${slotRows}</ul><p><b>Customer:</b> ${escapeHtml(booking.customerFullName)}</p><p><b>Phone:</b> ${escapeHtml(booking.customerPhone)}</p><p><b>Total paid/approved:</b> ${Number(result.payment.total).toFixed(2)} ETB</p><p><b>Amount:</b> ${Number(result.payment.amount).toFixed(2)} ETB<br><b>VAT:</b> ${Number(result.payment.vat).toFixed(2)} ETB<br><b>Service charge:</b> ${Number(result.payment.serviceCharge).toFixed(2)} ETB</p><h3>Your booking QR code</h3><p><img src="cid:kuasmeda-booking-qr" alt="Booking QR code" width="240" height="240" /></p><p style="color:#64748b;font-size:12px">This QR contains your booking reference. Kuas-Meda Team</p></div>`,
+        text: `Booking confirmed\\nReference: ${booking.id}\\nField: ${booking.field.field_name}\\nLocation: ${booking.field.field_location}\\nDate: ${date}\\nTotal: ${Number(result.payment.total).toFixed(2)} ETB\\nYour booking QR code is attached inline in this email.`,
+        inlineImage: { filename: "kuas-meda-booking-qr.png", contentType: "image/png", contentBase64: qrBase64, contentId: "kuasmeda-booking-qr" },
+      });
+    } catch (emailError) {
+      console.error("Booking confirmation email with QR code failed:", emailError);
+    }
+    return result;
   }
 }
 export const bookingOtpService = new BookingOtpService();
