@@ -18,6 +18,8 @@ export interface OwnerField {
     inspectedAt: string;
     discrepancyNotes?: string | null;
     verifiedHasFloodlights?: boolean;
+    verifiedHasShower?: boolean;
+    verifiedHasLockerRoom?: boolean;
     verifiedCapacity?: number;
     verifiedSize?: number;
     verifiedOpeningHour?: number;
