@@ -1,6 +1,6 @@
 // frontend/src/components/FieldList.tsx
 import React from "react";
-import { Form, Input, InputNumber, Button, Checkbox, Select, message } from "antd";
+import { Form, Input, InputNumber, Button, Select, message } from "antd";
 import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import {
   hourRule,
