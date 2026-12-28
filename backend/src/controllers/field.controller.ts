@@ -59,6 +59,18 @@ export const createField = async (req: Request, res: Response) => {
         (break_end_hour != null && (!Number.isInteger(break_end_hour) || break_end_hour < 0 || break_end_hour > 23))) {
       return res.status(400).json({ message: "Provide both valid break hours or leave both empty." });
     }
+    if (opening_hour >= closing_hour) {
+      return res.status(400).json({ message: "Closing time must be later than opening time." });
+    }
+    if (break_start_hour != null &&
+        (break_start_hour < opening_hour || break_end_hour > closing_hour || break_start_hour >= break_end_hour)) {
+      return res.status(400).json({ message: "The break must be inside working hours and end after it starts." });
+    }
+    if ((field_latitude == null) !== (field_longitude == null) ||
+        (field_latitude != null && (!Number.isFinite(Number(field_latitude)) || Number(field_latitude) < -90 || Number(field_latitude) > 90)) ||
+        (field_longitude != null && (!Number.isFinite(Number(field_longitude)) || Number(field_longitude) < -180 || Number(field_longitude) > 180))) {
+      return res.status(400).json({ message: "Provide both valid field coordinates or leave both blank." });
+    }
 
     const owner = await prisma.user.findFirst({
       where: { id: ownerId, role: "Owner", approval: "approved" },
@@ -110,6 +122,28 @@ export const updateField = async (req: Request, res: Response) => {
       break_start: true, break_end: true,
     } });
     if (!existingField) return res.status(404).json({ message: "Field not found." });
+    if (field_name !== undefined && !String(field_name).trim()) return res.status(400).json({ message: "Field name cannot be empty." });
+    if (field_location !== undefined && !String(field_location).trim()) return res.status(400).json({ message: "Field location cannot be empty." });
+    if (size !== undefined && (!Number.isInteger(size) || size < 1)) return res.status(400).json({ message: "Field size must be a positive whole number." });
+    if (price !== undefined && (!Number.isInteger(price) || price <= 0)) return res.status(400).json({ message: "Hourly price must be a positive whole number." });
+    const finalOpeningHour = opening_hour ?? existingField.opening_time?.getUTCHours();
+    const finalClosingHour = closing_hour ?? existingField.closing_time?.getUTCHours();
+    if (finalOpeningHour == null || finalClosingHour == null || finalOpeningHour >= finalClosingHour) {
+      return res.status(400).json({ message: "Closing time must be later than opening time." });
+    }
+    const finalBreakStart = break_start_hour === undefined ? existingField.break_start?.getUTCHours() ?? null : break_start_hour;
+    const finalBreakEnd = break_end_hour === undefined ? existingField.break_end?.getUTCHours() ?? null : break_end_hour;
+    if ((finalBreakStart == null) !== (finalBreakEnd == null) ||
+        (finalBreakStart != null && (!Number.isInteger(finalBreakStart) || finalBreakStart < finalOpeningHour || finalBreakStart >= finalBreakEnd || finalBreakEnd > finalClosingHour))) {
+      return res.status(400).json({ message: "The break must include both times, be inside working hours, and end after it starts." });
+    }
+    const finalLatitude = field_latitude === undefined ? existingField.field_latitude : field_latitude;
+    const finalLongitude = field_longitude === undefined ? existingField.field_longitude : field_longitude;
+    if ((finalLatitude == null) !== (finalLongitude == null) ||
+        (finalLatitude != null && (!Number.isFinite(Number(finalLatitude)) || Number(finalLatitude) < -90 || Number(finalLatitude) > 90)) ||
+        (finalLongitude != null && (!Number.isFinite(Number(finalLongitude)) || Number(finalLongitude) < -180 || Number(finalLongitude) > 180))) {
+      return res.status(400).json({ message: "Provide both valid field coordinates or leave both blank." });
+    }
     if (capacity !== undefined && (!Number.isInteger(capacity) || capacity < 1)) return res.status(400).json({ message: "Capacity must be a positive whole number." });
     if (hasFloodlights !== undefined && typeof hasFloodlights !== "boolean") return res.status(400).json({ message: "Floodlight status must be true or false." });
     if (hasShower !== undefined && typeof hasShower !== "boolean") return res.status(400).json({ message: "Shower availability must be true or false." });
