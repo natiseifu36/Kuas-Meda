@@ -10,6 +10,8 @@ export interface RegisterRequest {
   additional_phone?: string | null;
   role: UserRole;
   referredByAgentId?: string;
+  agreementVersion: string;
+  agreementAccepted: boolean;
   fields?: Array<{
     field_name: string;
     field_location: string;
@@ -35,7 +37,14 @@ export interface RegisterRequest {
  * Create a new user with their fields in a transaction
  */
 export async function createUserWithFields(data: RegisterRequest) {
-  const { full_name, email, phone, additional_phone, fields = [], referredByAgentId } = data;
+  const { full_name, email, phone, additional_phone, fields = [], referredByAgentId, agreementVersion, agreementAccepted } = data;
+  if (agreementAccepted !== true || !agreementVersion) {
+    throw new Error("You must read and accept the current owner agreement before registering.");
+  }
+  const activeAgreement = await prisma.ownerAgreementTemplate.findFirst({ where: { isActive: true }, orderBy: { approvedAt: "desc" } });
+  if (!activeAgreement || activeAgreement.version !== agreementVersion) {
+    throw new Error("The owner agreement has changed. Refresh the page and accept the current version.");
+  }
 
   if (!full_name?.trim() || !email?.trim() || !phone || fields.length === 0) {
     throw new Error("Owner name, email, phone, and at least one field are required.");
@@ -86,6 +95,8 @@ export async function createUserWithFields(data: RegisterRequest) {
       email,
       phone: String(phone),
       role: UserRole.Owner,
+      onlineAgreementAcceptedAt: new Date(),
+      onlineAgreementVersion: activeAgreement.version,
       referredByAgentId: referredByAgentId ?? null,
       additional_phone:
         additional_phone === "" || additional_phone == null
