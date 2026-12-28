@@ -35,7 +35,7 @@ export default function RegisterPage() {
           </div>
 
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-            Register as a Field Owner
+            Owner Registration
           </h2>
 
           <RegistrationForm />
