@@ -120,8 +120,9 @@ export class BookingOtpService {
       await prisma.$transaction([prisma.slotLock.deleteMany({ where: { id: { startsWith: request.id + ":" } } }), prisma.bookingOtp.deleteMany({ where: { id: request.id } })]);
       console.error("Booking OTP email delivery failed:", error);
       const providerMessage = error instanceof Error ? error.message : "";
-      if (providerMessage.includes("GMAIL_USER") || providerMessage.includes("GMAIL_APP_PASSWORD")) {
-        throw new Error("Booking email is not configured. Add GMAIL_USER and GMAIL_APP_PASSWORD to the backend environment.");
+      if (providerMessage.includes("GMAIL_USER") || providerMessage.includes("GMAIL_CLIENT_ID") ||
+          providerMessage.includes("GMAIL_CLIENT_SECRET") || providerMessage.includes("GMAIL_REFRESH_TOKEN")) {
+        throw new Error("Booking email is not configured. Add GMAIL_USER, GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, and GMAIL_REFRESH_TOKEN to the backend environment.");
       }
       const safeReason = providerMessage.replace(/\s+/g, " ").slice(0, 240);
       throw new Error(safeReason
