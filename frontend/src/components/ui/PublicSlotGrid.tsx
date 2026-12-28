@@ -18,6 +18,7 @@ interface Props {
   minBookingSlots?: number;
   maxBookingSlots?: number;
   slotDurationMinutes?: number;
+  pricePerHour: number;
 }
 
 const PublicSlotGrid: React.FC<Props> = ({
@@ -27,6 +28,7 @@ const PublicSlotGrid: React.FC<Props> = ({
   minBookingSlots = 1,
   maxBookingSlots = 4,
   slotDurationMinutes = 60,
+  pricePerHour,
 }) => {
   const [selected, setSelected] = useState<string[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -174,6 +176,14 @@ const PublicSlotGrid: React.FC<Props> = ({
             ? "bg-blue-600 ring-4 ring-blue-300"
             : "bg-green-600 hover:bg-green-700 cursor-pointer";
 
+  const priceForSlot = (slot: Slot) => {
+    const duration = slot.endTime
+      ? (new Date(slot.endTime).getTime() - new Date(slot.startTime).getTime()) / 60000
+      : slotDurationMinutes;
+    const share = isOpponentSlot(slot) ? 0.5 : 1;
+    return pricePerHour * (duration / 60) * share * 1.2;
+  };
+
   const canContinue =
     selected.length >= minBookingSlots &&
     selected.length <= maxBookingSlots;
@@ -189,15 +199,15 @@ const PublicSlotGrid: React.FC<Props> = ({
           ← Back to Fields
         </button>
         <label className="flex items-center gap-2 text-sm font-medium">
-        <input
-          type="checkbox"
-          checked={opponentsOnly}
-          onChange={(event) => {
-            setOpponentsOnly(event.target.checked);
-            setSelected([]);
-            setSelectionNotice("");
-          }}
-        />
+          <input
+            type="checkbox"
+            checked={opponentsOnly}
+            onChange={(event) => {
+              setOpponentsOnly(event.target.checked);
+              setSelected([]);
+              setSelectionNotice("");
+            }}
+          />
           Show only slots needing opponents
         </label>
       </div>
@@ -237,7 +247,10 @@ const PublicSlotGrid: React.FC<Props> = ({
                     .add(slotDurationMinutes, "minute")
                     .format("HH:mm")}
             </div>
-            <div className="mt-2 text-xs">{status(slot)}</div>
+            <div className="mt-2 text-sm font-semibold">
+              ETB {priceForSlot(slot).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+            </div>
+            <div className="mt-1 text-xs">{status(slot)}</div>
           </button>
         ))}
         {visible.length === 0 && (
