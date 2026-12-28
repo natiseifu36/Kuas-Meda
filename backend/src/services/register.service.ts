@@ -22,6 +22,8 @@ export interface RegisterRequest {
     size: number;
     capacity: number;
     hasFloodlights: boolean;
+    hasShower: boolean;
+    hasLockerRoom: boolean;
     price: number;
   }>;
 }
@@ -41,6 +43,7 @@ export async function createUserWithFields(data: RegisterRequest) {
         !Number.isInteger(field.closing_time) || field.closing_time < 0 || field.closing_time > 23 ||
         field.closing_time <= field.opening_time || !Number.isInteger(field.size) || field.size < 1 ||
         !Number.isInteger(field.capacity) || field.capacity < 1 || typeof field.hasFloodlights !== "boolean" ||
+        typeof field.hasShower !== "boolean" || typeof field.hasLockerRoom !== "boolean" ||
         !Number.isInteger(field.price) || field.price <= 0) {
       throw new Error("Each field must include valid facility details, capacity, floodlight status, working hours, and price.");
     }
@@ -80,6 +83,8 @@ export async function createUserWithFields(data: RegisterRequest) {
               size: field.size,
               capacity: field.capacity,
               hasFloodlights: field.hasFloodlights,
+              hasShower: field.hasShower,
+              hasLockerRoom: field.hasLockerRoom,
               price: field.price,
             })),
           }
