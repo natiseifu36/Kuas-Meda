@@ -7,9 +7,9 @@ import { calculateBookingTotals } from "../services/booking-pricing";
 const TEST_PASSWORD = "KuasMedaTest!2026";
 const TEST_OTP = process.env.BOOKING_OTP_TEST_CODE || "123456";
 const FIELD_ID = "test-field-approved";
-const NORMAL_SLOT_IDS = ["test-slot-normal-1", "test-slot-normal-2"];
-const OPPONENT_SLOT_ID = "test-slot-opponents";
-const RESEND_SLOT_ID = "test-slot-opponents-2";
+const NORMAL_SLOT_IDS = ["test-slot-smoke-normal-1", "test-slot-smoke-normal-2"];
+const OPPONENT_SLOT_ID = "test-slot-smoke-opponents";
+const RESEND_SLOT_ID = "test-slot-smoke-resend";
 const EMAILS = [
   "smoke-normal@kuas-meda.test",
   "smoke-lock@kuas-meda.test",
