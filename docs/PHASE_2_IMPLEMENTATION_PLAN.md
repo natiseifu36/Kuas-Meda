@@ -76,3 +76,16 @@ The follow-on page audit found and corrected cross-page issues on the existing d
 - Public slot cards no longer show prices; the full calculated price remains visible in the booking review and receipt.
 
 Verification for this follow-on audit is tracked by GitHub Actions on the current branch. A successful CI result covers Prisma validation, backend typecheck/tests, frontend lint, and frontend production build. A CI result is not a live browser-to-API test; production Render/Neon and Netlify were not deployed or modified as part of this audit.
+
+
+## Isolated test environment setup — 2026-12-28
+
+- Created Neon branch `kuas-meda-flow-test-2026-12-28` (`br-withered-credit-ahbbqp1x`) from the current production branch. Production was not modified.
+- Applied and recorded migrations `202612280001` through `202612280004` on that test branch. Verified the new owner-onboarding, agent-audit, field-facility, and issue-contact columns exist.
+- Added one active agreement template explicitly labelled `TEST-ONLY-2026-12-28`. Its content says it is not an approved legal agreement. It exists only to unblock test registration on the isolated branch.
+- Created a separate free Render service `kuas-meda-test-api` at https://kuas-meda-test-api.onrender.com, pinned to `kuas-meda/completion-audit`, with auto-deploy disabled. The initial build passed and the Express server started.
+- The test service currently has test-mode variables `NODE_ENV=test`, `KUAS_MEDA_TEST_MODE=true`, `BOOKING_OTP_TEST_CODE=123456`, and the frontend origin configured. Test OTP mode is guarded by both test-only environment flags and is never enabled in production.
+- The test service is intentionally **not yet connected** to the Neon test branch. Its `DATABASE_URL`, `DIRECT_URL`, and `JWT_SECRET` have not been configured. The database connection string is a privileged secret and must be pasted directly into the Render service environment settings rather than copied through this integration. Do not connect the test service to production.
+- Its start command is `node dist/server.js` rather than the normal migration-running start command because the test branch schema has already been provisioned and checked. Do not change it to `npm start` until the test migration history is verified through Prisma.
+- The branch was cloned from production data. The public test service has no database connection yet; do not add one until test-data privacy is addressed. The test branch must be anonymized or otherwise access-restricted before exposing its records through the public test API.
+- The service build succeeded, but no browser/API end-to-end workflow has been claimed. CI and pure service-rule tests remain the verified automated coverage. Full owner/agent/admin and booking HTTP tests are still pending a safely connected, anonymized test database and a supported HTTP test runner.
