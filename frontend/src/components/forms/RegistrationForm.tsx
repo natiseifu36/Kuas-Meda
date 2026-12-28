@@ -1,6 +1,8 @@
 // frontend/src/components/forms/RegistrationForm.tsx
 import React, { useState, useEffect } from "react";
-import { Form, Button, Steps, message } from "antd";
+import { Form, Button, Steps, message, Modal, Checkbox, Alert, Typography } from "antd";
+import { useCallback } from "react";
+import baseAPI from "../../api/baseAPI";
 import UserField from "../ui/UserList";
 import FieldList from "../ui/FieldList";
 import { useRegistrationForm } from "../../hooks/useRegistrationForm";
@@ -9,11 +11,28 @@ const RegistrationForm: React.FC = () => {
   const { form, onFinish } = useRegistrationForm();
   const [submitting, setSubmitting] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
-  const [formData, setFormData] = useState<any>({}); // <-- store step values
+  const [formData, setFormData] = useState<any>({});
+  const [agreement, setAgreement] = useState<{version:string;content:string}|null>(null);
+  const [agreementOpen, setAgreementOpen] = useState(false);
+  const [agreementLoading, setAgreementLoading] = useState(false);
 
   useEffect(() => {
     form.setFieldsValue({ fields: [{ hasFloodlights: false, hasShower: false, hasLockerRoom: false, slotDurationMinutes: 60, minBookingSlots: 1, maxBookingSlots: 4 }] });
   }, [form]);
+
+  const loadAgreement = useCallback(async () => {
+    setAgreementLoading(true);
+    try {
+      const response = await baseAPI.get<{version:string;content:string}>("/public/owner-agreement");
+      setAgreement(response.data);
+    } catch (error: any) {
+      message.error(error.response?.data?.message || "The approved owner agreement is not available yet.");
+    } finally {
+      setAgreementLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadAgreement(); }, [loadAgreement]);
 
   const stepItems = [
     { key: "owner", title: "Owner Info" },
@@ -41,6 +60,16 @@ const RegistrationForm: React.FC = () => {
 
   const handleFinish = async (values: any) => {
     const finalValues = { ...formData, ...values }; // combine step 0 and step 1 values
+
+    if (!agreement) {
+      message.error("The approved owner agreement is not available. Registration cannot continue yet.");
+      return;
+    }
+    if (!finalValues.agreementAccepted) {
+      message.error("Read and accept the owner agreement before registering.");
+      return;
+    }
+    finalValues.agreementVersion = agreement.version;
 
     if (!finalValues.fields || finalValues.fields.length === 0) {
       message.error("You must add at least one field.");
@@ -77,6 +106,18 @@ const RegistrationForm: React.FC = () => {
               Field Information
             </h3>
             <FieldList />
+            <Alert className="my-4" type="info" showIcon
+              message="Agent assignment uses the football field location. Add latitude and longitude when available for accurate nearest-agent matching; if omitted, an administrator will assign an agent." />
+            <div className="rounded-xl border border-gray-200 dark:border-slate-600 p-4 space-y-3">
+              <Typography.Text strong>Terms and Agreement</Typography.Text>
+              <div><Button onClick={() => setAgreementOpen(true)} loading={agreementLoading} disabled={!agreement}>
+                Read approved agreement
+              </Button></div>
+              <Form.Item name="agreementAccepted" valuePropName="checked" rules={[{ validator: (_, value) => value ? Promise.resolve() : Promise.reject(new Error("You must accept the approved agreement.")) }]} noStyle>
+                <Checkbox>I have read and accept the owner agreement shown above.</Checkbox>
+              </Form.Item>
+              {agreement && <Typography.Text type="secondary">Agreement version: {agreement.version}</Typography.Text>}
+            </div>
             <div className="flex justify-between mt-4">
               <Button onClick={prev}>Previous</Button>
               <Button type="primary" htmlType="submit" loading={submitting}>
@@ -86,6 +127,14 @@ const RegistrationForm: React.FC = () => {
           </>
         )}
       </Form>
+      <Modal title={agreement ? `Owner Terms and Agreement — Version ${agreement.version}` : "Owner Terms and Agreement"}
+        open={agreementOpen} onCancel={() => setAgreementOpen(false)} footer={[
+          <Button key="close" type="primary" onClick={() => setAgreementOpen(false)}>Close</Button>
+        ]} width={760}>
+        <div className="max-h-[60vh] overflow-y-auto whitespace-pre-wrap leading-7">
+          {agreement?.content || "No approved agreement is currently available."}
+        </div>
+      </Modal>
     </div>
   );
 };
