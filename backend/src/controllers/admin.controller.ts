@@ -144,7 +144,7 @@ export const getAgents = async (_req: Request, res: Response) => {
   try {
     const agents = await prisma.user.findMany({
       where: { role: "Agent" },
-      select: { id: true, full_name: true, email: true, phone: true, agentLatitude: true, agentLongitude: true },
+      select: { id: true, full_name: true, email: true, phone: true, agentLatitude: true, agentLongitude: true, agentAvailableForInspections: true },
       orderBy: { full_name: "asc" },
     });
     return res.json(agents);
@@ -212,5 +212,24 @@ export const createAgent = async (req: Request, res: Response) => {
     }
     console.error("Error creating agent:", error);
     return res.status(500).json({ message: "Failed to create agent." });
+  }
+};
+
+export const updateAgentAvailability = async (req: Request, res: Response) => {
+  const agentId = String(req.params.id || "");
+  const available = req.body?.available;
+  if (!agentId || typeof available !== "boolean") {
+    return res.status(400).json({ message: "Agent ID and an availability value are required." });
+  }
+  try {
+    const result = await prisma.user.updateMany({
+      where: { id: agentId, role: UserRole.Agent },
+      data: { agentAvailableForInspections: available },
+    });
+    if (!result.count) return res.status(404).json({ message: "Agent not found." });
+    return res.json({ message: available ? "Agent is available for new inspections." : "Agent marked unavailable for new inspections." });
+  } catch (error) {
+    console.error("Could not update agent availability:", error);
+    return res.status(500).json({ message: "Could not update agent availability." });
   }
 };
