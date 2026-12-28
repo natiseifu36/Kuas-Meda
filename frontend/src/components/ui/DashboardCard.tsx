@@ -7,7 +7,7 @@ const { Text, Link } = Typography;
 
 interface Stat {
   label: string;
-  value: number;
+  value: number | string;
 }
 
 interface DashboardCardProps {
@@ -102,9 +102,7 @@ const DashboardCard: React.FC<DashboardCardProps> = ({
                   color: getStatColor(stat.label),
                 }}
               >
-                {typeof stat.value === "number"
-                  ? stat.value
-                  : Number(stat.value) || 0}
+                {stat.value}
               </span>
             </div>
           ))}
