@@ -5,7 +5,10 @@ import * as paymentService from "../services/payment.service";
 // Get all payments
 export const getPayments = async (req: Request, res: Response) => {
   try {
-    const payments = await paymentService.getAllPayments(req.query);
+    const user = (req as Request & { user?: { id: string; role: string } }).user;
+    if (!user) return res.status(401).json({ message: "Unauthorized" });
+    const ownerId = user.role === "Owner" ? user.id : undefined;
+    const payments = await paymentService.getAllPayments(req.query, ownerId);
     res.json(payments);
   } catch (err: any) {
     res
