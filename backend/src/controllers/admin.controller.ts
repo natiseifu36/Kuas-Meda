@@ -28,13 +28,19 @@ export const getDashboard = async (req: Request, res: Response) => {
         select: { id: true },
       });
       const fieldIds = fields.map((field) => field.id);
-      const [totalSlotsToday, bookedSlotsToday, missedSlotsToday, totalIssues, inProgressIssues, resolvedIssues, confirmedPayments] = await Promise.all([
+      const [totalSlotsToday, bookedSlotsToday, missedSlotsToday, totalIssues, inProgressIssues, resolvedIssues, todayIncome, weekIncome, totalIncome] = await Promise.all([
         prisma.slot.count({ where: { fieldId: { in: fieldIds }, startTime: { gte: startOfToday, lt: endOfToday } } }),
         prisma.slot.count({ where: { fieldId: { in: fieldIds }, startTime: { gte: startOfToday, lt: endOfToday }, userId: { not: null } } }),
         prisma.slot.count({ where: { fieldId: { in: fieldIds }, startTime: { gte: startOfToday, lt: endOfToday }, endTime: { lte: now }, userId: null } }),
         prisma.issue.count({ where: role === UserRole.Owner ? { fieldId: { in: fieldIds } } : { agentId: userId } }),
         prisma.issue.count({ where: { ...(role === UserRole.Owner ? { fieldId: { in: fieldIds } } : { agentId: userId }), status: IssueStatus.IN_PROGRESS } }),
         prisma.issue.count({ where: { ...(role === UserRole.Owner ? { fieldId: { in: fieldIds } } : { agentId: userId }), status: IssueStatus.RESOLVED } }),
+        role === UserRole.Owner
+          ? prisma.payment.aggregate({ _sum: { total: true }, where: { status: "CONFIRMED", createdAt: { gte: startOfToday, lt: endOfToday }, booking: { field: { ownerId: userId } } } })
+          : Promise.resolve({ _sum: { total: null } }),
+        role === UserRole.Owner
+          ? prisma.payment.aggregate({ _sum: { total: true }, where: { status: "CONFIRMED", createdAt: { gte: startOfWeek, lt: endOfToday }, booking: { field: { ownerId: userId } } } })
+          : Promise.resolve({ _sum: { total: null } }),
         role === UserRole.Owner
           ? prisma.payment.aggregate({ _sum: { total: true }, where: { status: "CONFIRMED", booking: { field: { ownerId: userId } } } })
           : Promise.resolve({ _sum: { total: null } }),
@@ -46,7 +52,7 @@ export const getDashboard = async (req: Request, res: Response) => {
         fields: { totalFields: fields.length, registeredToday: 0, booked: bookedSlotsToday, notBooked: Math.max(0, totalSlotsToday - bookedSlotsToday - missedSlotsToday) },
         bookings: { totalSlotsToday, bookedToday: bookedSlotsToday, unBookedToday: Math.max(0, totalSlotsToday - bookedSlotsToday - missedSlotsToday), missedToday: missedSlotsToday },
         issues: { totalIssues, resolved: resolvedIssues, inProgress: inProgressIssues },
-        payments: { todayIncome: 0, weekIncome: 0, totalIncome: confirmedPayments._sum.total ?? 0, profit: 0 },
+        payments: { todayIncome: todayIncome._sum.total ?? 0, weekIncome: weekIncome._sum.total ?? 0, totalIncome: totalIncome._sum.total ?? 0, profit: 0 },
         agents: { totalAgents: 0, assignedToday: 0, topAgent: null },
       });
     }
