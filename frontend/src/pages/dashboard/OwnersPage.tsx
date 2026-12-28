@@ -66,6 +66,26 @@ export default function OwnersPage() {
       const color = value === "INSPECTED" ? "green" : value === "CHANGES_REQUIRED" ? "orange" : "blue";
       return <Tag color={color}>{value.replaceAll("_", " ")}</Tag>;
     }},
+    { title: "Inspection history", key: "inspectionHistory", render: (_: unknown, field: Owner["fields"][number]) => (
+      <Space direction="vertical" size={4}>
+        {field.inspections?.length ? field.inspections.map((inspection) => (
+          <div key={inspection.id}>
+            <div>
+              <Tag color={inspection.status === "PASSED" ? "green" : inspection.status === "CHANGES_REQUIRED" ? "orange" : "red"}>
+                {inspection.status.replaceAll("_", " ")}
+              </Tag>
+              <Typography.Text type="secondary">
+                {new Date(inspection.inspectedAt).toLocaleString()} · {inspection.agent?.full_name || "Agent"}
+              </Typography.Text>
+            </div>
+            <Typography.Text type="secondary">
+              Floodlights: {inspection.verifiedHasFloodlights ? "Yes" : "No"} · Capacity: {inspection.verifiedCapacity} · Size: {inspection.verifiedSize} · Hours: {String(inspection.verifiedOpeningHour).padStart(2, "0")}:00–{String(inspection.verifiedClosingHour).padStart(2, "0")}:00
+            </Typography.Text>
+            {inspection.discrepancyNotes && <Typography.Text>{inspection.discrepancyNotes}</Typography.Text>}
+          </div>
+        )) : <Typography.Text type="secondary">No inspection attempts yet</Typography.Text>}
+      </Space>
+    )},
     { title: "Assigned agent", key: "agent", render: (_: unknown, field: Owner["fields"][number]) => (
       <Space wrap>
         <Select
