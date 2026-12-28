@@ -118,7 +118,8 @@ export default function OwnersPage() {
     { title: "Paper agreement", key: "paperAgreement", render: (_: unknown, owner: Owner) => owner.paperAgreementSignedAt
       ? <Tag color="green">Collected</Tag> : <Tag color="orange">Pending</Tag> },
     { title: "Training", key: "training", render: (_: unknown, owner: Owner) => owner.trainingCompletedAt && owner.trainedEmployeeCount === 2
-      ? <Tag color="green">Owner + 2 employees</Tag> : <Tag color="orange">Pending</Tag> },
+      ? <Space direction="vertical" size={0}><Tag color="green">Owner + 2 employees</Tag><Typography.Text type="secondary">{owner.onboardingCompletedByAgent?.full_name || "Agent recorded"}</Typography.Text></Space>
+      : <Tag color="orange">Pending</Tag> },
     { title: "Actions", key: "actions", render: (_: unknown, owner: Owner) => {
       const inspectionsPassed = Boolean(owner.fields?.length) &&
         owner.fields.every((field) =>
