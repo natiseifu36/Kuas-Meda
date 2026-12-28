@@ -233,3 +233,25 @@ export const updateAgentAvailability = async (req: Request, res: Response) => {
     return res.status(500).json({ message: "Could not update agent availability." });
   }
 };
+
+export const updateAgentLocation = async (req: Request, res: Response) => {
+  const agentId = String(req.params.id || "");
+  const latitude = req.body?.agentLatitude == null ? null : Number(req.body.agentLatitude);
+  const longitude = req.body?.agentLongitude == null ? null : Number(req.body.agentLongitude);
+  if (!agentId || (latitude == null) !== (longitude == null) ||
+      (latitude != null && (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) ||
+      (longitude != null && (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))) {
+    return res.status(400).json({ message: "Provide both valid coordinates or leave both blank." });
+  }
+  try {
+    const result = await prisma.user.updateMany({
+      where: { id: agentId, role: UserRole.Agent },
+      data: { agentLatitude: latitude, agentLongitude: longitude },
+    });
+    if (!result.count) return res.status(404).json({ message: "Agent not found." });
+    return res.json({ message: "Agent base location updated." });
+  } catch (error) {
+    console.error("Could not update agent location:", error);
+    return res.status(500).json({ message: "Could not update agent location." });
+  }
+};
