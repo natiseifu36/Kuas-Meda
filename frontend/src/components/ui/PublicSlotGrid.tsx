@@ -243,7 +243,7 @@ const PublicSlotGrid: React.FC<Props> = ({
             )}
             {!isUnavailable(slot) && !isOpponentSlot(slot) && (
               <div className="text-[10px] font-semibold">
-                TOTAL · INCLUDING FEES
+                PER SLOT · INCLUDING FEES
               </div>
             )}
             <div className="mt-2 text-xs">{status(slot)}</div>
