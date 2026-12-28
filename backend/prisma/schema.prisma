@@ -239,6 +239,8 @@ model Issue {
   slotId      String
   slot        Slot        @relation(fields: [slotId], references: [id])
   attachments Json?
+  reporterEmail String?
+  reporterPhone String?
 
   userId String?
   user   User?   @relation("UserCreatedIssues", fields: [userId], references: [id])
