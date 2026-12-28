@@ -29,11 +29,11 @@ export const createIssue = async (req: Request, res: Response) => {
       .json({ message: "Email, title, description, fieldId and slotId are required." });
     return;
   }
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(reporterEmail)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reporterEmail)) {
     res.status(400).json({ message: "Provide a valid email address." });
     return;
   }
-  if (reporterPhone && !/^(\\+251|0)9\\d{8}$/.test(reporterPhone.replace(/[\\s-]/g, ""))) {
+  if (reporterPhone && !/^(\+251|0)9\d{8}$/.test(reporterPhone.replace(/[\s-]/g, ""))) {
     res.status(400).json({ message: "Provide a valid Ethiopian phone number." });
     return;
   }
@@ -47,7 +47,7 @@ export const createIssue = async (req: Request, res: Response) => {
         slotId,
         attachments,
         reporterEmail,
-        reporterPhone: reporterPhone ? reporterPhone.replace(/[\\s-]/g, "") : null,
+        reporterPhone: reporterPhone ? reporterPhone.replace(/[\s-]/g, "") : null,
         userId: user?.id,
       },
     });
