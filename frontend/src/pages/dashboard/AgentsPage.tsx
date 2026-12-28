@@ -19,7 +19,10 @@ export default function AgentsPage() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
+  const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
+  const [locationSaving, setLocationSaving] = useState(false);
   const [form] = Form.useForm();
+  const [locationForm] = Form.useForm();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,6 +48,24 @@ export default function AgentsPage() {
     }
   };
 
+  const editLocation = (agent: Agent) => {
+    setEditingAgent(agent);
+    locationForm.setFieldsValue({ agentLatitude: agent.agentLatitude ?? undefined, agentLongitude: agent.agentLongitude ?? undefined });
+  };
+
+  const saveLocation = async (values: any) => {
+    if (!editingAgent) return;
+    setLocationSaving(true);
+    try {
+      await baseAPI.patch(`/admin/agents/${editingAgent.id}/location`, values);
+      message.success("Agent base location updated.");
+      setEditingAgent(null);
+      await load();
+    } catch (error: any) {
+      message.error(error.response?.data?.message || "Could not update agent location.");
+    } finally { setLocationSaving(false); }
+  };
+
   const create = async (values: any) => {
     setSaving(true);
     try {
@@ -68,7 +89,7 @@ export default function AgentsPage() {
     { title: "Agent", dataIndex: "full_name", key: "full_name" },
     { title: "Email", dataIndex: "email", key: "email" },
     { title: "Phone", dataIndex: "phone", key: "phone" },
-    { title: "Base coordinates", key: "coordinates", render: (_: unknown, agent: Agent) => agent.agentLatitude != null && agent.agentLongitude != null ? `${agent.agentLatitude}, ${agent.agentLongitude}` : "Not set — manual assignment only" },
+    { title: "Base coordinates", key: "coordinates", render: (_: unknown, agent: Agent) => <Space direction="vertical" size={4}><span>{agent.agentLatitude != null && agent.agentLongitude != null ? `${agent.agentLatitude}, ${agent.agentLongitude}` : "Not set — manual assignment only"}</span><Button size="small" onClick={() => editLocation(agent)}>Set / edit location</Button></Space> },
     { title: "Available for inspections", key: "availability", render: (_: unknown, agent: Agent) => <Switch checked={agent.agentAvailableForInspections} onChange={(checked) => void setAvailability(agent, checked)} /> },
     { title: "Role", dataIndex: "role", key: "role", render: () => <Tag color="blue">Agent</Tag> },
     { title: "Joined", dataIndex: "createdAt", key: "createdAt", render: (value?: string) => value ? new Date(value).toLocaleDateString() : "—" },
@@ -106,6 +127,17 @@ export default function AgentsPage() {
           <Form.Item name="additional_phone" label="Additional phone (optional)">
             <Input />
           </Form.Item>
+        </Form>
+      </Modal>
+      <Modal title={editingAgent ? `Set base location: ${editingAgent.full_name}` : "Set agent base location"}
+        open={Boolean(editingAgent)} onCancel={() => setEditingAgent(null)} onOk={() => locationForm.submit()}
+        confirmLoading={locationSaving} okText="Save coordinates" destroyOnClose>
+        <Form form={locationForm} layout="vertical" onFinish={saveLocation}>
+          <Typography.Text type="secondary">Use the agent's usual service base. Both coordinates are required for automatic nearest-agent assignment. Clear both to use manual assignment only.</Typography.Text>
+          <div className="grid grid-cols-2 gap-3 mt-3">
+            <Form.Item name="agentLatitude" label="Latitude"><InputNumber min={-90} max={90} className="w-full" /></Form.Item>
+            <Form.Item name="agentLongitude" label="Longitude"><InputNumber min={-180} max={180} className="w-full" /></Form.Item>
+          </div>
         </Form>
       </Modal>
     </div>
