@@ -27,9 +27,14 @@ export const getPendingOwnersService = async (_req: Request, res: Response) => {
         approval: true,
         inspectionVerifiedAt: true,
         agreementAcceptedAt: true,
+        onlineAgreementAcceptedAt: true,
+        onlineAgreementVersion: true,
+        paperAgreementSignedAt: true,
+        trainingCompletedAt: true,
+        trainedEmployeeCount: true,
         fields: {
           select: {
-            id: true, field_name: true, field_location: true, hasFloodlights: true,
+            id: true, field_name: true, field_location: true, hasFloodlights: true, hasShower: true, hasLockerRoom: true,
             capacity: true, size: true, onboardingStatus: true,
             assignedAgent: { select: { id: true, full_name: true } },
             inspections: {
@@ -46,6 +51,11 @@ export const getPendingOwnersService = async (_req: Request, res: Response) => {
       createdAt: owner.createdAt.toISOString(),
       inspectionVerifiedAt: owner.inspectionVerifiedAt?.toISOString() ?? null,
       agreementAcceptedAt: owner.agreementAcceptedAt?.toISOString() ?? null,
+      onlineAgreementAcceptedAt: owner.onlineAgreementAcceptedAt?.toISOString() ?? null,
+      onlineAgreementVersion: owner.onlineAgreementVersion,
+      paperAgreementSignedAt: owner.paperAgreementSignedAt?.toISOString() ?? null,
+      trainingCompletedAt: owner.trainingCompletedAt?.toISOString() ?? null,
+      trainedEmployeeCount: owner.trainedEmployeeCount,
     })));
   } catch (error) {
     console.error("Error fetching pending owners:", error);
@@ -84,6 +94,7 @@ export const approveOwner = async (req: Request, res: Response) => {
       select: {
         id: true, full_name: true, email: true,
         inspectionVerifiedAt: true, agreementAcceptedAt: true,
+        paperAgreementSignedAt: true, trainingCompletedAt: true, trainedEmployeeCount: true,
       },
     });
     if (!owner) return res.status(404).json({ message: "Pending owner not found." });
@@ -103,17 +114,18 @@ export const approveOwner = async (req: Request, res: Response) => {
         fields: fieldBlockers,
       });
     }
-    if (!owner.agreementAcceptedAt) {
-      return res.status(409).json({
-        message: "The owner's formal agreement must be signed before final approval.",
-      });
+    if (!owner.paperAgreementSignedAt) {
+      return res.status(409).json({ message: "The agent must record the owner's signed paper agreement before final approval." });
+    }
+    if (!owner.trainingCompletedAt || owner.trainedEmployeeCount !== 2) {
+      return res.status(409).json({ message: "The agent must record training completion for the owner and exactly two employees before final approval." });
     }
 
     const otp = otpService.generateOtp(6);
     const hashedPassword = await hashPassword(otp);
     const updated = await prisma.$transaction(async (tx) => {
       const result = await tx.user.updateMany({
-        where: { id: ownerId, role: "Owner", approval: "pending", agreementAcceptedAt: { not: null } },
+        where: { id: ownerId, role: "Owner", approval: "pending", paperAgreementSignedAt: { not: null }, trainingCompletedAt: { not: null }, trainedEmployeeCount: 2 },
         data: { approval: "approved", password: hashedPassword, first_login: true, inspectionVerifiedAt: new Date() },
       });
       if (result.count) {
