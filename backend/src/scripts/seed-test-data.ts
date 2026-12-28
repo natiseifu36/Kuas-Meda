@@ -9,7 +9,7 @@ export async function seedTestData() {
   const databaseUrl = process.env.DATABASE_URL || "";
   let databaseName = "";
   try {
-    databaseName = new URL(databaseUrl).pathname.replace(/^\\//, "");
+    databaseName = new URL(databaseUrl).pathname.replace(/^\//, "");
   } catch {
     throw new Error("Test data seeding requires a valid DATABASE_URL.");
   }
