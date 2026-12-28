@@ -40,6 +40,7 @@ export interface Owner {
   paperAgreementSignedAt?: string | null;
   trainingCompletedAt?: string | null;
   trainedEmployeeCount?: number;
+  onboardingCompletedByAgent?: { id: string; full_name: string } | null;
   fields: OwnerField[];
 }
 
