@@ -1,6 +1,6 @@
 // frontend/src/pages/dashboard/BookingPage.tsx
 import React, { useEffect, useState } from "react";
-import { Table, Button, DatePicker, message, Spin } from "antd";
+import { Table, Button, DatePicker, message, Spin, Select, Input } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import {
   LineChart,
@@ -48,6 +48,8 @@ const BookingPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [fetchingSlots, setFetchingSlots] = useState(false);
   const [view, setView] = useState<"list" | "slots">("list");
+  const [slotStatusFilter, setSlotStatusFilter] = useState("all");
+  const [fieldSearch, setFieldSearch] = useState("");
 
   useEffect(() => {
     if (user) fetchFields(date);
@@ -148,49 +150,44 @@ const BookingPage: React.FC = () => {
     }
   };
 
-  // ---------- Select Field & Fetch Slots ----------
+  // ---------- Fetch slots for a field and date ----------
+  const fetchSlotsForField = async (fieldId: string, selectedDate: Dayjs) => {
+    setFetchingSlots(true);
+    try {
+      let slots = await getSlotsForField(selectedDate.format("YYYY-MM-DD"), fieldId);
+      if (!slots || slots.length === 0) {
+        message.info("Generating slots for this field...");
+        try {
+          await generateSlotsForField(fieldId, selectedDate.format("YYYY-MM-DD"));
+          slots = await getSlotsForField(selectedDate.format("YYYY-MM-DD"), fieldId);
+          if (slots && slots.length > 0) message.success("Slots generated successfully!");
+          else message.warning("No slots could be generated for this date.");
+        } catch (genErr: any) {
+          message.error(genErr.response?.data?.message || "Failed to generate slots.");
+          slots = [];
+        }
+      }
+      setSelectedFieldSlots(slots || []);
+    } catch (err: any) {
+      setSelectedFieldSlots([]);
+      message.error(err.response?.data?.message || "Failed to fetch slots.");
+    } finally {
+      setFetchingSlots(false);
+    }
+  };
+
+  // ---------- Select Field ----------
   const handleFieldSelect = async (fieldId: string) => {
     const field = fieldsWithStatus.find((f) => f.id === fieldId) || null;
     setSelectedField(field);
     setView("slots");
-
+    setSlotStatusFilter("all");
     if (!field) {
       setSelectedFieldSlots([]);
-      return message.warning("Selected field not found");
+      message.warning("Selected field not found.");
+      return;
     }
-
-    setFetchingSlots(true);
-    try {
-      let slots = await getSlotsForField(date.format("YYYY-MM-DD"), field.id);
-
-      // If no slots available, generate them
-      if (!slots || slots.length === 0) {
-        message.info("Generating slots for this field...");
-        try {
-          await generateSlotsForField(field.id, date.format("YYYY-MM-DD"));
-          // Fetch slots again after generation
-          slots = await getSlotsForField(date.format("YYYY-MM-DD"), field.id);
-          if (slots && slots.length > 0) {
-            message.success("Slots generated successfully!");
-          } else {
-            message.warning("No slots could be generated for this date.");
-          }
-        } catch (genErr: any) {
-          console.error("Generation error:", genErr);
-          message.error(
-            genErr.response?.data?.message || "Failed to generate slots",
-          );
-          slots = [];
-        }
-      }
-
-      setSelectedFieldSlots(slots || []);
-    } catch (err: any) {
-      setSelectedFieldSlots([]);
-      message.error(err.response?.data?.message || "Failed to fetch slots");
-    } finally {
-      setFetchingSlots(false);
-    }
+    await fetchSlotsForField(field.id, date);
   };
 
   const handleBackToList = () => {
@@ -249,6 +246,9 @@ const BookingPage: React.FC = () => {
         status: slot.isMissed ? "missed" : slot.isBooked ? "booked" : inProgress ? "in-progress" : "available",
       };
     });
+    const filteredSlots = slotStatusFilter === "all"
+      ? normalizedSlots
+      : normalizedSlots.filter((slot) => slot.status === slotStatusFilter);
 
     return (
       <div style={{ position: "relative" }}>
@@ -258,13 +258,31 @@ const BookingPage: React.FC = () => {
 
         <h2>Slots for {date.format("YYYY-MM-DD")}</h2>
 
-        <DatePicker
-          value={date}
-          onChange={(value) => setDate(value || dayjs())}
-          style={{ marginBottom: 16 }}
-        />
+        <div className="mb-4 flex flex-wrap gap-3">
+          <DatePicker
+            value={date}
+            onChange={(value) => {
+              const nextDate = value || dayjs();
+              setDate(nextDate);
+              setSlotStatusFilter("all");
+              void fetchSlotsForField(selectedField.id, nextDate);
+            }}
+          />
+          <Select
+            value={slotStatusFilter}
+            onChange={setSlotStatusFilter}
+            style={{ minWidth: 180 }}
+            options={[
+              { value: "all", label: "All slot statuses" },
+              { value: "available", label: "Available" },
+              { value: "booked", label: "Booked" },
+              { value: "missed", label: "Missed" },
+              { value: "in-progress", label: "In progress" },
+            ]}
+          />
+        </div>
 
-        <SlotGrid slots={normalizedSlots} onBook={handleBook} />
+        <SlotGrid slots={filteredSlots} onBook={handleBook} />
 
         {normalizedSlots.length === 0 && !fetchingSlots && (
           <div className="text-center text-gray-400 mt-8">
@@ -295,6 +313,10 @@ const BookingPage: React.FC = () => {
   }
 
   // ---------- Fields Table ----------
+  const filteredFields = fieldsWithStatus.filter((field) =>
+    `${field.field_name} ${field.field_location}`.toLowerCase().includes(fieldSearch.toLowerCase()),
+  );
+
   const columns: any[] = [
     { title: "Field Name", dataIndex: "field_name", key: "field_name" },
     { title: "Location", dataIndex: "field_location", key: "field_location" },
@@ -332,11 +354,19 @@ const BookingPage: React.FC = () => {
       <Link to="/dashboard" className="text-blue-500 m-4 block">
         ← Back to Dashboard
       </Link>
-      <DatePicker
-        value={date}
-        onChange={(value) => setDate(value || dayjs())}
-        style={{ marginBottom: 16 }}
-      />
+      <div className="mb-4 flex flex-wrap gap-3">
+        <DatePicker
+          value={date}
+          onChange={(value) => setDate(value || dayjs())}
+        />
+        <Input.Search
+          allowClear
+          placeholder="Search field name or location"
+          value={fieldSearch}
+          onChange={(event) => setFieldSearch(event.target.value)}
+          style={{ maxWidth: 320 }}
+        />
+      </div>
 
       {/* Daily graph */}
       <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm mb-6">
@@ -415,7 +445,7 @@ const BookingPage: React.FC = () => {
       <Table
         rowKey="id"
         columns={columns}
-        dataSource={fieldsWithStatus}
+        dataSource={filteredFields}
         loading={loading}
         pagination={{ pageSize: 10 }}
       />
