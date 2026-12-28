@@ -16,6 +16,8 @@ export const useRegistrationForm = () => {
       email: values.email,
       phone: values.phone,
       additional_phone: values.additional_phone || null,
+      agreementVersion: values.agreementVersion,
+      agreementAccepted: values.agreementAccepted === true,
       fields: values.fields || [],
     };
 
