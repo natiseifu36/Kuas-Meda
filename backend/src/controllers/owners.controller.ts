@@ -5,7 +5,7 @@ import otpService from "../services/otp.service";
 import emailService from "../services/email.service";
 import { hashPassword } from "../config/hash";
 import { FieldInspectionStatus, FieldOnboardingStatus } from "@prisma/client";
-const { getOwnerApprovalBlockers } = require("../services/owner-approval.rules.cjs");
+const { getOwnerApprovalBlockers, getOwnerCompletionBlockers } = require("../services/owner-approval.rules.cjs");
 
 export interface PendingOwner {
   id: string;
@@ -116,14 +116,12 @@ export const approveOwner = async (req: Request, res: Response) => {
         fields: fieldBlockers,
       });
     }
-    if (!owner.onlineAgreementAcceptedAt || !owner.onlineAgreementVersion) {
-      return res.status(409).json({ message: "The owner must accept the active online agreement during registration before final approval." });
-    }
-    if (!owner.paperAgreementSignedAt) {
-      return res.status(409).json({ message: "The agent must record the owner's signed paper agreement before final approval." });
-    }
-    if (!owner.trainingCompletedAt || owner.trainedEmployeeCount !== 2) {
-      return res.status(409).json({ message: "The agent must record training completion for the owner and exactly two employees before final approval." });
+    const completionBlockers = getOwnerCompletionBlockers(owner);
+    if (completionBlockers.length) {
+      return res.status(409).json({
+        message: "The online agreement, signed paper agreement, and training for the owner plus exactly two employees must all be complete before final approval.",
+        blockers: completionBlockers,
+      });
     }
 
     const otp = otpService.generateOtp(6);
