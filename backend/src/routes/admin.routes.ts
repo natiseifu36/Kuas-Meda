@@ -18,6 +18,7 @@ import {
 } from "../controllers/owners.controller";
 import { authMiddleware, requireRoles, requireFieldAccess } from "../middlewares/auth.middleware";
 import { UserRole } from "@prisma/client";
+import { getOwnerAgreementAdmin, publishOwnerAgreement } from "../controllers/onboarding.controller";
 
 const router = Router();
 router.use(authMiddleware);
@@ -33,6 +34,8 @@ router.get(
   getSlotsForField,
 );
 
+router.get("/owner-agreement", requireRoles(UserRole.Admin), getOwnerAgreementAdmin);
+router.put("/owner-agreement", requireRoles(UserRole.Admin), publishOwnerAgreement);
 router.get("/owners/pending", requireRoles(UserRole.Admin), getPendingOwnersService);
 router.get("/owners/approved", requireRoles(UserRole.Admin), getApprovedOwnersService);
 router.patch("/fields/:fieldId/inspection/assign", requireRoles(UserRole.Admin), assignFieldInspectionAgent);
