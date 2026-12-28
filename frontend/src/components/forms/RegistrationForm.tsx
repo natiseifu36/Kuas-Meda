@@ -112,10 +112,10 @@ const RegistrationForm: React.FC = () => {
             <div className="rounded-xl border border-gray-200 dark:border-slate-600 p-4 space-y-3">
               <Typography.Text strong>Terms and Agreement</Typography.Text>
               <div><Button onClick={() => { setAgreementViewed(true); setAgreementOpen(true); }} loading={agreementLoading} disabled={!agreement}>
-                Read approved agreement
+                Read temporary test agreement
               </Button></div>
               <Form.Item name="agreementAccepted" valuePropName="checked" rules={[{ validator: (_, value) => value ? Promise.resolve() : Promise.reject(new Error("You must accept the approved agreement.")) }]} noStyle>
-                <Checkbox disabled={!agreementViewed}>I have read and accept the owner agreement shown above.</Checkbox>
+                <Checkbox disabled={!agreementViewed}>I have viewed and accept this temporary agreement for registration testing only.</Checkbox>
               </Form.Item>
               {agreement && <Typography.Text type="secondary">Agreement version: {agreement.version}</Typography.Text>}
             </div>
