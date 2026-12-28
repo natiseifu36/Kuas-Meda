@@ -113,7 +113,7 @@ export class BookingOtpService {
       return created;
     });    try {
       if (!isTestOtpMode) await emailService.sendEmail({
-        from: process.env.FROM_EMAIL, to: email, subject: "Your Kuas-Meda booking verification code",
+        to: email, subject: "Your Kuas-Meda booking verification code",
         html: `<h2>Hello ${fullName.replace(/[<>]/g, "")}</h2><p>Your six-digit Kuas-Meda verification code is:</p><h1 style="letter-spacing:6px">${code}</h1><p>Enter this code within 10 minutes to approve your booking.</p><p>Verifying confirms your booking and marks its payment as approved in Kuas-Meda. No Telebirr step is required.</p><p>Kuas-Meda Team</p>`,
       });
     } catch (error) {
@@ -157,7 +157,7 @@ export class BookingOtpService {
     await prisma.slotLock.updateMany({ where: { id: { startsWith: requestId + ":" } }, data: { lockedUntil: nextExpiresAt } });
     try {
       if (!isTestOtpMode) await emailService.sendEmail({
-        from: process.env.FROM_EMAIL, to: request.email, subject: "Your new Kuas-Meda booking verification code",
+        to: request.email, subject: "Your new Kuas-Meda booking verification code",
         html: `<h2>Hello ${request.fullName.replace(/[<>]/g, "")}</h2><p>Your new six-digit Kuas-Meda verification code is:</p><h1 style="letter-spacing:6px">${code}</h1><p>Enter this code within 10 minutes to approve your booking. Your previous code is no longer valid.</p><p>Verifying confirms your booking and marks its payment as approved in Kuas-Meda.</p><p>Kuas-Meda Team</p>`,
       });
     } catch (error) {
