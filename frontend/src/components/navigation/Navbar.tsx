@@ -59,7 +59,7 @@ const Navbar: React.FC = () => {
           </Link>
 
           <Link to="/register" className="ml-1">
-            <Button size="small"><span className="hidden sm:inline">Owner Registration</span><span className="sm:hidden">Register</span></Button>
+            <Button size="small">Register</Button>
           </Link>
 
           <Link to="/booknow">
