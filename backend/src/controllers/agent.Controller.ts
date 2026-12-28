@@ -121,15 +121,15 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
     if (!fieldId) return res.status(400).json({ message: "Field ID is required." });
 
     const {
-      status, verifiedHasFloodlights, verifiedCapacity, verifiedSize,
-      verifiedOpeningHour, verifiedClosingHour, discrepancyNotes, evidence,
+      status, verifiedHasFloodlights, verifiedHasShower, verifiedHasLockerRoom,
+      verifiedCapacity, verifiedSize, verifiedOpeningHour, verifiedClosingHour, discrepancyNotes, evidence,
     } = req.body || {};
 
     if (![FieldInspectionStatus.PASSED, FieldInspectionStatus.CHANGES_REQUIRED, FieldInspectionStatus.FAILED].includes(status)) {
       return res.status(400).json({ message: "Select a valid inspection result." });
     }
-    if (typeof verifiedHasFloodlights !== "boolean" ||
-        !Number.isInteger(verifiedCapacity) || verifiedCapacity < 1 ||
+    if (typeof verifiedHasFloodlights !== "boolean" || typeof verifiedHasShower !== "boolean" ||
+        typeof verifiedHasLockerRoom !== "boolean" || !Number.isInteger(verifiedCapacity) || verifiedCapacity < 1 ||
         !Number.isInteger(verifiedSize) || verifiedSize < 1 ||
         !Number.isInteger(verifiedOpeningHour) || verifiedOpeningHour < 0 || verifiedOpeningHour > 23 ||
         !Number.isInteger(verifiedClosingHour) || verifiedClosingHour < 0 || verifiedClosingHour > 23 ||
@@ -140,7 +140,7 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
     const field = await prisma.field.findFirst({
       where: { id: fieldId, assignedAgentId: agentId },
       select: {
-        id: true, ownerId: true, onboardingStatus: true, hasFloodlights: true, capacity: true, size: true,
+        id: true, ownerId: true, onboardingStatus: true, hasFloodlights: true, hasShower: true, hasLockerRoom: true, capacity: true, size: true,
         opening_time: true, closing_time: true,
       },
     });
@@ -153,6 +153,8 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
     const mismatches: string[] = compareFieldInspection(
       {
         hasFloodlights: field.hasFloodlights,
+        hasShower: field.hasShower,
+        hasLockerRoom: field.hasLockerRoom,
         capacity: field.capacity,
         size: field.size,
         openingHour: field.opening_time.getUTCHours(),
@@ -160,6 +162,8 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
       },
       {
         hasFloodlights: verifiedHasFloodlights,
+        hasShower: verifiedHasShower,
+        hasLockerRoom: verifiedHasLockerRoom,
         capacity: verifiedCapacity,
         size: verifiedSize,
         openingHour: verifiedOpeningHour,
@@ -180,8 +184,8 @@ export const submitFieldInspection = async (req: AuthRequest, res: Response) => 
     const inspection = await prisma.$transaction(async (tx) => {
       const created = await tx.fieldInspection.create({
         data: {
-          fieldId, agentId, status, verifiedHasFloodlights, verifiedCapacity,
-          verifiedSize, verifiedOpeningHour, verifiedClosingHour,
+          fieldId, agentId, status, verifiedHasFloodlights, verifiedHasShower, verifiedHasLockerRoom,
+          verifiedCapacity, verifiedSize, verifiedOpeningHour, verifiedClosingHour,
           discrepancyNotes: String(discrepancyNotes || "").trim() || null,
           evidence: evidence ?? undefined,
         },
