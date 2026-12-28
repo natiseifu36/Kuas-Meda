@@ -62,6 +62,8 @@ export default function OwnersPage() {
     { title: "Location", dataIndex: "field_location", key: "field_location" },
     { title: "Capacity", dataIndex: "capacity", key: "capacity", render: (value: number | null) => value ?? "Missing" },
     { title: "Floodlights", dataIndex: "hasFloodlights", key: "hasFloodlights", render: (value: boolean) => value ? "Yes" : "No" },
+    { title: "Shower", dataIndex: "hasShower", key: "hasShower", render: (value: boolean) => value ? "Yes" : "No" },
+    { title: "Locker Room", dataIndex: "hasLockerRoom", key: "hasLockerRoom", render: (value: boolean) => value ? "Yes" : "No" },
     { title: "Inspection", dataIndex: "onboardingStatus", key: "onboardingStatus", render: (value: string) => {
       const color = value === "INSPECTED" ? "green" : value === "CHANGES_REQUIRED" ? "orange" : "blue";
       return <Tag color={color}>{value.replaceAll("_", " ")}</Tag>;
@@ -79,7 +81,7 @@ export default function OwnersPage() {
               </Typography.Text>
             </div>
             <Typography.Text type="secondary">
-              Floodlights: {inspection.verifiedHasFloodlights ? "Yes" : "No"} · Capacity: {inspection.verifiedCapacity} · Size: {inspection.verifiedSize} · Hours: {String(inspection.verifiedOpeningHour).padStart(2, "0")}:00–{String(inspection.verifiedClosingHour).padStart(2, "0")}:00
+              Floodlights: {inspection.verifiedHasFloodlights ? "Yes" : "No"} · Shower: {inspection.verifiedHasShower ? "Yes" : "No"} · Locker room: {inspection.verifiedHasLockerRoom ? "Yes" : "No"} · Capacity: {inspection.verifiedCapacity} · Size: {inspection.verifiedSize} · Hours: {String(inspection.verifiedOpeningHour).padStart(2, "0")}:00–{String(inspection.verifiedClosingHour).padStart(2, "0")}:00
             </Typography.Text>
             {inspection.discrepancyNotes && <Typography.Text>{inspection.discrepancyNotes}</Typography.Text>}
           </div>
