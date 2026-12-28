@@ -2,6 +2,7 @@
 import prisma from "../config/prisma";
 import { Prisma, UserRole } from "@prisma/client";
 import { numberToHour } from "../config/number_to_hour";
+const { findNearestAgentId } = require("../services/agent-assignment.rules.cjs");
 
 export interface RegisterRequest {
   full_name: string;
@@ -71,18 +72,8 @@ export async function createUserWithFields(data: RegisterRequest) {
     where: { role: UserRole.Agent, approval: "approved", agentLatitude: { not: null }, agentLongitude: { not: null } },
     select: { id: true, agentLatitude: true, agentLongitude: true },
   });
-  const nearestAgentId = (latitude?: number | null, longitude?: number | null) => {
-    if (latitude == null || longitude == null || !agents.length) return null;
-    const radians = (value: number) => value * Math.PI / 180;
-    const distance = (agent: typeof agents[number]) => {
-      if (agent.agentLatitude == null || agent.agentLongitude == null) return Number.POSITIVE_INFINITY;
-      const dLat = radians(agent.agentLatitude - latitude);
-      const dLon = radians(agent.agentLongitude - longitude);
-      const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(latitude)) * Math.cos(radians(agent.agentLatitude)) * Math.sin(dLon / 2) ** 2;
-      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    };
-    return [...agents].sort((a, b) => distance(a) - distance(b))[0]?.id ?? null;
-  };
+  const nearestAgentId = (latitude?: number | null, longitude?: number | null) =>
+    findNearestAgentId(latitude, longitude, agents);
 
   if (referredByAgentId) {
     const agent = await prisma.user.findFirst({ where: { id: referredByAgentId, role: UserRole.Agent }, select: { id: true } });
