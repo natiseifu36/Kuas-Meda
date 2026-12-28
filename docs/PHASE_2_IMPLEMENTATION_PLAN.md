@@ -44,7 +44,7 @@ Branch: `kuas-meda/completion-audit`
 ## Verification status and remaining real-world checks
 
 - GitHub CI completed successfully on the backend onboarding-rule commit `06cfd7e8d3f14e9a8c9e3cf4468702bb56509a50`, including Prisma validation, backend typecheck, backend tests, frontend lint, and frontend production build.
-- Netlify built the frontend preview successfully for commit `19fe0f31439601a3065742846`? Use the exact deploy commit above; this preview is not the production site.
+- Netlify built the frontend preview successfully for commit `19fe0f31439601a30657446604603e4e17dae420`; this preview is not the production site.
 - Latest small frontend validation commits are still being checked by GitHub CI.
 - No live browser-to-API end-to-end test has been claimed. Render production is intentionally not deployed, and the new database migrations have not been applied to production. Physical inspection, paper signature collection, and in-person training can only be verified during real agent visits.
 - Before opening owner registration, an admin must paste and publish the actual approved legal agreement text. No legal wording has been invented or supplied in this implementation.
