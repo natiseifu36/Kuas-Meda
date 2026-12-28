@@ -1,7 +1,6 @@
-// frontend/src/components/ui/AssignModal.tsx
-import { Modal, Select, Button } from "antd";
-import React, { useState } from "react";
-import baseApi from "../../api/baseAPI";
+import { Modal, Select, Button, message } from "antd";
+import React, { useEffect, useState } from "react";
+import { assignIssue } from "../../api/issueApi";
 
 interface AssignModalProps {
   visible: boolean;
@@ -23,46 +22,42 @@ export function AssignModal({
   const [selectedAgent, setSelectedAgent] = useState(currentAgentId || "");
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (visible) setSelectedAgent(currentAgentId || "");
+  }, [visible, currentAgentId, issueId]);
+
   const handleAssign = async () => {
+    if (!selectedAgent) {
+      message.warning("Select an agent before submitting.");
+      return;
+    }
     setLoading(true);
     try {
-      await baseApi.post(`/issues/assign/${issueId}`, {
-        agentId: selectedAgent,
-      });
+      await assignIssue(issueId, selectedAgent);
+      message.success("Issue assigned and moved to In Progress.");
       onAssigned();
       onClose();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || "Could not assign issue.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Modal
-      title="Assign / Reassign Issue"
-      open={visible}
-      onCancel={onClose}
-      footer={null}
-    >
+    <Modal title="Assign / Reassign Issue" open={visible} onCancel={onClose}
+      footer={null} destroyOnClose>
       <Select
-        value={selectedAgent}
+        value={selectedAgent || undefined}
         onChange={setSelectedAgent}
         placeholder="Select an agent"
         className="w-full mb-4"
-      >
-        {agents.map((agent) => (
-          <Select.Option key={agent.id} value={agent.id}>
-            {agent.full_name}
-          </Select.Option>
-        ))}
-      </Select>
-      <Button
-        type="primary"
-        onClick={handleAssign}
-        loading={loading}
-        className="w-full"
-      >
+        showSearch
+        optionFilterProp="label"
+        options={agents.map((agent) => ({ value: agent.id, label: agent.full_name }))}
+      />
+      <Button type="primary" onClick={() => void handleAssign()} loading={loading}
+        disabled={!agents.length} className="w-full">
         Submit
       </Button>
     </Modal>
