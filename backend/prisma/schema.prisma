@@ -241,6 +241,7 @@ model Issue {
   attachments Json?
   reporterEmail String?
   reporterPhone String?
+  category String?
 
   userId String?
   user   User?   @relation("UserCreatedIssues", fields: [userId], references: [id])
