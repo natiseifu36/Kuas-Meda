@@ -50,7 +50,7 @@ export const createField = async (req: Request, res: Response) => {
         !Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23 ||
         !Number.isInteger(size) || size < 1 || !Number.isInteger(capacity) || capacity < 1 ||
         typeof hasFloodlights !== "boolean" || !Number.isInteger(price) || price <= 0 ||
-        ![15, 20, 30, 60, 90, 120, 180, 240].includes(slotDurationMinutes) || !Number.isInteger(minBookingSlots) || minBookingSlots < 1 ||
+        ![15, 20, 30, 45, 60, 90, 120, 180, 240].includes(slotDurationMinutes) || !Number.isInteger(minBookingSlots) || minBookingSlots < 1 ||
         !Number.isInteger(maxBookingSlots) || maxBookingSlots < minBookingSlots) {
       return res.status(400).json({ message: "Provide an approved owner, field name, location, valid opening/closing hours, field size, and positive hourly price." });
     }
@@ -98,7 +98,7 @@ export const updateField = async (req: Request, res: Response) => {
     if (closing_hour !== undefined && (!Number.isInteger(closing_hour) || closing_hour < 0 || closing_hour > 23)) {
       return res.status(400).json({ message: "Closing hour must be between 0 and 23." });
     }
-    if (slotDurationMinutes !== undefined && ![15, 20, 30, 60, 90, 120, 180, 240].includes(slotDurationMinutes)) return res.status(400).json({ message: "Slot duration must be 15, 20, 30, 60, 90, 120, 180, or 240 minutes." });
+    if (slotDurationMinutes !== undefined && ![15, 20, 30, 60, 90, 120, 180, 240].includes(slotDurationMinutes)) return res.status(400).json({ message: "Slot duration must be 15, 20, 30, 45, 60, 90, 120, 180, or 240 minutes." });
     if (minBookingSlots !== undefined && (!Number.isInteger(minBookingSlots) || minBookingSlots < 1)) return res.status(400).json({ message: "Minimum booking slots must be at least 1." });
     const existingField = await prisma.field.findUnique({ where: { id }, select: {
       minBookingSlots: true, maxBookingSlots: true, ownerId: true, assignedAgentId: true,
