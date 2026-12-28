@@ -144,7 +144,7 @@ export const getAgents = async (_req: Request, res: Response) => {
   try {
     const agents = await prisma.user.findMany({
       where: { role: "Agent" },
-      select: { id: true, full_name: true, email: true, phone: true },
+      select: { id: true, full_name: true, email: true, phone: true, agentLatitude: true, agentLongitude: true },
       orderBy: { full_name: "asc" },
     });
     return res.json(agents);
@@ -159,6 +159,8 @@ export const createAgent = async (req: Request, res: Response) => {
   const full_name = String(req.body?.full_name || "").trim();
   const email = String(req.body?.email || "").trim().toLowerCase();
   const phone = String(req.body?.phone || "").trim();
+  const agentLatitude = req.body?.agentLatitude == null ? null : Number(req.body.agentLatitude);
+  const agentLongitude = req.body?.agentLongitude == null ? null : Number(req.body.agentLongitude);
   const additional_phone = req.body?.additional_phone
     ? String(req.body.additional_phone).trim()
     : null;
@@ -177,6 +179,7 @@ export const createAgent = async (req: Request, res: Response) => {
       data: {
         full_name, email, phone, additional_phone, password,
         role: UserRole.Agent, approval: "approved", first_login: true,
+        agentLatitude, agentLongitude,
       },
       select: { id: true, full_name: true, email: true, phone: true, role: true, createdAt: true },
     });
