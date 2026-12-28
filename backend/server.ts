@@ -21,6 +21,7 @@ import { changePasswordController } from "./src/controllers/changePassword.contr
 
 // Middleware
 import { authMiddleware } from "./src/middlewares/auth.middleware";
+import { seedTestData } from "./src/scripts/seed-test-data";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
@@ -119,6 +120,16 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 // ====================
 // Start Server
 // ====================
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`✅ Server running on port ${PORT}`);
+async function startServer() {
+  if (process.env.NODE_ENV === "test" && process.env.KUAS_MEDA_TEST_MODE === "true") {
+    await seedTestData();
+  }
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`✅ Server running on port ${PORT}`);
+  });
+}
+
+void startServer().catch((error) => {
+  console.error("Server startup failed:", error);
+  process.exit(1);
 });
