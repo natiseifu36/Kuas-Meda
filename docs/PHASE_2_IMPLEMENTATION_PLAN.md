@@ -1,106 +1,61 @@
-# Kuas-Meda Phase 2 Implementation Plan
+# Kuas-Meda Phase 2 Implementation and Verification
 
 Branch: `kuas-meda/completion-audit`
 
-## Phase 1 handoff status
+## Phase 2 workflow agreed with the owner
 
-The latest Phase 1 code has passing GitHub Actions CI and Phase 1 validation workflows, and the latest backend commit is live on Render.
+1. Owner self-registers from the website.
+2. Step 1 collects owner personal/contact details only. No home or residential address is requested.
+3. Step 2 collects each football field's location and details: operating hours, optional break period, field size, capacity, floodlights, shower, locker room, hourly price, slot division duration, and minimum/maximum consecutive booking slots.
+4. Before submission, the owner opens the current admin-approved Terms and Agreement in a modal and must acknowledge it. The accepted version and timestamp are stored separately from the later paper signature.
+5. The system assigns each field to the nearest approved agent who is marked available, using the field coordinates and the agent's service-base coordinates. The owner can capture the field's coordinates from the device while at the field. If coordinates or a suitable agent are unavailable, the field remains pending for manual admin assignment.
+6. The assigned agent physically inspects every field and records actual floodlight, shower, locker-room, capacity, size, and operating-hour details, along with the inspection result, discrepancy notes, time, and agent identity.
+7. After all of that owner's field inspections pass, the agent records that the owner signed the physical paper agreement and that the owner plus exactly two employees completed website and booking-management training/testing.
+8. Admin final approval is enabled only after online agreement acceptance, every latest field inspection passing, the paper agreement collection, and owner-plus-two-employee training are recorded.
 
-Phase 1 is **not yet signed off as fully end-to-end tested**. Remaining evidence:
-- Complete a real customer browser flow from slot selection through email OTP and confirmed booking.
-- Verify two separate customers can share an opponent-seeking slot, each pays 50%, and a third customer is rejected.
-- Verify the deployed Netlify frontend is serving the latest frontend build.
-- Complete the dependency vulnerability review and resolve or document accepted risks.
+## Implemented in the development branch
 
-The production database must not be used for synthetic booking fixtures. Use the isolated Neon test branch for test data.
+- Removed the need for an owner's residential/home address from registration; field location is the location used for agent matching.
+- Added shower and locker-room Yes/No fields to each field registration, public field details, admin review, and agent physical inspection.
+- Added owner-configurable slot division duration and min/max consecutive booking counts. Slot generation now supports the 45-minute option offered in the form. Backend booking validation already enforces the configured min/max.
+- Added optional break-period validation so start and end must be supplied together and fall within operating hours.
+- Added field coordinate capture using device geolocation and manual coordinate entry.
+- Added agent base coordinates, availability controls, and the ability to edit existing agent coordinates.
+- Added tested nearest-available-agent matching. Admin manual assignment remains available as a fallback.
+- Added an admin page to publish and version the approved owner agreement. Registration loads the active version, requires opening the agreement and checking acceptance, and the backend validates the version at submission.
+- Added separate online acceptance and physical paper-agreement records. The old admin-only agreement timestamp action is disabled as proof of signature.
+- Added agent visit-completion recording for paper agreement collection and training of the owner plus exactly two employees. The system records the responsible agent and timestamps.
+- Updated the admin owner queue and backend approval rules to require all onboarding prerequisites.
+- Added tests for nearest-agent assignment, excluding unavailable agents, shower/locker inspection mismatches, current field inspection state, online agreement acceptance, paper agreement collection, and two-employee training.
+- Fixed registration validation inconsistencies: the form previously permitted fractional/zero prices even though the backend required positive whole-number ETB prices; it also did not require break start/end as a pair.
 
-## Confirmed owner registration and field facilities (2026-12-28)
+## Database and deployment safety
 
-- Step 1 collects owner personal and contact information only; do not request the owner's residential/home address.
-- Step 2 collects the location/address of each football field. Use the field location, not the owner's home address, as the geographic reference for assigning the nearest available inspection agent.
-- Each field registration records whether a shower is available and whether a locker room is available. Both are explicit Yes/No facility attributes and must be checked by the agent during physical inspection.
-- The agent inspection report records verified shower and locker-room availability alongside floodlights, capacity, field size, and working hours. Any mismatch must be recorded and resolved before a field can pass inspection.
+- Added additive migrations:
+  - `202612280002_owner_onboarding_workflow`
+  - `202612280003_agent_availability_and_onboarding_audit`
+- These new migrations have been committed but have **not** been applied to the production Neon database.
+- Render production Auto-Deploy remains OFF. No production backend deployment or production database mutation was performed.
+- No merge to `main` was performed.
+- Netlify deploy preview for commit `19fe0f31439601a30657446604603e4e17dae420` is ready:
+  https://6b3276ca97279010ac7d3101--kuas-meda.netlify.app/
+- Production publishing remains separate from the preview and is still subject to the account's Free-plan credit limit.
 
-## Confirmed Phase 2 scope
+## Verification status and remaining real-world checks
 
-1. Owner onboarding through self-registration or an authorized Kuas-Meda agent.
-2. Registration of one or more fields with the field's submitted specifications.
-3. A physical inspection by an agent for **each submitted field**, comparing real conditions against the submitted details. Floodlights and facility specifications are important verification points.
-4. Record inspection outcome, discrepancies, agent identity, inspection time, and supporting notes/evidence.
-5. After the required field inspections are verified, the owner must sign/accept the formal Kuas-Meda agreement.
-6. Admin performs final approval only after the inspection and signed-agreement requirements are satisfied.
-7. Keep pending owners and unapproved fields unavailable for public customer bookings.
-8. Preserve an auditable history of registration, inspections, agreement acceptance, approval, and rejection.
+- GitHub CI completed successfully on the backend onboarding-rule commit `06cfd7e8d3f14e9a8c9e3cf4468702bb56509a50`, including Prisma validation, backend typecheck, backend tests, frontend lint, and frontend production build.
+- Netlify built the frontend preview successfully for commit `19fe0f31439601a3065742846`? Use the exact deploy commit above; this preview is not the production site.
+- Latest small frontend validation commits are still being checked by GitHub CI.
+- No live browser-to-API end-to-end test has been claimed. Render production is intentionally not deployed, and the new database migrations have not been applied to production. Physical inspection, paper signature collection, and in-person training can only be verified during real agent visits.
+- Before opening owner registration, an admin must paste and publish the actual approved legal agreement text. No legal wording has been invented or supplied in this implementation.
+- For automatic agent assignment, admin must enter each agent's service-base coordinates and mark them available. Owners should use the field-location capture control while physically at the field; if coordinates are unavailable, admin assignment is the fallback.
+- Payment-receiving account details remain deferred until the payment phase, as requested.
+- The Phase 1 policy for a customer who requests opponents but does not find a match remains deferred to the payment-method discussion; it has not been changed here.
 
-## Current implementation gaps found during repository review
+## Phase 1 handoff
 
-- Owner self-registration exists and can submit multiple fields.
-- The admin owner queue exists and blocks final approval until inspection and agreement timestamps are recorded.
-- Inspection and agreement are currently recorded manually by an admin; agents currently have issue-management routes, but no field-inspection workflow.
-- The current owner registration creates field records before the physical inspection workflow is complete.
-- Field records currently lack explicit floodlight and capacity fields.
-- There is no owner-side agreement signing flow or agreement document/version record; the current admin action only records a timestamp.
-- Pending owners cannot log in, so the agreement process needs a secure pre-approval signing method or a properly scoped pending-owner onboarding flow.
-
-## Implementation progress — 2026-12-27
-
-Phase 2.1 implementation is underway on `kuas-meda/completion-audit`.
-
-Completed in the development branch:
-- Added submitted field capacity and floodlight status to owner registration and admin field forms.
-- Added field onboarding states, agent assignment, and immutable field inspection attempt records.
-- Added an admin agent-management page and endpoints to create/list agents, then assign agents to individual fields.
-- Added agent endpoints and a dashboard page to view assigned inspections and submit verified facility details.
-- Added admin owner/field views for assignment and inspection status, including final approval of newly inspected fields belonging to already-approved owners.
-- Final owner approval now requires the latest inspection for every registered field to have passed; existing approved fields are grandfathered as approved by the migration.
-- Public field discovery and slot availability now hide fields until the field onboarding status is approved.
-- Editing material facility details reopens inspection and hides the field from public booking until it is reapproved. Agent reports are immutable attempts, and an agent cannot overwrite a completed passing inspection without a new assignment cycle.
-- Manual admin recording of an owner's agreement signature is disabled; it must be captured through a real owner signing workflow.
-
-Database validation:
-- The additive migration was applied to the isolated Neon test branch `br-late-rain-ahv7li82`.
-- Verified the new Field columns and FieldInspection table on that test branch.
-- Production Neon branch was not modified.
-- GitHub CI and Phase 1 validation completed successfully on commit `987b64612aa3d7713570871651d24f21fb58a39e`: backend typecheck/build, frontend lint/production build, Prisma schema validation, and automated tests passed.
-
-Still outstanding:
-- Owner-side agreement signing, which depends on the approved legal agreement text/document.
-- Browser-to-API end-to-end testing of agent assignment, inspection submission, and owner approval.
-- Full reinspection and final approval UI for every post-approval field-change scenario.
-
-## Implementation sequence
-
-### 2.1 Data and workflow foundation
-- Add field-level inspection records and verified-vs-submitted facility attributes.
-- Add clear field onboarding states: submitted, inspection pending, changes required, inspected, approved/rejected.
-- Ensure every field for an owner has a successful inspection before owner approval can proceed.
-- Keep existing records backward-compatible and add a migration only after a staging backend/database is ready.
-
-### 2.2 Agent inspection
-- Add an agent inspection queue and field detail view.
-- Allow an authorized agent to record inspection results, actual verified details, discrepancy notes, and evidence.
-- Enforce agent-only access and prevent agents from approving owners.
-- Ensure inspection updates are auditable and cannot be silently overwritten.
-
-### 2.3 Owner agreement
-- Provide the owner with the actual active agreement after all required inspections pass.
-- Record the agreement version, signer identity, acceptance timestamp, and immutable acceptance evidence.
-- Do not treat an admin timestamp alone as proof that the owner signed.
-
-### 2.4 Admin final approval
-- Show each submitted field's inspection status and agreement status in the admin owner queue.
-- Enforce all prerequisites on the backend, not only in the UI.
-- Notify the owner after approval/rejection and handle failed credential-delivery notifications safely.
-
-### 2.5 Verification
-- Test self-registration and agent-assisted registration.
-- Test owners with multiple fields where one field passes and another fails inspection.
-- Test agent/admin/owner role boundaries and cross-owner data access.
-- Test agreement acceptance, agreement version changes, final approval, rejection, and notification failures.
-- Verify pending/unapproved fields cannot be publicly booked.
-
-## Deployment safety
-
-Render production Auto-Deploy was manually switched OFF by the user and verified through the Render service configuration on 2026-12-27. Keep it OFF while Phase 2 backend/schema changes are being developed. Before re-enabling deployment, connect a staging backend to the isolated Neon test branch and complete end-to-end validation. The Phase 2 migration has only been applied to the isolated test branch; production Neon remains unchanged.
-
-No changes to the production database or merge to `main` are authorized by this plan.
+Phase 1 is **not signed off as fully end-to-end tested**. Remaining evidence includes:
+- A real customer browser flow from slot selection through email OTP and confirmed booking.
+- Two separate customers sharing an opponent-seeking slot at 50% each, with a third customer rejected.
+- Verification that the production Netlify site serves the latest frontend after the Free-plan credits reset.
+- Dependency vulnerability review and resolution or documentation of accepted risks.
