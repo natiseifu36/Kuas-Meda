@@ -66,9 +66,31 @@ export const assignIssue = async (req: Request, res: Response) => {
   }
 
   try {
+    const agent = await prisma.user.findFirst({
+      where: { id: String(agentId), role: UserRole.Agent },
+      select: { id: true },
+    });
+    if (!agent) {
+      res.status(404).json({ message: "Selected agent was not found." });
+      return;
+    }
+
+    const existingIssue = await prisma.issue.findUnique({
+      where: { id: issueId },
+      select: { id: true, status: true },
+    });
+    if (!existingIssue) {
+      res.status(404).json({ message: "Issue not found." });
+      return;
+    }
+    if (existingIssue.status === IssueStatus.RESOLVED) {
+      res.status(409).json({ message: "A resolved issue cannot be reassigned." });
+      return;
+    }
+
     const issue = await prisma.issue.update({
       where: { id: issueId },
-      data: { agentId },
+      data: { agentId: agent.id, status: IssueStatus.IN_PROGRESS },
     });
     res.json(issue);
   } catch (error) {
