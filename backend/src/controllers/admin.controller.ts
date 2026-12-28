@@ -295,3 +295,51 @@ export const updateAgentLocation = async (req: Request, res: Response) => {
     return res.status(500).json({ message: "Could not update agent location." });
   }
 };
+
+
+export const resetAgentPassword = async (req: Request, res: Response) => {
+  const agentId = String(req.params.id || "");
+  if (!agentId) return res.status(400).json({ message: "Agent ID is required." });
+
+  try {
+    const agent = await prisma.user.findFirst({
+      where: { id: agentId, role: UserRole.Agent },
+      select: { id: true, full_name: true, email: true },
+    });
+    if (!agent) return res.status(404).json({ message: "Agent not found." });
+
+    // Generate a one-time temporary credential; only its bcrypt hash is stored.
+    const { randomBytes } = await import("crypto");
+    const temporaryPassword = `Km!${randomBytes(12).toString("base64url")}7a`;
+    const passwordHash = await hashPassword(temporaryPassword);
+
+    await prisma.user.update({
+      where: { id: agent.id },
+      data: { password: passwordHash, first_login: true },
+    });
+
+    const safeName = agent.full_name.replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[character] || character);
+
+    try {
+      await emailService.sendEmail({
+        from: process.env.FROM_EMAIL,
+        to: agent.email,
+        subject: "Your Kuas-Meda Agent Password Has Been Reset",
+        html: `<h2>Hello ${safeName},</h2><p>An administrator has reset your Kuas-Meda agent account password.</p><p>Your temporary password is:</p><h2>${temporaryPassword}</h2><p>Please sign in and change this password immediately.</p><p>If you did not expect this change, contact the Kuas-Meda administrator.</p><strong>Kuas-Meda Team</strong>`,
+      });
+      return res.json({ message: "Agent password reset. The temporary password was emailed to the agent.", delivery: "email" });
+    } catch (emailError) {
+      console.error("Agent password reset email failed:", emailError);
+      return res.status(202).json({
+        message: "Password reset, but the email could not be sent. Share this temporary password with the agent privately.",
+        delivery: "manual",
+        temporaryPassword,
+      });
+    }
+  } catch (error) {
+    console.error("Could not reset agent password:", error);
+    return res.status(500).json({ message: "Could not reset agent password." });
+  }
+};
