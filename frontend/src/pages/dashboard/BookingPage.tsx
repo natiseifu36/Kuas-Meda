@@ -257,7 +257,7 @@ const BookingPage: React.FC = () => {
 
     const normalizedSlots = availableSlots.map((slot) => ({
       ...slot,
-      endTime: dayjs(slot.startTime).add(1, "hour").toISOString(),
+      // Preserve the backend's configured slot end time; slot durations are owner-defined.
       userId: slot.isBooked ? "booked" : slot.isMissed ? "missed" : null,
       status: slot.isMissed ? "missed" : slot.isBooked ? "booked" : "available",
     }));
