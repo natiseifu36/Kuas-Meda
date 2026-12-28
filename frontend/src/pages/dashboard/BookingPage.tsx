@@ -239,23 +239,7 @@ const BookingPage: React.FC = () => {
 
   // ---------- Slots View ----------
   if (view === "slots" && selectedField) {
-    const now = new Date();
-    const selectedDateOnly = date.startOf("day");
-
-    // Filter slots: only show available (unbooked, not missed) and not in the past
-    const availableSlots = selectedFieldSlots.filter((slot) => {
-      if (slot.isBooked || slot.isMissed) return false;
-
-      const slotTime = new Date(slot.startTime);
-      // If it's today, only show future slots
-      if (selectedDateOnly.isSame(dayjs(now), "day")) {
-        return slotTime > now;
-      }
-      // For future dates, show all available slots
-      return true;
-    });
-
-    const normalizedSlots = availableSlots.map((slot) => ({
+    const normalizedSlots = selectedFieldSlots.map((slot) => ({
       ...slot,
       // Preserve the backend's configured slot end time; slot durations are owner-defined.
       userId: slot.isBooked ? "booked" : slot.isMissed ? "missed" : null,
@@ -280,10 +264,7 @@ const BookingPage: React.FC = () => {
 
         {normalizedSlots.length === 0 && !fetchingSlots && (
           <div className="text-center text-gray-400 mt-8">
-            <p>No available slots for this date.</p>
-            <p className="text-sm">
-              All slots are either booked, missed, or in the past.
-            </p>
+            <p>No slots have been generated for this date.</p>
           </div>
         )}
 
