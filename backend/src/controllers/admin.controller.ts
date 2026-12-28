@@ -318,9 +318,10 @@ export const resetAgentPassword = async (req: Request, res: Response) => {
       data: { password: passwordHash, first_login: true },
     });
 
-    const safeName = agent.full_name.replace(/[&<>"']/g, (character) => ({
+    const htmlEscapes: Record<string, string> = {
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-    })[character] || character);
+    };
+    const safeName = agent.full_name.replace(/[&<>"']/g, (character) => htmlEscapes[character] || character);
 
     try {
       await emailService.sendEmail({
