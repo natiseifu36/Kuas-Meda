@@ -20,7 +20,7 @@ function normalizeQueryParam(
 // ======================
 export const createIssue = async (req: Request, res: Response) => {
   const user = (req as AuthenticatedRequest).user;
-  const { title, description, fieldId, slotId, attachments, email, phone } = req.body;
+  const { title, description, fieldId, slotId, attachments, email, phone, category } = req.body;
   const reporterEmail = String(email || "").trim().toLowerCase();
   const reporterPhone = String(phone || "").trim();
   if (!title || !description || !fieldId || !slotId || !reporterEmail) {
