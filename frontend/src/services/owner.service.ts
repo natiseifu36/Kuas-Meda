@@ -6,6 +6,8 @@ export interface OwnerField {
   field_name: string;
   field_location: string;
   hasFloodlights: boolean;
+  hasShower: boolean;
+  hasLockerRoom: boolean;
   capacity: number | null;
   size: number;
   onboardingStatus: string;
