@@ -263,6 +263,14 @@ const PaymentPage: React.FC = () => {
     },
   ];
 
+  const adminDetailColumns = [
+    { title: "Date", render: (_: unknown, r: Payment) => dayjs(getPaymentDate(r)).format("YYYY-MM-DD") },
+    { title: "Customer", render: (_: unknown, r: Payment) => r.booking?.customerFullName ?? r.booking?.user?.full_name ?? "—" },
+    { title: "Total paid", render: (_: unknown, r: Payment) => `ETB ${Number(r.total ?? 0)}` },
+    { title: "Status", render: (_: unknown, r: Payment) => <Tag color={normalizeStatus(r.status) === "CONFIRMED" ? "green" : "orange"}>{normalizeStatus(r.status)}</Tag> },
+    { title: "Payment code", render: (_: unknown, r: Payment) => r.booking?.paymentCode ?? (r as any).paymentCode ?? "—" },
+  ];
+
   const adminColumns = [
     { title: "Field Name", dataIndex: "fieldName", key: "fieldName" },
     {
@@ -395,7 +403,7 @@ const PaymentPage: React.FC = () => {
               expandedRowRender: (record) => (
                 <Table
                   rowKey={(r) => r.id}
-                  columns={ownerColumns}
+                  columns={adminDetailColumns}
                   dataSource={record.details}
                   pagination={false}
                   locale={{ emptyText: "No transactions in this field" }}
