@@ -6,6 +6,7 @@ import {
   getSlotsForField,
   getAgents,
   createAgent,
+  updateAgentAvailability,
 } from "../controllers/admin.controller";
 import {
   getPendingOwnersService,
@@ -26,6 +27,7 @@ router.use(authMiddleware);
 router.get("/dashboard", requireRoles(UserRole.Admin), getDashboard);
 router.get("/agents", requireRoles(UserRole.Admin), getAgents);
 router.post("/agents", requireRoles(UserRole.Admin), createAgent);
+router.patch("/agents/:id/availability", requireRoles(UserRole.Admin), updateAgentAvailability);
 router.get("/fields", requireRoles(UserRole.Admin, UserRole.Owner), getFieldsWithBookingStatus);
 router.get(
   "/fields/slots/:fieldId",
