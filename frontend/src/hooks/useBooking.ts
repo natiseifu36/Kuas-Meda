@@ -77,6 +77,7 @@ export const useBooking = () => {
         price: payment?.total ?? booking.field.price,
         payment,
       });
+      window.dispatchEvent(new CustomEvent("kuasmeda:booking-confirmed", { detail: { fieldId: booking.field.id } }));
       setStep(3);
       message.success("Email OTP verified. Your booking and payment are approved and confirmed.");
     } catch (error: any) {
