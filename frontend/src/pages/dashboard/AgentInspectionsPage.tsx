@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Alert, Button, Card, Descriptions, Empty, Form, Input, InputNumber,
+  Alert, Button, Card, Checkbox, Descriptions, Empty, Form, Input, InputNumber,
   message, Modal, Select, Space, Tag, Typography,
 } from "antd";
 import baseAPI from "../../api/baseAPI";
@@ -124,7 +124,7 @@ export default function AgentInspectionsPage() {
               {field.onboardingStatus === "INSPECTED" ? (
                 field.owner.paperAgreementSignedAt && field.owner.trainingCompletedAt
                   ? <Tag color="green">Paper agreement and training recorded</Tag>
-                  : <Button type="primary" block onClick={() => { setVisitOwner(field.owner); visitForm.setFieldsValue({ paperAgreementSigned: true, trainingCompleted: true, trainedEmployeeCount: 2 }); }}>Record paper agreement and training</Button>
+                  : <Button type="primary" block onClick={() => { setVisitOwner(field.owner); visitForm.setFieldsValue({ paperAgreementSigned: false, trainingCompleted: false, trainedEmployeeCount: 2 }); }}>Record paper agreement and training</Button>
               ) : <Button type="primary" block onClick={() => openInspection(field)}>Record physical inspection</Button>}
             </Card>
           ))}
