@@ -59,3 +59,20 @@ Phase 1 is **not signed off as fully end-to-end tested**. Remaining evidence inc
 - Two separate customers sharing an opponent-seeking slot at 50% each, with a third customer rejected.
 - Verification that the production Netlify site serves the latest frontend after the Free-plan credits reset.
 - Dependency vulnerability review and resolution or documentation of accepted risks.
+
+
+## Additional page audit — 2026-12-28
+
+The follow-on page audit found and corrected cross-page issues on the existing development branch:
+
+- Dashboard access now supports Admin, Owner, and Agent roles. Owner metrics are scoped to that owner's fields and confirmed payments; Agent metrics are scoped to assigned fields and issues. Cross-owner financial and owner-application totals remain admin-only.
+- Dashboard routes now enforce role access, and the Agent dashboard's assigned-field card opens the inspection page that agents can actually access.
+- Owners can read their own payment records through a server-side owner filter. Admin payment operations remain admin-only. Payment status filters now display matching records, and admin transaction details show the total paid amount used by revenue summaries.
+- Issue management now loads role-scoped issues for Admin, Owner, and Agent. Only Admin can assign or resolve; assignment validates that the selected user is an Agent and moves the issue to In Progress. Public issue reports now preserve the reporter's email and optional Ethiopian phone number.
+- Added migration `202612280004_issue_reporter_contact` for issue reporter contact fields. This migration is committed but has not been applied to production.
+- Booking dashboard grids show available, booked, missed, and in-progress slots. In-progress slots cannot be booked, missed slots are counted only after their end time, and the displayed slot times preserve the field's configured duration.
+- Field editing now accepts the 45-minute slot duration and validates whole-number size/pricing, working-hour order, paired break times, and optional field coordinates.
+- Login and owner-registration pages now import their images through Vite asset imports. Public navigation includes Login and labels the registration action as Owner Registration.
+- Public slot cards no longer show prices; the full calculated price remains visible in the booking review and receipt.
+
+Verification for this follow-on audit is tracked by GitHub Actions on the current branch. A successful CI result covers Prisma validation, backend typecheck/tests, frontend lint, and frontend production build. A CI result is not a live browser-to-API test; production Render/Neon and Netlify were not deployed or modified as part of this audit.
