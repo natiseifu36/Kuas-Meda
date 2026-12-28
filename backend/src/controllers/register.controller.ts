@@ -41,7 +41,7 @@ export async function registerUser(req: Request, res: Response) {
       });
     }
 
-    if (error instanceof Error && (error.message.includes("required") || error.message.includes("valid"))) {
+    if (error instanceof Error && (error.message.includes("required") || error.message.includes("valid") || error.message.includes("accept") || error.message.includes("agreement") || error.message.includes("field must"))) {
       return res.status(400).json({ success: false, message: error.message });
     }
 
