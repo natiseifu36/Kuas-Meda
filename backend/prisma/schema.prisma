@@ -49,6 +49,13 @@ model User {
   inspectionVerifiedAt DateTime?
   agreementAcceptedAt  DateTime?
   fields               Field[]
+  agentLatitude        Float?
+  agentLongitude       Float?
+  onlineAgreementAcceptedAt DateTime?
+  onlineAgreementVersion String?
+  paperAgreementSignedAt DateTime?
+  trainingCompletedAt DateTime?
+  trainedEmployeeCount Int @default(0)
   referredByAgentId    String?
   referredByAgent      User? @relation("AgentReferredOwners", fields: [referredByAgentId], references: [id])
   referredOwners       User[] @relation("AgentReferredOwners")
@@ -62,6 +69,16 @@ model User {
   @@index([role])
   @@index([approval])
   @@index([referredByAgentId])
+  @@index([agentLatitude, agentLongitude])
+}
+
+model OwnerAgreementTemplate {
+  id String @id @default(uuid())
+  version String @unique
+  content String
+  isActive Boolean @default(false)
+  approvedAt DateTime @default(now())
+  createdAt DateTime @default(now())
 }
 
 model Field {
