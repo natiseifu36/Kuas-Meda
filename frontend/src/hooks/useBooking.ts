@@ -79,7 +79,11 @@ export const useBooking = () => {
       });
       window.dispatchEvent(new CustomEvent("kuasmeda:booking-confirmed", { detail: { fieldId: booking.field.id } }));
       setStep(3);
-      message.success("Email OTP verified. Your booking and payment are approved and confirmed.");
+      if (booking.confirmationEmailSent === false) {
+        message.warning("Your booking is confirmed, but the confirmation email with QR code could not be sent. Please contact Kuas-Meda support.");
+      } else {
+        message.success("Booking confirmed. Your booking details and QR code have been emailed to you.");
+      }
     } catch (error: any) {
       message.error(error.response?.data?.message || error.message || "Code verification failed.");
     }
