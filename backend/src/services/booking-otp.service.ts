@@ -120,11 +120,8 @@ export class BookingOtpService {
       await prisma.$transaction([prisma.slotLock.deleteMany({ where: { id: { startsWith: request.id + ":" } } }), prisma.bookingOtp.deleteMany({ where: { id: request.id } })]);
       console.error("Booking OTP email delivery failed:", error);
       const providerMessage = error instanceof Error ? error.message : "";
-      if (providerMessage.includes("You can only send testing emails to your own email address")) {
-        throw new Error("Email testing is restricted by Resend: OTPs can only be sent to the email address registered to the Resend account until a sending domain is verified. Verify a domain in Resend to send codes to other customers.");
-      }
-      if (providerMessage.includes("RESEND_API_KEY is not configured")) {
-        throw new Error("Booking email is not configured on the server. Add the Resend API key in the backend environment settings.");
+      if (providerMessage.includes("GMAIL_USER") || providerMessage.includes("GMAIL_APP_PASSWORD")) {
+        throw new Error("Booking email is not configured. Add GMAIL_USER and GMAIL_APP_PASSWORD to the backend environment.");
       }
       const safeReason = providerMessage.replace(/\s+/g, " ").slice(0, 240);
       throw new Error(safeReason
