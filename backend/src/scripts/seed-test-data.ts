@@ -67,6 +67,10 @@ export async function seedTestData() {
     { id: "test-slot-normal-2", fieldId: approvedField.id, startTime: slotAt(11), endTime: slotAt(12) },
     { id: "test-slot-opponents", fieldId: approvedField.id, startTime: slotAt(13), endTime: slotAt(14) },
     { id: "test-slot-opponents-2", fieldId: approvedField.id, startTime: slotAt(14), endTime: slotAt(15) },
+    { id: "test-slot-smoke-normal-1", fieldId: approvedField.id, startTime: slotAt(18), endTime: slotAt(19) },
+    { id: "test-slot-smoke-normal-2", fieldId: approvedField.id, startTime: slotAt(19), endTime: slotAt(20) },
+    { id: "test-slot-smoke-opponents", fieldId: approvedField.id, startTime: slotAt(20), endTime: slotAt(21) },
+    { id: "test-slot-smoke-resend", fieldId: approvedField.id, startTime: slotAt(21), endTime: slotAt(22) },
     { id: "test-slot-pending", fieldId: pendingField.id, startTime: slotAt(10), endTime: slotAt(10, 45) },
   ];
   for (const slot of slotSpecs) {
