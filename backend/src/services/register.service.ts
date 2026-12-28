@@ -50,25 +50,29 @@ export async function createUserWithFields(data: RegisterRequest) {
   if (!full_name?.trim() || !email?.trim() || !phone || fields.length === 0) {
     throw new Error("Owner name, email, phone, and at least one field are required.");
   }
-  for (const field of fields) {
-    if (!field.field_name?.trim() || !field.field_location?.trim() ||
-        !Number.isInteger(field.opening_time) || field.opening_time < 0 || field.opening_time > 23 ||
-        !Number.isInteger(field.closing_time) || field.closing_time < 0 || field.closing_time > 23 ||
-        field.closing_time <= field.opening_time || !Number.isInteger(field.size) || field.size < 1 ||
-        !Number.isInteger(field.capacity) || field.capacity < 1 || typeof field.hasFloodlights !== "boolean" ||
-        typeof field.hasShower !== "boolean" || typeof field.hasLockerRoom !== "boolean" ||
-        ((field.field_latitude == null) !== (field.field_longitude == null)) ||
-        (field.field_latitude != null && (!Number.isFinite(field.field_latitude) || field.field_latitude < -90 || field.field_latitude > 90)) ||
-        (field.field_longitude != null && (!Number.isFinite(field.field_longitude) || field.field_longitude < -180 || field.field_longitude > 180)) ||
-        ((field.break_start == null) !== (field.break_end == null)) ||
-        (field.break_start != null && (!Number.isInteger(field.break_start) || field.break_start < field.opening_time || field.break_start >= field.closing_time)) ||
-        (field.break_end != null && (!Number.isInteger(field.break_end) || field.break_end <= (field.break_start ?? field.opening_time) || field.break_end > field.closing_time)) ||
-        !Number.isInteger(field.slotDurationMinutes ?? 60) || ![15, 20, 30, 45, 60, 90, 120, 180].includes(field.slotDurationMinutes ?? 60) ||
-        !Number.isInteger(field.minBookingSlots ?? 1) || (field.minBookingSlots ?? 1) < 1 ||
-        !Number.isInteger(field.maxBookingSlots ?? 4) || (field.maxBookingSlots ?? 4) < (field.minBookingSlots ?? 1) ||
-        !Number.isInteger(field.price) || field.price <= 0) {
-      throw new Error("Each field must include valid facility details, capacity, floodlight status, working hours, and price.");
-    }
+  for (const [index, field] of fields.entries()) {
+    const label = field.field_name?.trim() || `Field ${index + 1}`;
+    const errors: string[] = [];
+    if (!field.field_name?.trim()) errors.push("field name");
+    if (!field.field_location?.trim()) errors.push("field location");
+    if (!Number.isInteger(field.opening_time) || field.opening_time < 0 || field.opening_time > 23) errors.push("opening hour");
+    if (!Number.isInteger(field.closing_time) || field.closing_time < 0 || field.closing_time > 23 || !Number.isInteger(field.opening_time) || field.closing_time <= field.opening_time) errors.push("closing hour / working-hours range");
+    if (!Number.isInteger(field.size) || field.size < 1 || field.size > 22) errors.push("field size (1–22 players)");
+    if (!Number.isInteger(field.capacity) || field.capacity < 1 || field.capacity > 1000) errors.push("maximum capacity (1–1000 persons)");
+    if (typeof field.hasFloodlights !== "boolean") errors.push("working floodlights (Yes/No)");
+    if (typeof field.hasShower !== "boolean") errors.push("shower facilities (Yes/No)");
+    if (typeof field.hasLockerRoom !== "boolean") errors.push("locker room (Yes/No)");
+    if ((field.field_latitude == null) !== (field.field_longitude == null)) errors.push("both field coordinates or neither");
+    if (field.field_latitude != null && (!Number.isFinite(field.field_latitude) || field.field_latitude < -90 || field.field_latitude > 90)) errors.push("valid latitude");
+    if (field.field_longitude != null && (!Number.isFinite(field.field_longitude) || field.field_longitude < -180 || field.field_longitude > 180)) errors.push("valid longitude");
+    if ((field.break_start == null) !== (field.break_end == null)) errors.push("both break start and break end, or neither");
+    if (field.break_start != null && (!Number.isInteger(field.break_start) || field.break_start < field.opening_time || field.break_start >= field.closing_time)) errors.push("break start within working hours");
+    if (field.break_end != null && (!Number.isInteger(field.break_end) || field.break_end <= (field.break_start ?? field.opening_time) || field.break_end > field.closing_time)) errors.push("break end after break start and within working hours");
+    if (!Number.isInteger(field.slotDurationMinutes ?? 60) || ![15, 20, 30, 45, 60, 90, 120, 180].includes(field.slotDurationMinutes ?? 60)) errors.push("valid slot division");
+    if (!Number.isInteger(field.minBookingSlots ?? 1) || (field.minBookingSlots ?? 1) < 1) errors.push("minimum consecutive slots");
+    if (!Number.isInteger(field.maxBookingSlots ?? 4) || (field.maxBookingSlots ?? 4) < (field.minBookingSlots ?? 1)) errors.push("maximum consecutive slots");
+    if (!Number.isInteger(field.price) || field.price <= 0) errors.push("positive whole-number hourly price");
+    if (errors.length) throw new Error(`${label}: please provide ${errors.join(", ")}.`);
   }
 
   const agents = await prisma.user.findMany({

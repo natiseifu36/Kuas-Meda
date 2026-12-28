@@ -17,7 +17,8 @@ const RegistrationForm: React.FC = () => {
   const [agreementLoading, setAgreementLoading] = useState(false);
 
   useEffect(() => {
-    form.setFieldsValue({ fields: [{ hasFloodlights: false, hasShower: false, hasLockerRoom: false, slotDurationMinutes: 60, minBookingSlots: 1, maxBookingSlots: 4 }] });
+    // Facility answers start blank so the owner must explicitly confirm Yes or No.
+    form.setFieldsValue({ fields: [{ slotDurationMinutes: 60, minBookingSlots: 1, maxBookingSlots: 4 }] });
   }, [form]);
 
   const loadAgreement = useCallback(async () => {
