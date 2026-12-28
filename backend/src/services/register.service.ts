@@ -60,7 +60,7 @@ export async function createUserWithFields(data: RegisterRequest) {
         ((field.field_latitude == null) !== (field.field_longitude == null)) ||
         (field.field_latitude != null && (field.field_latitude < -90 || field.field_latitude > 90)) ||
         (field.field_longitude != null && (field.field_longitude < -180 || field.field_longitude > 180)) ||
-        !Number.isInteger(field.slotDurationMinutes ?? 60) || (field.slotDurationMinutes ?? 60) < 15 || (field.slotDurationMinutes ?? 60) > 180 ||
+        !Number.isInteger(field.slotDurationMinutes ?? 60) || ![15, 20, 30, 45, 60, 90, 120, 180].includes(field.slotDurationMinutes ?? 60) ||
         !Number.isInteger(field.minBookingSlots ?? 1) || (field.minBookingSlots ?? 1) < 1 ||
         !Number.isInteger(field.maxBookingSlots ?? 4) || (field.maxBookingSlots ?? 4) < (field.minBookingSlots ?? 1) ||
         !Number.isInteger(field.price) || field.price <= 0) {
