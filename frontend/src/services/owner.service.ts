@@ -10,7 +10,18 @@ export interface OwnerField {
   size: number;
   onboardingStatus: string;
   assignedAgent: { id: string; full_name: string } | null;
-  inspections: Array<{ status: string; inspectedAt: string; discrepancyNotes?: string | null }>;
+  inspections: Array<{
+    id: string;
+    status: string;
+    inspectedAt: string;
+    discrepancyNotes?: string | null;
+    verifiedHasFloodlights?: boolean;
+    verifiedCapacity?: number;
+    verifiedSize?: number;
+    verifiedOpeningHour?: number;
+    verifiedClosingHour?: number;
+    agent?: { id: string; full_name: string };
+  }>;
 }
 
 export interface OwnerField {
