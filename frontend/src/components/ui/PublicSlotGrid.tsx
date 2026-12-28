@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { calculatePayment } from "../../utils/paymentCalc";
 
 interface Slot {
   id: string;
@@ -17,19 +16,14 @@ interface Props {
   onBook: (slotIds: string[]) => void;
   minBookingSlots?: number;
   maxBookingSlots?: number;
-  pricePerHour?: number;
   slotDurationMinutes?: number;
 }
-
-const formatETB = (amount: number) =>
-  `ETB ${new Intl.NumberFormat("en-ET", { maximumFractionDigits: 2 }).format(amount)}`;
 
 const PublicSlotGrid: React.FC<Props> = ({
   slots,
   onBook,
   minBookingSlots = 1,
   maxBookingSlots = 4,
-  pricePerHour = 0,
   slotDurationMinutes = 60,
 }) => {
   const [selected, setSelected] = useState<string[]>([]);
@@ -100,19 +94,6 @@ const PublicSlotGrid: React.FC<Props> = ({
           (slot.isOpponentJoinable || slot.needsOpponents),
       )
     : ordered;
-
-  const slotPrice = (slot: Slot) => {
-    const start = dayjs(slot.startTime);
-    const end = slot.endTime
-      ? dayjs(slot.endTime)
-      : start.add(slotDurationMinutes, "minute");
-    const payment = calculatePayment(
-      pricePerHour,
-      start.toDate(),
-      end.toDate(),
-    );
-    return isOpponentSlot(slot) ? payment.total / 2 : payment.total;
-  };
 
   const toggle = (slot: Slot) => {
     if (isUnavailable(slot)) return;
@@ -248,21 +229,6 @@ const PublicSlotGrid: React.FC<Props> = ({
                     .add(slotDurationMinutes, "minute")
                     .format("HH:mm")}
             </div>
-            {!isUnavailable(slot) && pricePerHour > 0 && (
-              <div className="mt-2 text-sm font-extrabold">
-                {formatETB(slotPrice(slot))}
-              </div>
-            )}
-            {!isUnavailable(slot) && isOpponentSlot(slot) && (
-              <div className="text-[10px] font-semibold">
-                PER CUSTOMER · 50%
-              </div>
-            )}
-            {!isUnavailable(slot) && !isOpponentSlot(slot) && (
-              <div className="text-[10px] font-semibold">
-                PER SLOT · INCLUDING FEES
-              </div>
-            )}
             <div className="mt-2 text-xs">{status(slot)}</div>
           </button>
         ))}
