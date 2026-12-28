@@ -37,5 +37,6 @@ export function getPublicSlotState(
     activeBookings.some((booking) => booking.status === "pending") ||
     (activeBookings.some((booking) => booking.status === "confirmed") && !isOpponentJoinable) ||
     (hasSlotMarker && !isOpponentJoinable);
-  return { isBooked, isOpponentJoinable, customerCount: activeBookings.length };
+  const customerCount = activeBookings.filter((booking) => booking.status === "confirmed").length;
+  return { isBooked, isOpponentJoinable, customerCount };
 }
