@@ -54,8 +54,12 @@ const Navbar: React.FC = () => {
             {darkMode ? "☀️" : "🌙"}
           </Button>
 
-          <Link to="/register" className="ml-3">
-            <Button>Register</Button>
+          <Link to="/login">
+            <Button>Login</Button>
+          </Link>
+
+          <Link to="/register" className="ml-1">
+            <Button>Owner Registration</Button>
           </Link>
 
           <Link to="/booknow">
