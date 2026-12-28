@@ -95,7 +95,10 @@ export default function OwnersPage() {
       : <Tag color="orange">Awaiting owner signature</Tag> },
     { title: "Actions", key: "actions", render: (_: unknown, owner: Owner) => {
       const inspectionsPassed = Boolean(owner.fields?.length) &&
-        owner.fields.every((field) => field.inspections?.[0]?.status === "PASSED");
+        owner.fields.every((field) =>
+          field.onboardingStatus === "INSPECTED" &&
+          field.inspections?.[0]?.status === "PASSED"
+        );
       const ready = inspectionsPassed && Boolean(owner.agreementAcceptedAt);
       return (
         <Space wrap>
