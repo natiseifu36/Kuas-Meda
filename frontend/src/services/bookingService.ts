@@ -12,6 +12,7 @@ export interface BookingResponse {
   slot: { id: string; fieldId: string; startTime: string; endTime: string };
   field: { id: string; field_name: string; price: number };
   payment?: { id: string; bookingId: string; fieldId: string; amount: number; vat: number; serviceCharge: number; total: number; status: string; createdAt: string; updatedAt: string };
+  confirmationEmailSent?: boolean;
 }
 export interface BookingOtpResponse { requestId: string; codeExpiresInSeconds: number; resendAfterSeconds?: number; }
 export const bookingService = {
@@ -25,6 +26,6 @@ export const bookingService = {
   },
   verifyPayment: async (requestId: string, code: string): Promise<BookingResponse> => {
     const response = await baseApi.post("/bookings/verify-payment", { requestId, code });
-    return { ...response.data.booking, payment: response.data.payment };
+    return { ...response.data.booking, payment: response.data.payment, confirmationEmailSent: response.data.confirmationEmailSent };
   },
 };
