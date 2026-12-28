@@ -9,6 +9,7 @@ interface Issue {
   description?: string;
   reporterEmail?: string | null;
   reporterPhone?: string | null;
+  category?: string | null;
   status: string;
   createdAt?: string;
   agent?: { id: string; full_name: string } | null;
@@ -42,6 +43,7 @@ export function IssueList({ issues, agents, onUpdated, canManage = false }: Issu
       </div>
     )},
     { title: "Field", key: "field", render: (_: unknown, record: Issue) => record.field?.field_name || "—" },
+    { title: "Category", dataIndex: "category", key: "category", render: (value?: string | null) => value ? value[0].toUpperCase() + value.slice(1) : "—" },
     { title: "Reporter contact", key: "reporter", render: (_: unknown, record: Issue) => (
       <div><div>{record.reporterEmail || "No email"}</div><Typography.Text type="secondary">{record.reporterPhone || "No phone"}</Typography.Text></div>
     )},
