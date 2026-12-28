@@ -58,8 +58,11 @@ export async function createUserWithFields(data: RegisterRequest) {
         !Number.isInteger(field.capacity) || field.capacity < 1 || typeof field.hasFloodlights !== "boolean" ||
         typeof field.hasShower !== "boolean" || typeof field.hasLockerRoom !== "boolean" ||
         ((field.field_latitude == null) !== (field.field_longitude == null)) ||
-        (field.field_latitude != null && (field.field_latitude < -90 || field.field_latitude > 90)) ||
-        (field.field_longitude != null && (field.field_longitude < -180 || field.field_longitude > 180)) ||
+        (field.field_latitude != null && (!Number.isFinite(field.field_latitude) || field.field_latitude < -90 || field.field_latitude > 90)) ||
+        (field.field_longitude != null && (!Number.isFinite(field.field_longitude) || field.field_longitude < -180 || field.field_longitude > 180)) ||
+        ((field.break_start == null) !== (field.break_end == null)) ||
+        (field.break_start != null && (!Number.isInteger(field.break_start) || field.break_start < field.opening_time || field.break_start >= field.closing_time)) ||
+        (field.break_end != null && (!Number.isInteger(field.break_end) || field.break_end <= (field.break_start ?? field.opening_time) || field.break_end > field.closing_time)) ||
         !Number.isInteger(field.slotDurationMinutes ?? 60) || ![15, 20, 30, 45, 60, 90, 120, 180].includes(field.slotDurationMinutes ?? 60) ||
         !Number.isInteger(field.minBookingSlots ?? 1) || (field.minBookingSlots ?? 1) < 1 ||
         !Number.isInteger(field.maxBookingSlots ?? 4) || (field.maxBookingSlots ?? 4) < (field.minBookingSlots ?? 1) ||
