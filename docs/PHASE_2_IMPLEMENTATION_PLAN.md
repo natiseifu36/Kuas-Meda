@@ -14,6 +14,13 @@ Phase 1 is **not yet signed off as fully end-to-end tested**. Remaining evidence
 
 The production database must not be used for synthetic booking fixtures. Use the isolated Neon test branch for test data.
 
+## Confirmed owner registration and field facilities (2026-12-28)
+
+- Step 1 collects owner personal and contact information only; do not request the owner's residential/home address.
+- Step 2 collects the location/address of each football field. Use the field location, not the owner's home address, as the geographic reference for assigning the nearest available inspection agent.
+- Each field registration records whether a shower is available and whether a locker room is available. Both are explicit Yes/No facility attributes and must be checked by the agent during physical inspection.
+- The agent inspection report records verified shower and locker-room availability alongside floodlights, capacity, field size, and working hours. Any mismatch must be recorded and resolved before a field can pass inspection.
+
 ## Confirmed Phase 2 scope
 
 1. Owner onboarding through self-registration or an authorized Kuas-Meda agent.
