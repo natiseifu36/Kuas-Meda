@@ -12,13 +12,14 @@ import { UserRole } from "@prisma/client";
 
 const router = Router();
 
-// Payment administration exposes cross-owner financial data and is admin-only.
-router.use(authMiddleware, requireRoles(UserRole.Admin));
+router.use(authMiddleware);
 
-router.get("/dashboard", getPaymentsDashboard);
-router.get("/", getPayments);
-router.post("/", createPayment);
-router.patch("/:id/confirm", confirmPayment);
-router.patch("/:id/fail", failPayment);
+// Cross-owner payment administration remains admin-only. Owners may read only
+// payments for fields they own; the controller applies that owner scope.
+router.get("/dashboard", requireRoles(UserRole.Admin), getPaymentsDashboard);
+router.get("/", requireRoles(UserRole.Admin, UserRole.Owner), getPayments);
+router.post("/", requireRoles(UserRole.Admin), createPayment);
+router.patch("/:id/confirm", requireRoles(UserRole.Admin), confirmPayment);
+router.patch("/:id/fail", requireRoles(UserRole.Admin), failPayment);
 
 export default router;
