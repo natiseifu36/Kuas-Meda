@@ -40,6 +40,8 @@ const SlotGrid: React.FC<SlotGridProps> = ({ slots, onBook, columns = 6 }) => {
         return "bg-gray-400 opacity-80 cursor-not-allowed";
       case "missed":
         return "bg-red-500 opacity-80 cursor-not-allowed";
+      case "in-progress":
+        return "bg-blue-500 opacity-80 cursor-not-allowed";
       default:
         return "bg-gray-200";
     }
