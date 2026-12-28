@@ -55,15 +55,15 @@ const Navbar: React.FC = () => {
           </Button>
 
           <Link to="/login">
-            <Button>Login</Button>
+            <Button size="small">Login</Button>
           </Link>
 
           <Link to="/register" className="ml-1">
-            <Button>Owner Registration</Button>
+            <Button size="small"><span className="hidden sm:inline">Owner Registration</span><span className="sm:hidden">Register</span></Button>
           </Link>
 
           <Link to="/booknow">
-            <Button type="primary">Book Now</Button>
+            <Button type="primary" size="small">Book Now</Button>
           </Link>
         </div>
       </div>
