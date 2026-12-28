@@ -63,6 +63,17 @@ const PublicSlotGrid: React.FC<Props> = ({
     setSelectionNotice("");
   }, [slots]);
 
+  useEffect(() => {
+    const visibleIds = new Set(ordered.map((item) => item.id));
+    setSelected((current) => {
+      if (current.every((id) => visibleIds.has(id))) return current;
+      setSelectionNotice(
+        "A selected slot is now within the one-hour booking cutoff. Please choose your slots again.",
+      );
+      return [];
+    });
+  }, [ordered]);
+
   const getSlotEndMs = (slot: Slot) =>
     slot.endTime
       ? new Date(slot.endTime).getTime()
