@@ -12,16 +12,16 @@ interface CreatePaymentInput {
 }
 
 // Get all payments with optional filters
-export const getAllPayments = async (query: {
-  status?: string;
-  startDate?: string | Date;
-  endDate?: string | Date;
-}) => {
+export const getAllPayments = async (
+  query: { status?: string; startDate?: string | Date; endDate?: string | Date },
+  ownerId?: string,
+) => {
   const { status, startDate, endDate } = query;
 
   return prisma.payment.findMany({
     where: {
       status,
+      ...(ownerId ? { booking: { field: { ownerId } } } : {}),
       createdAt: {
         gte: startDate ? new Date(startDate) : undefined,
         lte: endDate ? new Date(endDate) : undefined,
