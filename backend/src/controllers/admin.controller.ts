@@ -172,6 +172,13 @@ export const createAgent = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "Additional phone number is invalid." });
   }
 
+  if ((agentLatitude == null) !== (agentLongitude == null) ||
+      (agentLatitude != null && (!Number.isFinite(agentLatitude) || agentLatitude < -90 || agentLatitude > 90)) ||
+      (agentLongitude != null && (!Number.isFinite(agentLongitude) || agentLongitude < -180 || agentLongitude > 180))) {
+    return res.status(400).json({ message: "Provide both valid agent coordinates or leave both blank." });
+  }
+
+
   try {
     const temporaryPassword = otpService.generateOtp(8);
     const password = await hashPassword(temporaryPassword);
