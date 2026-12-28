@@ -27,6 +27,8 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
 
   useEffect(() => {
     if (!open) return;
+    form.resetFields();
+    setSlots([]);
     const loadFields = async () => {
       setLoadingFields(true);
       try {
@@ -66,8 +68,8 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
 
       form.resetFields();
       onClose();
-    } catch (error) {
-      message.error("Failed to submit issue. Please try again.");
+    } catch (error: any) {
+      message.error(error?.response?.data?.message || error?.message || "Failed to submit issue. Please try again.");
     } finally {
       setLoading(false);
     }
