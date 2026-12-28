@@ -219,6 +219,14 @@ const FieldList: React.FC = () => {
                   <Checkbox>Field has working floodlights</Checkbox>
                 </Form.Item>
 
+                <Form.Item {...restField} name={[name, "hasShower"]} valuePropName="checked" initialValue={false}>
+                  <Checkbox>Field has shower facilities</Checkbox>
+                </Form.Item>
+
+                <Form.Item {...restField} name={[name, "hasLockerRoom"]} valuePropName="checked" initialValue={false}>
+                  <Checkbox>Field has a locker room</Checkbox>
+                </Form.Item>
+
                 {/* Price */}
                 <Form.Item
                   {...restField}
@@ -239,7 +247,7 @@ const FieldList: React.FC = () => {
           <Form.Item>
             <Button
               type="dashed"
-              onClick={() => add({ hasFloodlights: false })}
+              onClick={() => add({ hasFloodlights: false, hasShower: false, hasLockerRoom: false })}
               block
               icon={<PlusOutlined />}
               className="h-12 rounded-xl font-semibold text-green-600 border-green-500 hover:bg-green-50 dark:hover:bg-slate-600"
