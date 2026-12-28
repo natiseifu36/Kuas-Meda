@@ -56,3 +56,14 @@ export const isAfter = (start: number, end: number) => {
   if (start === end) return false;
   return true; // circular time always moves forward except equal
 };
+
+export const optionalHourRule: RuleObject = {
+  required: false,
+  validator(_, value) {
+    if (value === undefined || value === null) return Promise.resolve();
+    if (!Number.isInteger(value) || value < 0 || value > 23) {
+      return Promise.reject("Must be between 0 and 23");
+    }
+    return Promise.resolve();
+  },
+};
