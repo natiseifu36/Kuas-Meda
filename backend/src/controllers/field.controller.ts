@@ -134,7 +134,7 @@ export const updateField = async (req: Request, res: Response) => {
     const finalBreakStart = break_start_hour === undefined ? existingField.break_start?.getUTCHours() ?? null : break_start_hour;
     const finalBreakEnd = break_end_hour === undefined ? existingField.break_end?.getUTCHours() ?? null : break_end_hour;
     if ((finalBreakStart == null) !== (finalBreakEnd == null) ||
-        (finalBreakStart != null && (!Number.isInteger(finalBreakStart) || finalBreakStart < finalOpeningHour || finalBreakStart >= finalBreakEnd || finalBreakEnd > finalClosingHour))) {
+        (finalBreakStart != null && finalBreakEnd != null && (!Number.isInteger(finalBreakStart) || finalBreakStart < finalOpeningHour || finalBreakStart >= finalBreakEnd || finalBreakEnd > finalClosingHour))) {
       return res.status(400).json({ message: "The break must include both times, be inside working hours, and end after it starts." });
     }
     const finalLatitude = field_latitude === undefined ? existingField.field_latitude : field_latitude;
