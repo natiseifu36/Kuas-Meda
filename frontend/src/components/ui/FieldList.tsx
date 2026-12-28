@@ -255,7 +255,7 @@ const FieldList: React.FC = () => {
                   {...restField}
                   label="Maximum Capacity (Persons)"
                   name={[name, "capacity"]}
-                  rules={[{ required: true, message: "Capacity is required" }, { type: "number", min: 1, message: "Capacity must be at least 1" }]}
+                  rules={[{ required: true, message: "Capacity is required" }, { type: "integer", min: 1, message: "Capacity must be a positive whole number" }]}
                 >
                   <InputNumber
                     min={1}
@@ -289,12 +289,12 @@ const FieldList: React.FC = () => {
                   <Select options={[15, 20, 30, 45, 60, 90, 120, 180].map((value) => ({ value, label: `${value} minutes` }))} />
                 </Form.Item>
                 <Form.Item {...restField} label="Minimum Consecutive Slots" name={[name, "minBookingSlots"]}
-                  initialValue={1} rules={[{ required: true }, { type: "number", min: 1, max: 24 }]}>
+                  initialValue={1} rules={[{ required: true }, { type: "integer", min: 1, max: 24 }]}>
                   <InputNumber min={1} max={24} precision={0} className="w-full h-11 rounded-lg" />
                 </Form.Item>
                 <Form.Item {...restField} label="Maximum Consecutive Slots" name={[name, "maxBookingSlots"]}
                   initialValue={4} dependencies={[[ "fields", name, "minBookingSlots" ]]}
-                  rules={[{ required: true }, { type: "number", min: 1, max: 24 }, ({ getFieldValue }) => ({
+                  rules={[{ required: true }, { type: "integer", min: 1, max: 24 }, ({ getFieldValue }) => ({
                     validator(_, value) {
                       const minimum = getFieldValue(["fields", name, "minBookingSlots"]) || 1;
                       return value >= minimum ? Promise.resolve() : Promise.reject(new Error("Maximum must be at least the minimum."));
