@@ -23,10 +23,10 @@ class EmailService {
       host: "smtp.gmail.com",
       port: 465,
       secure: true,
-      auth: { user, pass: appPassword.replace(/\\s/g, "") },
+      auth: { user, pass: appPassword.replace(/\s/g, "") },
     });
 
-    const from = options.from || `Kuas-Meda <${user}>`;
+    const from = options.from || \`Kuas-Meda <\${user}>\`;
     return transporter.sendMail({
       from,
       to: options.to,
