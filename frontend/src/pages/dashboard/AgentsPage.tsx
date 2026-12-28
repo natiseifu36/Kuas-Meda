@@ -21,6 +21,8 @@ export default function AgentsPage() {
   const [open, setOpen] = useState(false);
   const [editingAgent, setEditingAgent] = useState<Agent | null>(null);
   const [locationSaving, setLocationSaving] = useState(false);
+  const [resettingAgentId, setResettingAgentId] = useState<string | null>(null);
+  const [manualTemporaryPassword, setManualTemporaryPassword] = useState<string | null>(null);
   const [form] = Form.useForm();
   const [locationForm] = Form.useForm();
 
@@ -66,6 +68,34 @@ export default function AgentsPage() {
     } finally { setLocationSaving(false); }
   };
 
+  const resetPassword = (agent: Agent) => {
+    Modal.confirm({
+      title: `Reset password for ${agent.full_name}?`,
+      content: `A new temporary password will be generated and sent to ${agent.email}. The agent's current password will stop working.`,
+      okText: "Reset password",
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        setResettingAgentId(agent.id);
+        try {
+          const response = await baseAPI.post(`/admin/agents/${agent.id}/reset-password`);
+          if (response.status === 202 && response.data.temporaryPassword) {
+            setManualTemporaryPassword(response.data.temporaryPassword);
+            Modal.info({
+              title: "Email delivery failed",
+              content: response.data.message || "Share the temporary password privately with the agent.",
+            });
+          } else {
+            message.success(response.data.message || "Temporary password emailed to the agent.");
+          }
+        } catch (error: any) {
+          message.error(error.response?.data?.message || "Could not reset agent password.");
+        } finally {
+          setResettingAgentId(null);
+        }
+      },
+    });
+  };
+
   const create = async (values: any) => {
     setSaving(true);
     try {
@@ -92,6 +122,7 @@ export default function AgentsPage() {
     { title: "Base coordinates", key: "coordinates", render: (_: unknown, agent: Agent) => <Space direction="vertical" size={4}><span>{agent.agentLatitude != null && agent.agentLongitude != null ? `${agent.agentLatitude}, ${agent.agentLongitude}` : "Not set — manual assignment only"}</span><Button size="small" onClick={() => editLocation(agent)}>Set / edit location</Button></Space> },
     { title: "Available for inspections", key: "availability", render: (_: unknown, agent: Agent) => <Switch checked={agent.agentAvailableForInspections} onChange={(checked) => void setAvailability(agent, checked)} /> },
     { title: "Role", dataIndex: "role", key: "role", render: () => <Tag color="blue">Agent</Tag> },
+    { title: "Account", key: "account", render: (_: unknown, agent: Agent) => <Button size="small" danger loading={resettingAgentId === agent.id} onClick={() => resetPassword(agent)}>Reset password</Button> },
     { title: "Joined", dataIndex: "createdAt", key: "createdAt", render: (value?: string) => value ? new Date(value).toLocaleDateString() : "—" },
   ];
 
@@ -129,7 +160,12 @@ export default function AgentsPage() {
           </Form.Item>
         </Form>
       </Modal>
-      <Modal title={editingAgent ? `Set base location: ${editingAgent.full_name}` : "Set agent base location"}
+      <Modal title="Temporary agent password" open={Boolean(manualTemporaryPassword)} onCancel={() => setManualTemporaryPassword(null)} footer={null}>
+        <Alert type="warning" showIcon message="Email delivery failed. Share this password privately with the agent." />
+        <Typography.Paragraph copyable className="mt-4 break-all">{manualTemporaryPassword}</Typography.Paragraph>
+        <Typography.Text type="secondary">The agent should change this password immediately after signing in.</Typography.Text>
+      </Modal>
+            <Modal title={editingAgent ? `Set base location: ${editingAgent.full_name}` : "Set agent base location"}
         open={Boolean(editingAgent)} onCancel={() => setEditingAgent(null)} onOk={() => locationForm.submit()}
         confirmLoading={locationSaving} okText="Save coordinates" destroyOnClose>
         <Form form={locationForm} layout="vertical" onFinish={saveLocation}>
