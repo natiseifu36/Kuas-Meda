@@ -33,6 +33,18 @@ const PublicBookingPage: React.FC = () => {
 
   useEffect(() => { fetchFields(); }, [date, time]);
 
+  useEffect(() => {
+    const refreshConfirmedSlots = (event: Event) => {
+      const detail = (event as CustomEvent<{ fieldId: string }>).detail;
+      if (!detail?.fieldId || detail.fieldId !== selectedField?.id || view !== "slots") return;
+      getSlotsByField(detail.fieldId, date.format("YYYY-MM-DD"))
+        .then(setSlots)
+        .catch(() => message.warning("Booking confirmed. Slot availability will refresh when you reload the page."));
+    };
+    window.addEventListener("kuasmeda:booking-confirmed", refreshConfirmedSlots);
+    return () => window.removeEventListener("kuasmeda:booking-confirmed", refreshConfirmedSlots);
+  }, [selectedField?.id, view, date]);
+
   const fetchFields = async () => {
     setLoadingFields(true);
     try {
