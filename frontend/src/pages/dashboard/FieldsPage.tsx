@@ -148,6 +148,20 @@ const FieldsPage: React.FC = () => {
     { title: "Location", dataIndex: "field_location", key: "field_location" },
     { title: "Size", dataIndex: "size", key: "size" },
     { title: "Price (ETB/hour)", dataIndex: "price", key: "price" },
+    { title: "Hours", key: "hours", render: (_: unknown, record: Field) => {
+      const start = getHour(record.opening_time);
+      const end = getHour(record.closing_time);
+      return start == null || end == null ? "—" : `${String(start).padStart(2, "0")}:00–${String(end).padStart(2, "0")}:00`;
+    } },
+    { title: "Slot length", key: "slotDuration", render: (_: unknown, record: Field) => `${record.slotDurationMinutes ?? 60} min` },
+    { title: "Booking range", key: "bookingRange", render: (_: unknown, record: Field) => `${record.minBookingSlots ?? 1}–${record.maxBookingSlots ?? 4} slots` },
+    { title: "Facilities", key: "facilities", render: (_: unknown, record: Field) => (
+      <div className="text-xs space-y-1">
+        <div>Lights: {record.hasFloodlights ? "Yes" : "No"}</div>
+        <div>Shower: {record.hasShower ? "Yes" : "No"}</div>
+        <div>Locker: {record.hasLockerRoom ? "Yes" : "No"}</div>
+      </div>
+    ) },
     ...(isAdmin ? [{
       title: "Owner",
       key: "owner",
