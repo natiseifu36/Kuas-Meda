@@ -16,6 +16,8 @@ export interface FieldSummary {
   id: string;
   field_name: string;
   field_location: string;
+  hasShower: boolean;
+  hasLockerRoom: boolean;
   slotsCount: number;
   price: number;
   slotDurationMinutes: number;
@@ -36,6 +38,8 @@ export const getAvailableFields = async (
     id: String(field.id),
     field_name: field.field_name ?? field.fieldName ?? "",
     field_location: field.field_location ?? field.fieldLocation ?? "",
+    hasShower: Boolean(field.hasShower),
+    hasLockerRoom: Boolean(field.hasLockerRoom),
     slotsCount: Number(field.slotsCount ?? field.slotCount ?? field.slot_count ?? field.totalSlots ?? field.availableSlots ?? 0),
     price: Number(field.price ?? field.pricePerHour ?? field.price_per_hour ?? field.fieldPrice ?? field.field_price ?? field.slot_price ?? 0),
     slotDurationMinutes: Number(field.slotDurationMinutes ?? 60),
