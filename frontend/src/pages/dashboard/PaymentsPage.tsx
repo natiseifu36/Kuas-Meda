@@ -9,6 +9,7 @@ import {
   Statistic,
   DatePicker,
   Select,
+  Input,
   message,
 } from "antd";
 import dayjs, { Dayjs } from "dayjs";
@@ -51,10 +52,11 @@ const PaymentPage: React.FC = () => {
   const [filtered, setFiltered] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<
-    "ALL" | "CONFIRMED" | "PENDING"
+    "ALL" | "CONFIRMED" | "PENDING" | "FAILED"
   >("ALL");
   const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null);
   const [fieldFilter, setFieldFilter] = useState<string>("ALL");
+  const [searchTerm, setSearchTerm] = useState("");
 
   const fetchPayments = async () => {
     try {
@@ -105,6 +107,17 @@ const PaymentPage: React.FC = () => {
       temp = temp.filter((p) => normalizeStatus(p.status) === statusFilter);
     }
 
+    if (searchTerm.trim()) {
+      const query = searchTerm.trim().toLowerCase();
+      temp = temp.filter((p) => [
+        p.booking?.customerFullName,
+        p.booking?.customerEmail,
+        p.booking?.customerPhone,
+        p.booking?.user?.full_name,
+        p.booking?.field?.field_name,
+      ].some((value) => String(value || "").toLowerCase().includes(query)));
+    }
+
     if (dateRange) {
       temp = temp.filter((p) => {
         const date = dayjs(getPaymentDate(p));
@@ -118,7 +131,7 @@ const PaymentPage: React.FC = () => {
     }
 
     setFiltered(temp);
-  }, [statusFilter, dateRange, fieldFilter, data, isOwner, user?.id]);
+  }, [statusFilter, dateRange, fieldFilter, searchTerm, data, isOwner, user?.id]);
 
   const fieldOptions = (() => {
     if (!data.length) return [];
@@ -306,7 +319,7 @@ const PaymentPage: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm flex flex-row gap-4 items-center">
+      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm flex flex-wrap gap-4 items-center">
         <RangePicker
           value={dateRange}
           onChange={(values) =>
@@ -332,6 +345,7 @@ const PaymentPage: React.FC = () => {
             { label: "All", value: "ALL" },
             { label: "Confirmed", value: "CONFIRMED" },
             { label: "Pending", value: "PENDING" },
+            { label: "Failed", value: "FAILED" },
           ]}
         />
       </div>
