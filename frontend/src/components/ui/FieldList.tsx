@@ -83,11 +83,25 @@ const FieldList: React.FC = () => {
                 </Form.Item>
 
                 <Form.Item {...restField} label="Latitude (optional)" name={[name, "field_latitude"]}
-                  rules={[{ type: "number", min: -90, max: 90, message: "Latitude must be between -90 and 90." }]}>
+                  dependencies={[[ "fields", name, "field_longitude" ]]}
+                  rules={[
+                    { type: "number", min: -90, max: 90, message: "Latitude must be between -90 and 90." },
+                    ({ getFieldValue }) => ({ validator(_, value) {
+                      const longitude = getFieldValue(["fields", name, "field_longitude"]);
+                      return (value == null) === (longitude == null) ? Promise.resolve() : Promise.reject(new Error("Enter both latitude and longitude, or leave both blank."));
+                    } }),
+                  ]}>
                   <InputNumber className="w-full h-11 rounded-lg" placeholder="e.g. 8.9806" />
                 </Form.Item>
                 <Form.Item {...restField} label="Longitude (optional)" name={[name, "field_longitude"]}
-                  rules={[{ type: "number", min: -180, max: 180, message: "Longitude must be between -180 and 180." }]}>
+                  dependencies={[[ "fields", name, "field_latitude" ]]}
+                  rules={[
+                    { type: "number", min: -180, max: 180, message: "Longitude must be between -180 and 180." },
+                    ({ getFieldValue }) => ({ validator(_, value) {
+                      const latitude = getFieldValue(["fields", name, "field_latitude"]);
+                      return (value == null) === (latitude == null) ? Promise.resolve() : Promise.reject(new Error("Enter both latitude and longitude, or leave both blank."));
+                    } }),
+                  ]}>
                   <InputNumber className="w-full h-11 rounded-lg" placeholder="e.g. 38.7578" />
                 </Form.Item>
                 <div className="md:col-span-2">
