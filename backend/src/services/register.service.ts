@@ -24,6 +24,9 @@ export interface RegisterRequest {
     hasFloodlights: boolean;
     hasShower: boolean;
     hasLockerRoom: boolean;
+    slotDurationMinutes?: number;
+    minBookingSlots?: number;
+    maxBookingSlots?: number;
     price: number;
   }>;
 }
@@ -44,10 +47,33 @@ export async function createUserWithFields(data: RegisterRequest) {
         field.closing_time <= field.opening_time || !Number.isInteger(field.size) || field.size < 1 ||
         !Number.isInteger(field.capacity) || field.capacity < 1 || typeof field.hasFloodlights !== "boolean" ||
         typeof field.hasShower !== "boolean" || typeof field.hasLockerRoom !== "boolean" ||
+        ((field.field_latitude == null) !== (field.field_longitude == null)) ||
+        (field.field_latitude != null && (field.field_latitude < -90 || field.field_latitude > 90)) ||
+        (field.field_longitude != null && (field.field_longitude < -180 || field.field_longitude > 180)) ||
+        !Number.isInteger(field.slotDurationMinutes ?? 60) || (field.slotDurationMinutes ?? 60) < 15 || (field.slotDurationMinutes ?? 60) > 180 ||
+        !Number.isInteger(field.minBookingSlots ?? 1) || (field.minBookingSlots ?? 1) < 1 ||
+        !Number.isInteger(field.maxBookingSlots ?? 4) || (field.maxBookingSlots ?? 4) < (field.minBookingSlots ?? 1) ||
         !Number.isInteger(field.price) || field.price <= 0) {
       throw new Error("Each field must include valid facility details, capacity, floodlight status, working hours, and price.");
     }
   }
+
+  const agents = await prisma.user.findMany({
+    where: { role: UserRole.Agent, approval: "approved", agentLatitude: { not: null }, agentLongitude: { not: null } },
+    select: { id: true, agentLatitude: true, agentLongitude: true },
+  });
+  const nearestAgentId = (latitude?: number | null, longitude?: number | null) => {
+    if (latitude == null || longitude == null || !agents.length) return null;
+    const radians = (value: number) => value * Math.PI / 180;
+    const distance = (agent: typeof agents[number]) => {
+      if (agent.agentLatitude == null || agent.agentLongitude == null) return Number.POSITIVE_INFINITY;
+      const dLat = radians(agent.agentLatitude - latitude);
+      const dLon = radians(agent.agentLongitude - longitude);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(latitude)) * Math.cos(radians(agent.agentLatitude)) * Math.sin(dLon / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+    return [...agents].sort((a, b) => distance(a) - distance(b))[0]?.id ?? null;
+  };
 
   if (referredByAgentId) {
     const agent = await prisma.user.findFirst({ where: { id: referredByAgentId, role: UserRole.Agent }, select: { id: true } });
@@ -85,6 +111,11 @@ export async function createUserWithFields(data: RegisterRequest) {
               hasFloodlights: field.hasFloodlights,
               hasShower: field.hasShower,
               hasLockerRoom: field.hasLockerRoom,
+              slotDurationMinutes: field.slotDurationMinutes ?? 60,
+              minBookingSlots: field.minBookingSlots ?? 1,
+              maxBookingSlots: field.maxBookingSlots ?? 4,
+              assignedAgentId: nearestAgentId(field.field_latitude, field.field_longitude),
+              onboardingStatus: nearestAgentId(field.field_latitude, field.field_longitude) ? "INSPECTION_IN_PROGRESS" : "PENDING_INSPECTION",
               price: field.price,
             })),
           }
