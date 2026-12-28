@@ -112,16 +112,20 @@ export default function OwnersPage() {
     { title: "Owner", dataIndex: "full_name", key: "full_name" },
     { title: "Registered", dataIndex: "createdAt", key: "createdAt", render: (value: string) => new Date(value).toLocaleDateString() },
     { title: "Fields", key: "fields", render: (_: unknown, owner: Owner) => `${owner.fields?.length || 0} submitted` },
-    { title: "Agreement", key: "agreement", render: (_: unknown, owner: Owner) => owner.agreementAcceptedAt
-      ? <Tag color="green">Signed</Tag>
-      : <Tag color="orange">Awaiting owner signature</Tag> },
+    { title: "Online agreement", key: "onlineAgreement", render: (_: unknown, owner: Owner) => owner.onlineAgreementAcceptedAt
+      ? <Tag color="green">Accepted · {owner.onlineAgreementVersion}</Tag>
+      : <Tag color="orange">Not accepted</Tag> },
+    { title: "Paper agreement", key: "paperAgreement", render: (_: unknown, owner: Owner) => owner.paperAgreementSignedAt
+      ? <Tag color="green">Collected</Tag> : <Tag color="orange">Pending</Tag> },
+    { title: "Training", key: "training", render: (_: unknown, owner: Owner) => owner.trainingCompletedAt && owner.trainedEmployeeCount === 2
+      ? <Tag color="green">Owner + 2 employees</Tag> : <Tag color="orange">Pending</Tag> },
     { title: "Actions", key: "actions", render: (_: unknown, owner: Owner) => {
       const inspectionsPassed = Boolean(owner.fields?.length) &&
         owner.fields.every((field) =>
           field.onboardingStatus === "INSPECTED" &&
           field.inspections?.[0]?.status === "PASSED"
         );
-      const ready = inspectionsPassed && Boolean(owner.agreementAcceptedAt);
+      const ready = inspectionsPassed && Boolean(owner.paperAgreementSignedAt) && Boolean(owner.trainingCompletedAt) && owner.trainedEmployeeCount === 2;
       return (
         <Space wrap>
           <Button type="primary" size="small" disabled={loading || !ready}
@@ -157,8 +161,8 @@ export default function OwnersPage() {
         }}
         locale={{ emptyText: "No pending owner applications" }} pagination={{ pageSize: 8 }} />
       <Alert className="mt-4" type="info" showIcon
-        message="Final approval requires every submitted field to pass inspection and the owner to sign the active agreement."
-        description="Owner-side agreement signing is not enabled yet; it will be completed after the approved agreement document is provided." />
+        message="Final approval requires all fields to pass, the paper agreement to be collected, and training for the owner plus two employees."
+        description="Online agreement acceptance is collected during registration. The paper signature and training are recorded by the assigned agent after the field visit." />
     </div>
   );
 }
