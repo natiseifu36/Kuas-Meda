@@ -84,6 +84,11 @@ export default function DashboardPage() {
         ],
       },
       {
+        title: "Owner Agreement",
+        link: "/dashboard/owner-agreement",
+        stats: [{ label: "Manage", value: "Approved terms" }],
+      },
+      {
         title: "Agents",
         link: "/dashboard/agents",
         stats: [
