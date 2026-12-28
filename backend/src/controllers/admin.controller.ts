@@ -124,7 +124,7 @@ export const getFieldsWithBookingStatus = async (req: Request, res: Response) =>
     });
     const missedSlotsRaw = await prisma.slot.groupBy({
       by: ["fieldId"],
-      where: { fieldId: { in: fieldIds }, startTime: { gte: startOfDay, lt: endOfDay, lte: now }, userId: null },
+      where: { fieldId: { in: fieldIds }, startTime: { gte: startOfDay, lt: endOfDay }, endTime: { lte: now }, userId: null },
       _count: { _all: true },
     });
 
@@ -171,7 +171,7 @@ export const getSlotsForField = async (req: Request, res: Response) => {
       endTime: slot.endTime,
       userId: slot.userId,
       isBooked: !!slot.userId,
-      isMissed: slot.startTime < now && !slot.userId,
+      isMissed: slot.endTime <= now && !slot.userId,
     })));
   } catch (error) {
     console.error("Error fetching slots:", error);
