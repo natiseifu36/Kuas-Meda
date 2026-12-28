@@ -46,6 +46,14 @@ export async function recordOwnerVisitCompletion(req: Request, res: Response) {
   try {
     const assigned = await prisma.field.findFirst({ where: { ownerId, assignedAgentId: agentId }, select: { id: true } });
     if (!assigned) return res.status(403).json({ message: "You are not assigned to this owner's field inspection." });
+    const ownerRecord = await prisma.user.findFirst({
+      where: { id: ownerId, role: "Owner", approval: "pending" },
+      select: { paperAgreementSignedAt: true, trainingCompletedAt: true },
+    });
+    if (!ownerRecord) return res.status(404).json({ message: "Pending owner not found." });
+    if (ownerRecord.paperAgreementSignedAt || ownerRecord.trainingCompletedAt) {
+      return res.status(409).json({ message: "Owner visit completion has already been recorded." });
+    }
     const fields = await prisma.field.findMany({
       where: { ownerId },
       select: { onboardingStatus: true, inspections: { orderBy: { inspectedAt: "desc" }, take: 1, select: { status: true } } },
