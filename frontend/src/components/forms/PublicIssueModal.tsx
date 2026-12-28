@@ -41,7 +41,7 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
       }
     };
     loadFields();
-  }, [open]);
+  }, [open, form]);
 
   const handleFieldChange = async (fieldId: string) => {
     form.setFieldValue("slotId", undefined);
