@@ -30,12 +30,16 @@ export const fieldBySlug = async (req: Request, res: Response) => {
     if (!slug || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return res.status(400).json({ message: "A valid field slug and date are required." });
     }
+    const slugFields = await prisma.field.findMany({
+      where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved" } },
+      select: { id: true, field_name: true },
+    });
     const fields = await prisma.field.findMany({
       where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
       select: { id: true, field_name: true },
     });
     const counts = new Map<string, number>();
-    fields.forEach((field) => {
+    slugFields.forEach((field) => {
       const base = normalizeFieldSlug(field.field_name);
       counts.set(base, (counts.get(base) ?? 0) + 1);
     });
