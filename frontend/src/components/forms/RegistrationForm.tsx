@@ -1,5 +1,5 @@
 // frontend/src/components/forms/RegistrationForm.tsx
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Form, Button, Steps, message, Modal, Checkbox, Alert, Typography } from "antd";
 import baseAPI from "../../api/baseAPI";
 import UserField from "../ui/UserList";
@@ -13,12 +13,15 @@ const RegistrationForm: React.FC = () => {
   const [formData, setFormData] = useState<any>({});
   const [agreement, setAgreement] = useState<{version:string;content:string}|null>(null);
   const [agreementOpen, setAgreementOpen] = useState(false);
-  const [agreementViewed, setAgreementViewed] = useState(false);
+  const [agreementCanAccept, setAgreementCanAccept] = useState(false);
   const [agreementLoading, setAgreementLoading] = useState(false);
+  const agreementContentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Facility answers start blank so the owner must explicitly confirm Yes or No.
-    form.setFieldsValue({ fields: [{ slotDurationMinutes: 60, minBookingSlots: 1, maxBookingSlots: 4 }] });
+    form.setFieldsValue({
+      fields: [{ slotDurationMinutes: 60, minBookingSlots: 1, maxBookingSlots: 4 }],
+      agreementAccepted: false,
+    });
   }, [form]);
 
   const loadAgreement = useCallback(async () => {
@@ -35,6 +38,35 @@ const RegistrationForm: React.FC = () => {
 
   useEffect(() => { void loadAgreement(); }, [loadAgreement]);
 
+  const openAgreement = () => {
+    if (!agreement) return;
+    setAgreementCanAccept(false);
+    setAgreementOpen(true);
+  };
+
+  const handleAgreementScroll = () => {
+    const element = agreementContentRef.current;
+    if (element && element.scrollTop + element.clientHeight >= element.scrollHeight - 8) {
+      setAgreementCanAccept(true);
+    }
+  };
+
+  const handleAgreementOpenChange = (open: boolean) => {
+    if (!open) return;
+    requestAnimationFrame(() => {
+      const element = agreementContentRef.current;
+      if (element && element.scrollHeight <= element.clientHeight + 8) {
+        setAgreementCanAccept(true);
+      }
+    });
+  };
+
+  const acceptAgreement = () => {
+    form.setFieldsValue({ agreementAccepted: true });
+    setAgreementOpen(false);
+    message.success("Owner agreement accepted. You can continue your registration.");
+  };
+
   const stepItems = [
     { key: "owner", title: "Owner Info" },
     { key: "field", title: "Field Info" },
@@ -43,24 +75,19 @@ const RegistrationForm: React.FC = () => {
   const next = async () => {
     try {
       if (currentStep === 0) {
-        // validate step 0 fields and get their values
-        const values = await form.validateFields([
-          "full_name",
-          "email",
-          "phone",
-        ]);
+        const values = await form.validateFields(["full_name", "email", "phone"]);
         setFormData(() => ({ ...values }));
       }
       setCurrentStep(currentStep + 1);
     } catch {
-      // validation failed, stay on the same step
+      // Validation failed; stay on the current step.
     }
   };
 
   const prev = () => setCurrentStep(currentStep - 1);
 
   const handleFinish = async (values: any) => {
-    const finalValues = { ...formData, ...values }; // combine step 0 and step 1 values
+    const finalValues = { ...formData, ...values };
 
     if (!agreement) {
       message.error("The approved owner agreement is not available. Registration cannot continue yet.");
@@ -94,9 +121,7 @@ const RegistrationForm: React.FC = () => {
           <>
             <UserField />
             <div className="flex justify-end mt-4">
-              <Button type="primary" onClick={next}>
-                Next
-              </Button>
+              <Button type="primary" onClick={next}>Next</Button>
             </div>
           </>
         )}
@@ -116,30 +141,63 @@ const RegistrationForm: React.FC = () => {
                   message="Temporary test agreement"
                   description="This Lorem Ipsum text is only a placeholder to test registration. It is not a legal agreement and will be replaced after the final terms are prepared." />
               )}
-              <div><Button onClick={() => { setAgreementViewed(true); setAgreementOpen(true); }} loading={agreementLoading} disabled={!agreement}>
-                Read temporary test agreement
-              </Button></div>
-              <Form.Item name="agreementAccepted" valuePropName="checked" rules={[{ validator: (_, value) => value ? Promise.resolve() : Promise.reject(new Error("You must accept the approved agreement.")) }]} noStyle>
-                <Checkbox disabled={!agreementViewed}>I have viewed and accept this temporary agreement for registration testing only.</Checkbox>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button onClick={openAgreement} loading={agreementLoading} disabled={!agreement}>
+                  I Agree
+                </Button>
+                {form.getFieldValue("agreementAccepted") ? (
+                  <Typography.Text type="success">Agreement accepted</Typography.Text>
+                ) : (
+                  <Typography.Text type="secondary">Read the agreement in the popup and accept it to continue.</Typography.Text>
+                )}
+              </div>
+              <Form.Item
+                name="agreementAccepted"
+                valuePropName="checked"
+                rules={[{ validator: (_, value) => value ? Promise.resolve() : Promise.reject(new Error("You must accept the approved agreement.")) }]}
+                noStyle
+              >
+                <Checkbox className="hidden" />
               </Form.Item>
               {agreement && <Typography.Text type="secondary">Agreement version: {agreement.version}</Typography.Text>}
             </div>
             <div className="flex justify-between mt-4">
               <Button onClick={prev}>Previous</Button>
-              <Button type="primary" htmlType="submit" loading={submitting}>
-                Register
-              </Button>
+              <Button type="primary" htmlType="submit" loading={submitting}>Register</Button>
             </div>
           </>
         )}
       </Form>
-      <Modal title={agreement ? `Owner Terms and Agreement — Version ${agreement.version}` : "Owner Terms and Agreement"}
-        open={agreementOpen} onCancel={() => setAgreementOpen(false)} footer={[
-          <Button key="close" type="primary" onClick={() => setAgreementOpen(false)}>Close</Button>
-        ]} width={760}>
-        <div className="max-h-[60vh] overflow-y-auto whitespace-pre-wrap leading-7">
+
+      <Modal
+        title={agreement ? `Owner Terms and Agreement — Version ${agreement.version}` : "Owner Terms and Agreement"}
+        open={agreementOpen}
+        onCancel={() => setAgreementOpen(false)}
+        afterOpenChange={handleAgreementOpenChange}
+        width={760}
+        centered
+        footer={[
+          <Button key="cancel" onClick={() => setAgreementOpen(false)}>Cancel</Button>,
+          <Button key="accept" type="primary" onClick={acceptAgreement} disabled={!agreementCanAccept}>
+            I Agree and Continue
+          </Button>,
+        ]}
+      >
+        {agreement?.version.startsWith("TEST-LOREM-") && (
+          <Alert className="mb-3" type="warning" showIcon
+            message="Temporary test agreement — not legally binding"
+            description="This placeholder is only for testing the registration flow. It will be replaced with the approved owner agreement." />
+        )}
+        <div
+          ref={agreementContentRef}
+          onScroll={handleAgreementScroll}
+          className="max-h-[60vh] overflow-y-auto whitespace-pre-wrap leading-7 rounded-lg border border-gray-200 p-4 dark:border-slate-600"
+        >
           {agreement?.content || "No approved agreement is currently available."}
         </div>
+        <Typography.Text type="secondary" className="mt-2 block">
+          Scroll to the end of the agreement to enable “I Agree and Continue”.
+        </Typography.Text>
       </Modal>
     </div>
   );
