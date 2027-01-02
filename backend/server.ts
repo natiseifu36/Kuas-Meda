@@ -15,6 +15,7 @@ import publicRoutes from "./src/routes/publicRoutes";
 import bookingRoutes from "./src/routes/booking.routes";
 import issueRoutes from "./src/routes/issue.routes";
 import paymentRoutes from "./src/routes/payment.routes";
+import employeeRoutes from "./src/routes/employee.routes";
 
 // Controllers
 import { changePasswordController } from "./src/controllers/changePassword.controller";
@@ -107,6 +108,7 @@ app.use("/api/public", publicRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/issues", issueRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/employee", employeeRoutes);
 
 // ====================
 // Global Error Handler
