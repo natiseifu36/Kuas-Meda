@@ -133,7 +133,7 @@ export const assignIssue = async (req: Request, res: Response) => {
 // ======================
 export const resolveIssue = async (req: Request, res: Response) => {
   const user = (req as AuthenticatedRequest).user;
-  if (!user || (user.role !== UserRole.Admin && user.role !== UserRole.Owner)) {
+  if (!user || (user.role !== UserRole.Admin && user.role !== UserRole.Owner && user.role !== UserRole.Agent)) {
     res.status(403).json({ message: "Only the field owner or admin may resolve an issue." });
     return;
   }
@@ -143,7 +143,7 @@ export const resolveIssue = async (req: Request, res: Response) => {
   try {
     const existing = await prisma.issue.findUnique({
       where: { id: issueId },
-      select: { id: true, category: true, field: { select: { ownerId: true } } },
+      select: { id: true, category: true, agentId: true, field: { select: { ownerId: true } } },
     });
     if (!existing) return res.status(404).json({ message: "Issue not found." });
     if (user.role === UserRole.Owner && existing.field.ownerId !== user.id) {
@@ -151,6 +151,9 @@ export const resolveIssue = async (req: Request, res: Response) => {
     }
     if (user.role === UserRole.Owner && existing.category === "technical") {
       return res.status(403).json({ message: "System issues are handled by Kuas-Meda support." });
+    }
+    if (user.role === UserRole.Agent && (existing.category !== "technical" || existing.agentId !== user.id)) {
+      return res.status(403).json({ message: "You can only resolve system issues assigned to you." });
     }
     const issue = await prisma.issue.update({
       where: { id: issueId },
