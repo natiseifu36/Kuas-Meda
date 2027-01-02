@@ -60,6 +60,13 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AdminLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/:fieldSlug/dashboard" element={<ProtectedRoute allowedRoles={["Owner"]} />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="fields" element={<FieldsPage />} />
+              <Route path="bookings" element={<BookingPage />} />
+              <Route path="payments" element={<PaymentsPage />} />
+              <Route path="issues" element={<IssuesPage />} />
+            </Route>
 
             <Route element={<ProtectedRoute allowedRoles={["Admin", "Owner"]} />}>
               <Route path="/dashboard/fields" element={<FieldsPage />} />
