@@ -4,6 +4,7 @@ import prisma from "../config/prisma";
 import { numberToHour } from "../config/number_to_hour";
 import { generateSlotsForOwner } from "../services/slot.service";
 import { FieldOnboardingStatus } from "@prisma/client";
+import { createFieldSlug, normalizeFieldSlug } from "../utils/fieldSlug";
 
 export const getFields = async (
   req: Request & { user?: { id: string; role: string } },
@@ -12,6 +13,21 @@ export const getFields = async (
   try {
     if (!req.user) return res.status(401).json({ message: "Unauthorized" });
     const role = req.user.role.toLowerCase();
+    const publicFields = await prisma.field.findMany({
+      where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
+      select: { id: true, field_name: true },
+    });
+    const slugCounts = new Map<string, number>();
+    publicFields.forEach((field) => {
+      const base = normalizeFieldSlug(field.field_name);
+      slugCounts.set(base, (slugCounts.get(base) ?? 0) + 1);
+    });
+    const addSlugs = <T extends { id: string; field_name: string }>(items: T[]) =>
+      items.map((field) => ({
+        ...field,
+        fieldSlug: createFieldSlug(field.field_name, field.id, (slugCounts.get(normalizeFieldSlug(field.field_name)) ?? 0) > 1),
+      }));
+
     if (role === "admin") {
       const fields = await prisma.field.findMany({
         include: {
@@ -20,14 +36,14 @@ export const getFields = async (
         },
         orderBy: { createdAt: "desc" },
       });
-      return res.json(fields);
+      return res.json(addSlugs(fields));
     }
     if (role === "owner") {
       const fields = await prisma.field.findMany({
         where: { ownerId: req.user.id },
         orderBy: { createdAt: "desc" },
       });
-      return res.json(fields);
+      return res.json(addSlugs(fields));
     }
     return res.status(403).json({ message: "Forbidden" });
   } catch (error) {

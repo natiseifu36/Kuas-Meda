@@ -14,6 +14,7 @@ import baseAPI from "../../api/baseAPI";
 
 interface Field {
   id: string;
+  fieldSlug?: string;
   ownerId?: string;
   owner?: { id?: string; full_name?: string; approval?: string };
   field_name: string;
@@ -38,7 +39,7 @@ interface Field {
 }
 
 const PUBLIC_APP_URL = (import.meta.env.VITE_PUBLIC_APP_URL || "https://kuas-meda.netlify.app").replace(/\/$/, "");
-const getFieldBookingUrl = (fieldId: string) => `${PUBLIC_APP_URL}/booknow?fieldId=${encodeURIComponent(fieldId)}`;
+const getFieldBookingUrl = (field: Field) => `${PUBLIC_APP_URL}/${field.fieldSlug || field.field_name.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
 
 const hourOptions = Array.from({ length: 24 }, (_, hour) => ({
   value: hour,
@@ -138,7 +139,7 @@ const FieldsPage: React.FC = () => {
   };
 
   const downloadFieldQr = async (field: Field) => {
-    const qrUrl = "https://quickchart.io/qr?size=1200&margin=4&format=png&text=" + encodeURIComponent(getFieldBookingUrl(field.id));
+    const qrUrl = "https://quickchart.io/qr?size=1200&margin=4&format=png&text=" + encodeURIComponent(getFieldBookingUrl(field));
     try {
       const response = await fetch(qrUrl);
       if (!response.ok) throw new Error("QR image request failed");
@@ -298,7 +299,7 @@ const FieldsPage: React.FC = () => {
             <div className="text-lg font-semibold">{qrPreviewField.field_name}</div>
             <div className="text-sm text-gray-500">{qrPreviewField.field_location}</div>
             <img className="h-64 w-64 rounded bg-white p-2"
-              src={"https://quickchart.io/qr?size=900&margin=3&format=png&text=" + encodeURIComponent(getFieldBookingUrl(qrPreviewField.id))}
+              src={"https://quickchart.io/qr?size=900&margin=3&format=png&text=" + encodeURIComponent(getFieldBookingUrl(qrPreviewField))}
               alt={"Booking QR code for " + qrPreviewField.field_name} />
             <div className="text-sm font-medium">Scan to book this field</div>
           </div>

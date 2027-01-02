@@ -5,6 +5,7 @@ import prisma from "../config/prisma";
 import {
   availableFields,
   availableSlots,
+  fieldBySlug,
 } from "../controllers/publicController";
 
 const router = Router();
@@ -50,6 +51,7 @@ router.get("/owner-agreement", async (_req, res) => {
 });
 
 router.get("/available-fields", availableFields);
+router.get("/field-by-slug", fieldBySlug);
 router.get("/available-slots", availableSlots);
 
 export default router;

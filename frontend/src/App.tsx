@@ -54,6 +54,7 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route path="/booknow" element={<PublicBookingPage />} />
+        <Route path="/:fieldSlug" element={<PublicBookingPage />} />
 
         {/* PROTECTED DASHBOARD */}
         <Route element={<ProtectedRoute />}>

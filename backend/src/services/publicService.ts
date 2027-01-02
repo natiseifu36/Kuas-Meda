@@ -3,6 +3,7 @@ import prisma from "../config/prisma";
 import { expireStaleReservations } from "./booking.service";
 import { generateSlotsForFieldOnDate } from "./slot.service";
 import { getDayBounds, ethiopiaHour } from "../utils/dateBounds";
+import { createFieldSlug, normalizeFieldSlug } from "../utils/fieldSlug";
 
 type BookingStatus = { id: string; needsOpponents: boolean; status: string };
 type SlotRow = {
@@ -63,6 +64,11 @@ export const getAvailableFields = async (date: string, time?: string, fieldId?: 
     },
   });
 
+  const slugCounts = new Map<string, number>();
+  fields.forEach((field) => {
+    const base = normalizeFieldSlug(field.field_name);
+    slugCounts.set(base, (slugCounts.get(base) ?? 0) + 1);
+  });
   const results = [];
   for (const field of fields) {
     let daySlots = await prisma.slot.findMany({
@@ -98,6 +104,7 @@ export const getAvailableFields = async (date: string, time?: string, fieldId?: 
     if (slotsCount > 0 || fieldId === field.id) {
       results.push({
         id: field.id,
+        fieldSlug: createFieldSlug(field.field_name, field.id, (slugCounts.get(normalizeFieldSlug(field.field_name)) ?? 0) > 1),
         field_name: field.field_name,
         field_location: field.field_location,
         hasShower: field.hasShower,

@@ -6,6 +6,7 @@ import prisma from "../config/prisma";
 import { generateSlotsForFieldOnDate } from "../services/slot.service";
 import { getDayBounds } from "../utils/dateBounds";
 import { getPublicSlotState } from "../services/opponent-booking.rules";
+import { createFieldSlug, normalizeFieldSlug } from "../utils/fieldSlug";
 
 export const availableFields = async (req: Request, res: Response) => {
   try {
@@ -19,6 +20,36 @@ export const availableFields = async (req: Request, res: Response) => {
     return res.status(400).json({
       message: error instanceof Error ? error.message : "Unable to load available fields.",
     });
+  }
+};
+
+export const fieldBySlug = async (req: Request, res: Response) => {
+  try {
+    const slug = String(req.query.slug || "").trim().toLowerCase();
+    const date = String(req.query.date || "");
+    if (!slug || !date || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+      return res.status(400).json({ message: "A valid field slug and date are required." });
+    }
+    const fields = await prisma.field.findMany({
+      where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
+      select: { id: true, field_name: true },
+    });
+    const counts = new Map<string, number>();
+    fields.forEach((field) => {
+      const base = normalizeFieldSlug(field.field_name);
+      counts.set(base, (counts.get(base) ?? 0) + 1);
+    });
+    const match = fields.find((field) =>
+      createFieldSlug(field.field_name, field.id, (counts.get(normalizeFieldSlug(field.field_name)) ?? 0) > 1) === slug
+    );
+    if (!match) return res.status(404).json({ message: "This field link is invalid or the field is no longer available." });
+    const results = await getAvailableFields(date, undefined, match.id);
+    const field = results[0];
+    if (!field) return res.status(404).json({ message: "This field is not currently available for online booking." });
+    return res.json(field);
+  } catch (error) {
+    console.error("Public field slug lookup failed:", error);
+    return res.status(500).json({ message: "Unable to load this field." });
   }
 };
 

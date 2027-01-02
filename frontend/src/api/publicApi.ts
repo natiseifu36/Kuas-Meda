@@ -14,6 +14,7 @@ export interface Slot {
 
 export interface FieldSummary {
   id: string;
+  fieldSlug: string;
   field_name: string;
   field_location: string;
   hasShower: boolean;
@@ -38,6 +39,7 @@ export const getAvailableFields = async (
   const data = Array.isArray(res.data) ? res.data : [];
   return data.map((field) => ({
     id: String(field.id),
+    fieldSlug: String(field.fieldSlug ?? ""),
     field_name: field.field_name ?? field.fieldName ?? "",
     field_location: field.field_location ?? field.fieldLocation ?? "",
     hasShower: Boolean(field.hasShower),
@@ -48,6 +50,24 @@ export const getAvailableFields = async (
     minBookingSlots: Number(field.minBookingSlots ?? 1),
     maxBookingSlots: Number(field.maxBookingSlots ?? 4),
   }));
+};
+
+export const getFieldBySlug = async (slug: string, date: string): Promise<FieldSummary> => {
+  const response = await baseAPI.get<FieldSummary>("/public/field-by-slug", { params: { slug, date } });
+  return {
+    ...response.data,
+    id: String(response.data.id),
+    fieldSlug: String(response.data.fieldSlug ?? slug),
+    field_name: String(response.data.field_name ?? ""),
+    field_location: String(response.data.field_location ?? ""),
+    hasShower: Boolean(response.data.hasShower),
+    hasLockerRoom: Boolean(response.data.hasLockerRoom),
+    slotsCount: Number(response.data.slotsCount ?? 0),
+    price: Number(response.data.price ?? 0),
+    slotDurationMinutes: Number(response.data.slotDurationMinutes ?? 60),
+    minBookingSlots: Number(response.data.minBookingSlots ?? 1),
+    maxBookingSlots: Number(response.data.maxBookingSlots ?? 4),
+  };
 };
 
 export const getSlotsByField = async (fieldId: string, date: string): Promise<Slot[]> => {
