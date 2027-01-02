@@ -46,7 +46,7 @@ const PublicSlotGrid: React.FC<Props> = ({
         .filter(
           (slot) =>
             !slot.isMissed &&
-            !slot.isBooked &&
+            (!slot.isBooked || slot.isOpponentJoinable || slot.needsOpponents) &&
             (slot.customerCount ?? 0) < 2 &&
             new Date(slot.startTime).getTime() >=
               now + 60 * 60 * 1000,
@@ -92,7 +92,7 @@ const PublicSlotGrid: React.FC<Props> = ({
   const isOpponentSlot = (slot: Slot) =>
     Boolean(slot.isOpponentJoinable || slot.needsOpponents);
   const isUnavailable = (slot: Slot) =>
-    Boolean(slot.isBooked || isFullyJoined(slot));
+    Boolean(isFullyJoined(slot) || (slot.isBooked && !isOpponentSlot(slot)));
 
   const visible = opponentsOnly
     ? ordered.filter(
