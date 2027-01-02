@@ -227,7 +227,7 @@ const FieldsPage: React.FC = () => {
   if (!user) return null;
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="w-full min-w-0 space-y-5">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-semibold">Fields Management</h2>
@@ -248,7 +248,7 @@ const FieldsPage: React.FC = () => {
       )}
 
       <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
-        <Table rowKey="id" columns={columns} dataSource={fields} loading={loading} pagination={{ pageSize: 8 }} />
+        <Table rowKey="id" columns={columns} dataSource={fields} loading={loading} scroll={{ x: "max-content" }} pagination={{ pageSize: 8 }} />
       </div>
 
       <Modal title={editingField ? "Edit Field" : "Create Field"} open={modalOpen}

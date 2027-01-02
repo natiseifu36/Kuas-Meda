@@ -1,6 +1,6 @@
 // frontend/src/components/navigation/Sidebar.tsx
 import React from "react";
-import { Layout, Menu } from "antd";
+import { Layout, Menu, Drawer } from "antd";
 import {
   DashboardOutlined,
   UserOutlined,
@@ -15,7 +15,9 @@ import { useLoginStore } from "../../store/loginStore";
 
 const { Sider } = Layout;
 
-const Sidebar: React.FC = () => {
+interface SidebarProps { mobileOpen: boolean; onMobileClose: () => void; }
+
+const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onMobileClose }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useLoginStore();
@@ -59,18 +61,27 @@ const Sidebar: React.FC = () => {
     return true; // Admin sees all
   });
 
+  const handleNavigate = (key: string) => {
+    navigate(key);
+    onMobileClose();
+  };
+  const menu = (
+    <Menu theme="dark" mode="inline" selectedKeys={[location.pathname]}
+      onClick={(e) => handleNavigate(e.key)} items={filteredMenuItems} className="border-0" />
+  );
   return (
-    <Sider width={220}>
-      <div className="text-white text-xl font-bold p-4">⚽ Kuas-Meda</div>
-
-      <Menu
-        theme="dark"
-        mode="inline"
-        selectedKeys={[location.pathname]}
-        onClick={(e) => navigate(e.key as string)}
-        items={filteredMenuItems}
-      />
-    </Sider>
+    <>
+      <Sider width={232} breakpoint="lg" collapsedWidth={0} trigger={null} className="hidden lg:block">
+        <div className="px-5 py-6 text-lg font-bold tracking-tight text-white">Kuas-Meda</div>
+        {menu}
+      </Sider>
+      <Drawer title={<span className="font-bold text-green-700">Kuas-Meda</span>}
+        placement="left" open={mobileOpen} onClose={onMobileClose} width={280}
+        className="mobile-dashboard-drawer"
+        styles={{ body: { padding: 0, background: "#001529" }, header: { borderBottom: 0 } }}>
+        {menu}
+      </Drawer>
+    </>
   );
 };
 

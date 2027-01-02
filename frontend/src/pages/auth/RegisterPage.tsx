@@ -6,7 +6,7 @@ import RegistrationForm from "../../components/forms/RegistrationForm";
 
 export default function RegisterPage() {
   return (
-    <div className="min-h-screen grid md:grid-cols-2 bg-gray-50 dark:bg-slate-900 transition-colors duration-300">
+    <div className="auth-screen min-h-screen grid md:grid-cols-2 bg-gray-50 dark:bg-slate-900 transition-colors duration-300">
       {/* Left Image Section */}
       <div className="hidden md:flex relative">
         <img
@@ -26,8 +26,8 @@ export default function RegisterPage() {
       </div>
 
       {/* Right Form Section */}
-      <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-lg bg-white dark:bg-slate-800 shadow-xl rounded-2xl p-10">
+      <div className="flex items-center justify-center px-3 py-6 sm:p-6">
+        <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-800 sm:p-8 lg:p-10">
           <div className="mb-6">
             <Link to="/" className="text-sm text-green-600 hover:underline">
               ← Back to Home

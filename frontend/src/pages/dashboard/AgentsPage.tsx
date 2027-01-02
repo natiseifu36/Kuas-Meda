@@ -127,7 +127,7 @@ export default function AgentsPage() {
   ];
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-5">
+    <div className="mx-auto w-full max-w-6xl min-w-0 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Typography.Title level={2}>Agent Management</Typography.Title>
@@ -137,7 +137,7 @@ export default function AgentsPage() {
       </div>
       <Alert type="info" showIcon message="New agents receive a temporary password by email and must change it at first login." />
       <Table rowKey="id" columns={columns} dataSource={agents} loading={loading}
-        locale={{ emptyText: "No agents registered yet" }} pagination={{ pageSize: 10 }} />
+        locale={{ emptyText: "No agents registered yet" }} scroll={{ x: "max-content" }} pagination={{ pageSize: 10 }} />
       <Modal title="Create Agent Account" open={open} onCancel={() => setOpen(false)}
         onOk={() => form.submit()} confirmLoading={saving} okText="Create agent" destroyOnClose>
         <Form form={form} layout="vertical" onFinish={create}>
@@ -151,7 +151,7 @@ export default function AgentsPage() {
             <Input placeholder="e.g. 09xxxxxxxx" />
           </Form.Item>
           <Typography.Text type="secondary">Set the agent's base coordinates so new field registrations can be assigned to the nearest agent automatically. Leave both blank for manual assignment.</Typography.Text>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Form.Item name="agentLatitude" label="Agent base latitude"><InputNumber min={-90} max={90} className="w-full" /></Form.Item>
             <Form.Item name="agentLongitude" label="Agent base longitude"><InputNumber min={-180} max={180} className="w-full" /></Form.Item>
           </div>
@@ -170,7 +170,7 @@ export default function AgentsPage() {
         confirmLoading={locationSaving} okText="Save coordinates" destroyOnClose>
         <Form form={locationForm} layout="vertical" onFinish={saveLocation}>
           <Typography.Text type="secondary">Use the agent's usual service base. Both coordinates are required for automatic nearest-agent assignment. Clear both to use manual assignment only.</Typography.Text>
-          <div className="grid grid-cols-2 gap-3 mt-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Form.Item name="agentLatitude" label="Latitude"><InputNumber min={-90} max={90} className="w-full" /></Form.Item>
             <Form.Item name="agentLongitude" label="Longitude"><InputNumber min={-180} max={180} className="w-full" /></Form.Item>
           </div>

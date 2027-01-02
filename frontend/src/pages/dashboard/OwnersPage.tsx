@@ -143,7 +143,7 @@ export default function OwnersPage() {
   ];
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
+    <div className="mx-auto w-full max-w-7xl min-w-0">
       <Typography.Title level={2}>Owner Applications</Typography.Title>
       <Link to="/dashboard" className="text-blue-500 mb-4 inline-block">← Back to Dashboard</Link>
       {error && <Alert className="mb-4" type="error" showIcon message={error} />}
@@ -156,7 +156,7 @@ export default function OwnersPage() {
             <div className="p-2">
               <Typography.Text strong>Field-by-field physical inspection</Typography.Text>
               <Table rowKey="id" columns={fieldColumns} dataSource={owner.fields || []}
-                pagination={false} size="small" locale={{ emptyText: "No fields submitted" }} />
+                pagination={false} size="small" scroll={{ x: "max-content" }} locale={{ emptyText: "No fields submitted" }} />
             </div>
           ),
         }}

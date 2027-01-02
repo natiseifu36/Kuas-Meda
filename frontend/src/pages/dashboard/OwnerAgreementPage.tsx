@@ -35,10 +35,10 @@ export default function OwnerAgreementPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto p-6 space-y-5">
+    <div className="mx-auto w-full max-w-5xl min-w-0 space-y-5">
       <Typography.Title level={2}>Owner Terms and Agreement</Typography.Title>
       <Alert type="warning" showIcon message="Only publish wording that has been reviewed and approved by Kuas-Meda administration. This page does not create legal terms for you." />
-      <Form form={form} layout="vertical" onFinish={publish} className="rounded-xl border p-5">
+      <Form form={form} layout="vertical" onFinish={publish} className="rounded-xl border p-4 sm:p-5">
         <Typography.Title level={4}>Publish approved agreement</Typography.Title>
         <Form.Item name="version" label="Agreement version" rules={[{required:true,whitespace:true},{max:40}]}>
           <Input placeholder="e.g. 1.0-2027" />

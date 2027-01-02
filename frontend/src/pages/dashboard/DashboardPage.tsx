@@ -177,9 +177,9 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="p-6 bg-slate-100/60 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+    <div className="w-full min-w-0 bg-slate-100/60 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
       <h1 className="text-2xl font-bold mb-6">{role} Dashboard</h1>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
         {cards.map((card, idx) => (
           <DashboardCard
             key={idx}

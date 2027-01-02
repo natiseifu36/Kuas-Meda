@@ -320,7 +320,7 @@ const PaymentPage: React.FC = () => {
   ];
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="w-full min-w-0 space-y-5">
       {/* Header */}
       <div>
         <h2 className="text-2xl font-semibold">Payment Analytics</h2>
@@ -334,7 +334,7 @@ const PaymentPage: React.FC = () => {
           onChange={(values) =>
             setDateRange(values ? (values as [Dayjs, Dayjs]) : null)
           }
-          className="flex-1"
+          className="min-w-0 flex-1"
         />
         <Select
           placeholder={isAdmin ? "Filter by field" : "Your fields"}
@@ -342,13 +342,13 @@ const PaymentPage: React.FC = () => {
           value={fieldFilter}
           onChange={(val) => setFieldFilter(val ?? "ALL")}
           options={fieldOptions}
-          className="w-64"
+          className="w-full sm:w-64"
         />
         <Select
           placeholder="Status"
           allowClear
           onChange={(val) => setStatusFilter((val as any) ?? "ALL")}
-          className="w-44"
+          className="w-full sm:w-44"
           value={statusFilter}
           options={[
             { label: "All", value: "ALL" },
@@ -429,6 +429,7 @@ const PaymentPage: React.FC = () => {
                   columns={adminDetailColumns}
                   dataSource={record.details}
                   pagination={false}
+                  scroll={{ x: "max-content" }}
                   locale={{ emptyText: "No transactions in this field" }}
                 />
               ),
@@ -448,6 +449,7 @@ const PaymentPage: React.FC = () => {
             dataSource={filtered}
             pagination={{ pageSize: 8 }}
             loading={loading}
+            scroll={{ x: "max-content" }}
             locale={{ emptyText: "No transactions available" }}
           />
         </div>

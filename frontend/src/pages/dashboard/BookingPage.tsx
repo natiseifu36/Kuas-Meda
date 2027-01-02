@@ -447,6 +447,7 @@ const BookingPage: React.FC = () => {
         columns={columns}
         dataSource={filteredFields}
         loading={loading}
+        scroll={{ x: "max-content" }}
         pagination={{ pageSize: 10 }}
       />
     </div>
