@@ -143,7 +143,7 @@ A basic daily task/report feature may be added after the core attendance, check-
 - [ ] Online walk-in bookings use the existing verification flow.
 - [ ] Cash walk-in bookings require explicit cash-received confirmation and are attributed to the employee.
 - [ ] Owner can review daily attendance, activity, check-ins, walk-in bookings and cash totals.
-- [x] GitHub CI passes Prisma validation, backend typecheck/tests, frontend lint/build for the employee QR feature code before the final account-limit safeguard; re-run after that final change.
+- [x] GitHub CI passes Prisma validation, backend typecheck/tests, frontend lint/build including the transactional two-active-employee limit safeguard (run on the latest implementation commit).
 
 ## 10. Items to verify during implementation
 
