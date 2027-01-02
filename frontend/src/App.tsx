@@ -22,6 +22,8 @@ import PaymentsPage from "./pages/dashboard/PaymentsPage";
 import AgentInspectionsPage from "./pages/dashboard/AgentInspectionsPage";
 import AgentsPage from "./pages/dashboard/AgentsPage";
 import OwnerAgreementPage from "./pages/dashboard/OwnerAgreementPage";
+import EmployeeManagementPage from "./pages/dashboard/EmployeeManagementPage";
+import EmployeeCheckInPage from "./pages/employee/EmployeeCheckInPage";
 
 import ProtectedRoute from "./components/routes/ProtectedRoute";
 
@@ -53,6 +55,9 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />
+        <Route element={<ProtectedRoute allowedRoles={["Employee"]} />}>
+          <Route path="/employee/check-in" element={<EmployeeCheckInPage />} />
+        </Route>
         <Route path="/booknow" element={<PublicBookingPage />} />
         <Route path="/:fieldSlug" element={<PublicBookingPage />} />
 
@@ -66,6 +71,7 @@ function App() {
               <Route path="bookings" element={<BookingPage />} />
               <Route path="payments" element={<PaymentsPage />} />
               <Route path="issues" element={<IssuesPage />} />
+              <Route path="employees" element={<EmployeeManagementPage />} />
             </Route>
 
             <Route element={<ProtectedRoute allowedRoles={["Admin", "Owner"]} />}>
