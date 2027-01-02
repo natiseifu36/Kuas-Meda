@@ -16,6 +16,7 @@ import dayjs, { Dayjs } from "dayjs";
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend } from "recharts";
 import { getPayments } from "../../services/payment.service";
 import { useLoginStore } from "../../store/loginStore";
+import { useParams } from "react-router-dom";
 
 const { RangePicker } = DatePicker;
 
@@ -43,6 +44,7 @@ interface Payment {
 }
 
 const PaymentPage: React.FC = () => {
+  const { fieldSlug } = useParams<{ fieldSlug?: string }>();
   const user = useLoginStore((state) => state.user);
   const role = user?.role as "Admin" | "Owner" | undefined;
   const isAdmin = role === "Admin";
@@ -61,7 +63,7 @@ const PaymentPage: React.FC = () => {
   const fetchPayments = async () => {
     try {
       setLoading(true);
-      const res = await getPayments();
+      const res = await getPayments(isOwner ? { fieldSlug } : undefined);
       if (Array.isArray(res)) {
         setData(res);
         setFiltered(res);
@@ -79,7 +81,7 @@ const PaymentPage: React.FC = () => {
 
   useEffect(() => {
     fetchPayments();
-  }, []);
+  }, [fieldSlug, isOwner]);
 
   const getPaymentDate = (p: Payment) => p.booking?.date ?? p.createdAt;
   const getFieldKey = (p: Payment) =>
