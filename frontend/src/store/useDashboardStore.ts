@@ -1,6 +1,5 @@
 // frontend/src/store/useDashboardStore.ts
 import { create } from "zustand";
-import { useLocation } from "react-router-dom";
 import {
   getAdminDashboard,
   getOwnerDashboard,
