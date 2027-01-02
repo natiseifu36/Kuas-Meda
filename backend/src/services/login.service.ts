@@ -2,6 +2,7 @@
 import jwt from "jsonwebtoken";
 import prisma from "../config/prisma";
 import { verifyPassword } from "../config/hash";
+import { createFieldSlug, normalizeFieldSlug } from "../utils/fieldSlug";
 
 interface LoginRequest {
   email: string;
@@ -40,8 +41,16 @@ export async function loginUser({ email, password }: LoginRequest) {
   );
 
   const { password: _password, ...userData } = user;
+  let defaultFieldSlug: string | null = null;
+  if (user.role === "Owner") {
+    const publicFields = await prisma.field.findMany({ where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } }, select: { id: true, ownerId: true, field_name: true }, orderBy: { createdAt: "asc" } });
+    const counts = new Map<string, number>();
+    publicFields.forEach((field) => { const base = normalizeFieldSlug(field.field_name); counts.set(base, (counts.get(base) ?? 0) + 1); });
+    const firstOwnedField = publicFields.find((field) => field.ownerId === user.id);
+    if (firstOwnedField) defaultFieldSlug = createFieldSlug(firstOwnedField.field_name, firstOwnedField.id, (counts.get(normalizeFieldSlug(firstOwnedField.field_name)) ?? 0) > 1);
+  }
   return {
-    user: { ...userData, firstTimeLogin: user.first_login },
+    user: { ...userData, firstTimeLogin: user.first_login, defaultFieldSlug },
     token,
   };
 }
