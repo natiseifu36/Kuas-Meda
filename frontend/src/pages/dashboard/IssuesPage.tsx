@@ -20,6 +20,7 @@ export default function IssuesPage() {
   const { fieldSlug } = useParams<{ fieldSlug?: string }>();
   const user = useLoginStore((state) => state.user);
   const isOwner = user?.role === "Owner";
+  const isAgent = user?.role === "Agent";
   const isAdmin = user?.role === "Admin";
   const [issues, setIssues] = useState<IssueRecord[]>([]);
   const [agents, setAgents] = useState<AgentOption[]>([]);
@@ -58,7 +59,7 @@ export default function IssuesPage() {
       </Typography.Paragraph>
       {error && <Alert className="mb-4" type="error" showIcon message="Could not load issues" description={error} />}
       {loading ? <div className="py-10 text-center"><Spin size="large" /></div> : (
-        <IssueList issues={issues} agents={agents} onUpdated={() => void fetchData()} canManage={isAdmin} canResolve={isOwner} />
+        <IssueList issues={issues} agents={agents} onUpdated={() => void fetchData()} canManage={isAdmin} canResolve={isOwner} canResolveSystem={isAgent} />
       )}
     </div>
   );
