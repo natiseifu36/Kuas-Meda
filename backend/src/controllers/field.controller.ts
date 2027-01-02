@@ -43,7 +43,14 @@ export const getFields = async (
         where: { ownerId: req.user.id },
         orderBy: { createdAt: "desc" },
       });
-      return res.json(addSlugs(fields));
+      const fieldsWithSlugs = addSlugs(fields);
+      const requestedSlug = String(req.query.fieldSlug || "").trim().toLowerCase();
+      if (requestedSlug) {
+        const selected = fieldsWithSlugs.find((field) => field.fieldSlug === requestedSlug);
+        if (!selected) return res.status(404).json({ message: "This field website is not assigned to your account." });
+        return res.json([selected]);
+      }
+      return res.json(fieldsWithSlugs);
     }
     return res.status(403).json({ message: "Forbidden" });
   } catch (error) {
