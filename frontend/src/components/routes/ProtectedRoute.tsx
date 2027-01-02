@@ -16,11 +16,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
   }, [token, logout]);
 
   if (!user || !token || !isTokenValid(token)) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={`/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`} replace />;
   }
 
   if (user.firstTimeLogin) {
-    return <Navigate to="/change-password" replace />;
+    return <Navigate to={`/change-password?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`} replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role as "Admin" | "Owner" | "Agent")) {
