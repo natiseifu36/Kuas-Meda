@@ -86,43 +86,55 @@ export const createOwnerEmployee = async (req: Request, res: Response) => {
   }
 
   try {
-    const owner = await prisma.user.findFirst({
-      where: { id: ownerId, role: UserRole.Owner, approval: "approved", isActive: true },
-      select: { id: true, full_name: true },
-    });
-    if (!owner) return res.status(403).json({ message: "Only an active, approved owner can create employees." });
-
-    const activeCount = await prisma.user.count({
-      where: { role: UserRole.Employee, employeeOwnerId: ownerId, isActive: true },
-    });
-    if (activeCount >= ACTIVE_EMPLOYEE_LIMIT) {
-      return res.status(409).json({ message: "Your account can have up to two active employees. Deactivate an employee before adding another." });
-    }
-
-    const fields = await prisma.field.findMany({
-      where: { id: { in: fieldIds }, ownerId, onboardingStatus: "APPROVED" },
-      select: { id: true },
-    });
-    if (fields.length !== fieldIds.length) {
-      return res.status(400).json({ message: "One or more selected fields are not approved fields owned by your account." });
-    }
-
     const temporaryPassword = "Km!" + randomBytes(12).toString("base64url") + "7a";
     const password = await hashPassword(temporaryPassword);
-    const employee = await prisma.user.create({
-      data: {
-        full_name, email, phone, password,
-        role: UserRole.Employee,
-        approval: "approved",
-        first_login: true,
-        isActive: true,
-        employeeRole,
-        employeeOwner: { connect: { id: ownerId } },
-        employeeFieldAssignments: {
-          create: fieldIds.map((fieldId: string) => ({ field: { connect: { id: fieldId } } })),
+
+    // Serialize employee creation/reactivation per owner so simultaneous requests
+    // cannot exceed the two-active-employee limit.
+    const employee = await prisma.$transaction(async (tx) => {
+      const ownerLock = await tx.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "User" WHERE "id" = ${ownerId} FOR UPDATE`;
+      if (!ownerLock.length) {
+        throw Object.assign(new Error("Only an active, approved owner can create employees."), { statusCode: 403 });
+      }
+
+      const owner = await tx.user.findFirst({
+        where: { id: ownerId, role: UserRole.Owner, approval: "approved", isActive: true },
+        select: { id: true },
+      });
+      if (!owner) {
+        throw Object.assign(new Error("Only an active, approved owner can create employees."), { statusCode: 403 });
+      }
+
+      const activeCount = await tx.user.count({
+        where: { role: UserRole.Employee, employeeOwnerId: ownerId, isActive: true },
+      });
+      if (activeCount >= ACTIVE_EMPLOYEE_LIMIT) {
+        throw Object.assign(new Error("Your account can have up to two active employees. Deactivate an employee before adding another."), { statusCode: 409 });
+      }
+
+      const fields = await tx.field.findMany({
+        where: { id: { in: fieldIds }, ownerId, onboardingStatus: "APPROVED" },
+        select: { id: true },
+      });
+      if (fields.length !== fieldIds.length) {
+        throw Object.assign(new Error("One or more selected fields are not approved fields owned by your account."), { statusCode: 400 });
+      }
+
+      return tx.user.create({
+        data: {
+          full_name, email, phone, password,
+          role: UserRole.Employee,
+          approval: "approved",
+          first_login: true,
+          isActive: true,
+          employeeRole,
+          employeeOwner: { connect: { id: ownerId } },
+          employeeFieldAssignments: {
+            create: fieldIds.map((fieldId) => ({ field: { connect: { id: fieldId } } })),
+          },
         },
-      },
-      select: { id: true, full_name: true, email: true, phone: true, employeeRole: true, isActive: true },
+        select: { id: true, full_name: true, email: true, phone: true, employeeRole: true, isActive: true },
+      });
     });
 
     const safeName = full_name.replace(/[&<>"']/g, (character) => ({
@@ -149,8 +161,12 @@ export const createOwnerEmployee = async (req: Request, res: Response) => {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return res.status(409).json({ message: "An account with this email or phone already exists." });
     }
-    console.error("Unable to create employee:", error);
-    return res.status(500).json({ message: "Unable to create employee account." });
+    const statusCode = typeof error === "object" && error !== null && "statusCode" in error
+      ? Number((error as { statusCode: unknown }).statusCode)
+      : 500;
+    const errorMessage = error instanceof Error ? error.message : "Unable to create employee account.";
+    if (statusCode === 500) console.error("Unable to create employee:", error);
+    return res.status(statusCode || 500).json({ message: errorMessage });
   }
 };
 
@@ -163,24 +179,36 @@ export const setOwnerEmployeeActive = async (req: Request, res: Response) => {
     return res.status(400).json({ message: "Employee ID and active state are required." });
   }
   try {
-    const employee = await prisma.user.findFirst({
-      where: { id: employeeId, role: UserRole.Employee, employeeOwnerId: ownerId },
-      select: { id: true, isActive: true },
-    });
-    if (!employee) return res.status(404).json({ message: "Employee not found for your account." });
-    if (active && !employee.isActive) {
-      const activeCount = await prisma.user.count({
-        where: { role: UserRole.Employee, employeeOwnerId: ownerId, isActive: true },
-      });
-      if (activeCount >= ACTIVE_EMPLOYEE_LIMIT) {
-        return res.status(409).json({ message: "Your account can have up to two active employees." });
+    const updated = await prisma.$transaction(async (tx) => {
+      const ownerLock = await tx.$queryRaw<Array<{ id: string }>>`SELECT "id" FROM "User" WHERE "id" = ${ownerId} FOR UPDATE`;
+      if (!ownerLock.length) {
+        throw Object.assign(new Error("Owner account not found."), { statusCode: 404 });
       }
-    }
-    await prisma.user.update({ where: { id: employeeId }, data: { isActive: active } });
+      const employee = await tx.user.findFirst({
+        where: { id: employeeId, role: UserRole.Employee, employeeOwnerId: ownerId },
+        select: { id: true, isActive: true },
+      });
+      if (!employee) {
+        throw Object.assign(new Error("Employee not found for your account."), { statusCode: 404 });
+      }
+      if (active && !employee.isActive) {
+        const activeCount = await tx.user.count({
+          where: { role: UserRole.Employee, employeeOwnerId: ownerId, isActive: true },
+        });
+        if (activeCount >= ACTIVE_EMPLOYEE_LIMIT) {
+          throw Object.assign(new Error("Your account can have up to two active employees."), { statusCode: 409 });
+        }
+      }
+      return tx.user.update({ where: { id: employeeId }, data: { isActive: active } });
+    });
     return res.json({ message: active ? "Employee reactivated." : "Employee deactivated." });
   } catch (error) {
-    console.error("Unable to update employee state:", error);
-    return res.status(500).json({ message: "Unable to update employee account." });
+    const statusCode = typeof error === "object" && error !== null && "statusCode" in error
+      ? Number((error as { statusCode: unknown }).statusCode)
+      : 500;
+    const errorMessage = error instanceof Error ? error.message : "Unable to update employee account.";
+    if (statusCode === 500) console.error("Unable to update employee state:", error);
+    return res.status(statusCode || 500).json({ message: errorMessage });
   }
 };
 
