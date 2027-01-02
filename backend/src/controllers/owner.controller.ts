@@ -46,9 +46,9 @@ export const getOwnerDashboard = async (req: Request & { user?: { id: string } }
       prisma.payment.aggregate({ _sum: { total: true }, where: { status: "CONFIRMED", createdAt: { gte: startOfDay, lt: endOfDay }, booking: { fieldId: field.id } } }),
       prisma.payment.aggregate({ _sum: { total: true }, where: { status: "CONFIRMED", createdAt: { gte: startOfWeek, lt: endOfDay }, booking: { fieldId: field.id } } }),
       prisma.payment.aggregate({ _sum: { total: true }, where: { status: "CONFIRMED", booking: { fieldId: field.id } } }),
-      prisma.issue.count({ where: { fieldId: field.id, OR: [{ category: null }, { category: { not: "technical" } }] } }),
-      prisma.issue.count({ where: { fieldId: field.id, category: { not: "technical" }, status: IssueStatus.IN_PROGRESS } }),
-      prisma.issue.count({ where: { fieldId: field.id, category: { not: "technical" }, status: IssueStatus.RESOLVED } }),
+      prisma.issue.count({ where: { fieldId: field.id, OR: [{ category: null }, { OR: [{ category: null }, { category: { not: "technical" } }] }] } }),
+      prisma.issue.count({ where: { fieldId: field.id, OR: [{ category: null }, { category: { not: "technical" } }], status: IssueStatus.IN_PROGRESS } }),
+      prisma.issue.count({ where: { fieldId: field.id, OR: [{ category: null }, { category: { not: "technical" } }], status: IssueStatus.RESOLVED } }),
     ]);
 
     const unBookedSlotsToday = Math.max(0, totalSlotsToday - bookedSlotsToday - missedSlotsToday);
