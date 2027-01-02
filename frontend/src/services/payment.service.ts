@@ -6,6 +6,7 @@ export const getPayments = async (params?: {
   status?: string;
   startDate?: string;
   endDate?: string;
+  fieldSlug?: string;
 }) => {
   const res = await baseAPI.get("/payments", { params });
   return res.data;
