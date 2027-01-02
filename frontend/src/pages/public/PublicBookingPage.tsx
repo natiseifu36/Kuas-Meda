@@ -13,7 +13,7 @@ import PublicSlotGrid from "../../components/ui/PublicSlotGrid";
 import BookingModal from "../../components/booking/BookingModal";
 import PublicIssueModal from "../../components/forms/PublicIssueModal";
 import { useBookingStore } from "../../store/bookingStore";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ShareAltOutlined } from "@ant-design/icons";
 import footballFieldBanner from "../../assets/images/football_field2.jpg";
 import footballFieldCard from "../../assets/images/football_field.jpg";
@@ -23,6 +23,7 @@ const PUBLIC_APP_URL = (import.meta.env.VITE_PUBLIC_APP_URL || "https://kuas-med
 const PublicBookingPage: React.FC = () => {
   const [fields, setFields] = useState<FieldSummary[]>([]);
   const { fieldSlug } = useParams<{ fieldSlug: string }>();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedFieldId = searchParams.get("fieldId");
   const [selectedField, setSelectedField] = useState<FieldSummary | null>(null);
@@ -113,6 +114,10 @@ const PublicBookingPage: React.FC = () => {
   };
 
   const handleBackToList = () => {
+    if (fieldSlug) {
+      navigate("/booknow");
+      return;
+    }
     setView("list");
     setSelectedField(null);
     setSlots([]);

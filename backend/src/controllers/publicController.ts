@@ -46,7 +46,7 @@ export const fieldBySlug = async (req: Request, res: Response) => {
     const results = await getAvailableFields(date, undefined, match.id);
     const field = results[0];
     if (!field) return res.status(404).json({ message: "This field is not currently available for online booking." });
-    return res.json(field);
+    return res.json({ ...field, fieldSlug: slug });
   } catch (error) {
     console.error("Public field slug lookup failed:", error);
     return res.status(500).json({ message: "Unable to load this field." });
