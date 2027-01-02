@@ -194,7 +194,7 @@ export const getIssues = async (req: Request, res: Response) => {
         const requestedSlug = normalizeQueryParam(req.query.fieldSlug as string | string[] | undefined)?.trim().toLowerCase();
         if (!requestedSlug) return res.status(400).json({ message: "Field website slug is required." });
         const publicFields = await prisma.field.findMany({
-          where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
+          where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved" } },
           select: { id: true, ownerId: true, field_name: true },
         });
         const counts = new Map<string, number>();
