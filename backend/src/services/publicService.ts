@@ -64,8 +64,14 @@ export const getAvailableFields = async (date: string, time?: string, fieldId?: 
     },
   });
 
+  const slugSourceFields = fieldId
+    ? await prisma.field.findMany({
+        where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
+        select: { id: true, field_name: true },
+      })
+    : fields;
   const slugCounts = new Map<string, number>();
-  fields.forEach((field) => {
+  slugSourceFields.forEach((field) => {
     const base = normalizeFieldSlug(field.field_name);
     slugCounts.set(base, (slugCounts.get(base) ?? 0) + 1);
   });
