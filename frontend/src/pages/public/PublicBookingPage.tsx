@@ -17,6 +17,8 @@ import { ShareAltOutlined } from "@ant-design/icons";
 import footballFieldBanner from "../../assets/images/football_field2.jpg";
 import footballFieldCard from "../../assets/images/football_field.jpg";
 
+const PUBLIC_APP_URL = (import.meta.env.VITE_PUBLIC_APP_URL || "https://kuas-meda.netlify.app").replace(/\/$/, "");
+
 const PublicBookingPage: React.FC = () => {
   const [fields, setFields] = useState<FieldSummary[]>([]);
   const [searchParams] = useSearchParams();
@@ -86,7 +88,7 @@ const PublicBookingPage: React.FC = () => {
   }, [fields, requestedFieldId, view, date]);
 
   const shareField = async (field: FieldSummary) => {
-    const url = `${window.location.origin}/booknow?fieldId=${encodeURIComponent(field.id)}`;
+    const url = `${PUBLIC_APP_URL}/booknow?fieldId=${encodeURIComponent(field.id)}`;
     const text = `Book ${field.field_name} on Kuas-Meda`;
     try {
       if (navigator.share) await navigator.share({ title: `${field.field_name} | Kuas-Meda`, text, url });
@@ -244,7 +246,7 @@ const PublicBookingPage: React.FC = () => {
           <Spin spinning={loadingSlots}>
             <div className="mb-4 flex flex-col items-start justify-between gap-3 rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3">
-                <img src={`https://quickchart.io/qr?size=180&text=${encodeURIComponent(`${window.location.origin}/booknow?fieldId=${selectedField.id}`)}`} alt={`Booking QR code for ${selectedField.field_name}`} className="h-20 w-20 rounded bg-white p-1" />
+                <img src={`https://quickchart.io/qr?size=180&text=${encodeURIComponent(`${PUBLIC_APP_URL}/booknow?fieldId=${selectedField.id}`)}`} alt={`Booking QR code for ${selectedField.field_name}`} className="h-20 w-20 rounded bg-white p-1" />
                 <div><p className="font-semibold">{selectedField.field_name}</p><p className="text-sm text-gray-500">Scan or share this field’s direct booking link.</p></div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
