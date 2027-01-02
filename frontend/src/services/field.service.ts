@@ -21,7 +21,6 @@ export interface Field {
   slotDurationMinutes?: number;
   minBookingSlots?: number;
   maxBookingSlots?: number;
-  onboardingStatus?: string;
 }
 
 // Unified fetch for admin & owner

@@ -22,7 +22,6 @@ import PaymentsPage from "./pages/dashboard/PaymentsPage";
 import AgentInspectionsPage from "./pages/dashboard/AgentInspectionsPage";
 import AgentsPage from "./pages/dashboard/AgentsPage";
 import OwnerAgreementPage from "./pages/dashboard/OwnerAgreementPage";
-import FieldQrCodesPage from "./pages/dashboard/FieldQrCodesPage";
 
 import ProtectedRoute from "./components/routes/ProtectedRoute";
 
@@ -79,7 +78,6 @@ function App() {
               <Route path="/dashboard/owners" element={<OwnersPage />} />
               <Route path="/dashboard/agents" element={<AgentsPage />} />
               <Route path="/dashboard/owner-agreement" element={<OwnerAgreementPage />} />
-              <Route path="/dashboard/field-qr-codes" element={<FieldQrCodesPage />} />
             </Route>
           </Route>
         </Route>

@@ -77,9 +77,18 @@ const PublicBookingPage: React.FC = () => {
   useEffect(() => {
     if (!requestedFieldId || !fields.length || view !== "list") return;
     const requestedField = fields.find((field) => field.id === requestedFieldId);
-    if (requestedField) void handleViewSlots(requestedField);
-    else message.warning("This field is not currently available for online booking.");
-  }, [fields, requestedFieldId, view]);
+    if (!requestedField) {
+      message.warning("This field is not currently available for online booking.");
+      return;
+    }
+    setSelectedField(requestedField);
+    setView("slots");
+    setLoadingSlots(true);
+    void getSlotsByField(requestedField.id, date.format("YYYY-MM-DD"))
+      .then(setSlots)
+      .catch(() => message.error("Could not load this field's available slots."))
+      .finally(() => setLoadingSlots(false));
+  }, [fields, requestedFieldId, view, date]);
 
   const shareField = async (field: FieldSummary) => {
     const url = `${window.location.origin}/booknow?fieldId=${encodeURIComponent(field.id)}`;
