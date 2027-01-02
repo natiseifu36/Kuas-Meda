@@ -90,7 +90,7 @@ const SlotGrid: React.FC<SlotGridProps> = ({ slots, onBook, columns = 6 }) => {
                     : "bg-blue-700"
               }`}
             >
-              {status.toUpperCase()}
+              {status === "in-progress" ? "IN PROGRESS" : status.toUpperCase()}
             </div>
 
             {/* Optional: small shadow icon or effect */}
