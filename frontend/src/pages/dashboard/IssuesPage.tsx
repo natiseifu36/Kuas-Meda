@@ -4,7 +4,6 @@ import { IssueList } from "../../components/ui/IssueList";
 import { getAllAgents, getAllIssues } from "../../api/issueApi";
 import { useLoginStore } from "../../store/loginStore";
 import { useParams } from "react-router-dom";
-import { useParams } from "react-router-dom";
 
 interface AgentOption { id: string; full_name: string; }
 interface IssueRecord {
