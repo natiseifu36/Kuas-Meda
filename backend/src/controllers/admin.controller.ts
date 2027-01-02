@@ -6,6 +6,7 @@ import otpService from "../services/otp.service";
 import emailService from "../services/email.service";
 import { hashPassword } from "../config/hash";
 import { getDayBounds, ethiopiaDateString } from "../utils/dateBounds";
+import { createFieldSlug, normalizeFieldSlug } from "../utils/fieldSlug";
 
 export const getDashboard = async (req: Request, res: Response) => {
   try {
@@ -112,8 +113,28 @@ export const getFieldsWithBookingStatus = async (req: Request, res: Response) =>
     const { startOfDay, endOfDay } = getDayBounds(selectedDate);
     const now = new Date();
 
+    let ownerFieldId: string | undefined;
+    if (role === "Owner") {
+      const requestedSlug = String(req.query.fieldSlug || "").trim().toLowerCase();
+      if (!requestedSlug) return res.status(400).json({ message: "Field website slug is required." });
+      const publicFields = await prisma.field.findMany({
+        where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
+        select: { id: true, ownerId: true, field_name: true },
+      });
+      const slugCounts = new Map<string, number>();
+      publicFields.forEach((field) => {
+        const base = normalizeFieldSlug(field.field_name);
+        slugCounts.set(base, (slugCounts.get(base) ?? 0) + 1);
+      });
+      const selected = publicFields.find((field) =>
+        createFieldSlug(field.field_name, field.id, (slugCounts.get(normalizeFieldSlug(field.field_name)) ?? 0) > 1) === requestedSlug
+      );
+      if (!selected) return res.status(404).json({ message: "Field website not found." });
+      if (selected.ownerId !== ownerId) return res.status(403).json({ message: "You do not own this field website." });
+      ownerFieldId = selected.id;
+    }
     const fields = await prisma.field.findMany({
-      where: role === "Owner" ? { ownerId } : {},
+      where: role === "Owner" ? { ownerId, ...(ownerFieldId ? { id: ownerFieldId } : {}) } : {},
       include: { owner: { select: { id: true, full_name: true } } },
     });
     const fieldIds = fields.map((field) => field.id);
