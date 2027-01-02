@@ -1,6 +1,6 @@
 // frontend/src/pages/public/PublicBookingPage.tsx
 import React, { useEffect, useState } from "react";
-import { DatePicker, TimePicker, Button, message, Spin } from "antd";
+import { DatePicker, TimePicker, Button, message, Spin, Space } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import {
   getAvailableFields,
@@ -12,12 +12,15 @@ import PublicSlotGrid from "../../components/ui/PublicSlotGrid";
 import BookingModal from "../../components/booking/BookingModal";
 import PublicIssueModal from "../../components/forms/PublicIssueModal";
 import { useBookingStore } from "../../store/bookingStore";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { ShareAltOutlined } from "@ant-design/icons";
 import footballFieldBanner from "../../assets/images/football_field2.jpg";
 import footballFieldCard from "../../assets/images/football_field.jpg";
 
 const PublicBookingPage: React.FC = () => {
   const [fields, setFields] = useState<FieldSummary[]>([]);
+  const [searchParams] = useSearchParams();
+  const requestedFieldId = searchParams.get("fieldId");
   const [selectedField, setSelectedField] = useState<FieldSummary | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [view, setView] = useState<"list" | "slots">("list");
@@ -68,6 +71,29 @@ const PublicBookingPage: React.FC = () => {
       message.error("Failed to fetch slots.");
     } finally {
       setLoadingSlots(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!requestedFieldId || !fields.length || view !== "list") return;
+    const requestedField = fields.find((field) => field.id === requestedFieldId);
+    if (requestedField) void handleViewSlots(requestedField);
+    else message.warning("This field is not currently available for online booking.");
+  }, [fields, requestedFieldId, view]);
+
+  const shareField = async (field: FieldSummary) => {
+    const url = `${window.location.origin}/booknow?fieldId=${encodeURIComponent(field.id)}`;
+    const text = `Book ${field.field_name} on Kuas-Meda`;
+    try {
+      if (navigator.share) await navigator.share({ title: `${field.field_name} | Kuas-Meda`, text, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        message.success("Field booking link copied. You can share it with your friends.");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      try { await navigator.clipboard.writeText(url); message.success("Booking link copied."); }
+      catch { message.error("Could not share this link on this device."); }
     }
   };
 
@@ -197,7 +223,10 @@ const PublicBookingPage: React.FC = () => {
                   </div>
                   <div className="mt-2 flex items-center justify-between">
                     <span className="px-3 py-1 rounded-full text-white font-semibold bg-green-500">{Number(field.slotsCount ?? 0)} Slots</span>
-                    <Button type="primary" className="bg-yellow-500 hover:bg-yellow-600 text-black font-bold" onClick={() => handleViewSlots(field)}>View Slots</Button>
+                    <Space className="flex-wrap">
+                      <Button icon={<ShareAltOutlined />} onClick={() => void shareField(field)}>Share</Button>
+                      <Button type="primary" className="bg-yellow-500 hover:bg-yellow-600 text-black font-bold" onClick={() => handleViewSlots(field)}>View Slots</Button>
+                    </Space>
                   </div>
                 </div>
               </div>
@@ -209,6 +238,13 @@ const PublicBookingPage: React.FC = () => {
       {view === "slots" && selectedField && (
         <div className="max-w-6xl mx-auto px-6 mt-6">
           <Spin spinning={loadingSlots}>
+            <div className="mb-4 flex flex-col items-start justify-between gap-3 rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <img src={`https://quickchart.io/qr?size=180&text=${encodeURIComponent(`${window.location.origin}/booknow?fieldId=${selectedField.id}`)}`} alt={`Booking QR code for ${selectedField.field_name}`} className="h-20 w-20 rounded bg-white p-1" />
+                <div><p className="font-semibold">{selectedField.field_name}</p><p className="text-sm text-gray-500">Scan or share this field’s direct booking link.</p></div>
+              </div>
+              <Button icon={<ShareAltOutlined />} onClick={() => void shareField(selectedField)}>Share this field</Button>
+            </div>
             <PublicSlotGrid
               slots={slots}
               onBackToFields={handleBackToList}
