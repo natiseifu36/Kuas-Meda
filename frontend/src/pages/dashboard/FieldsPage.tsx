@@ -37,6 +37,9 @@ interface Field {
   assignedAgent?: { id: string; full_name: string } | null;
 }
 
+const PUBLIC_APP_URL = (import.meta.env.VITE_PUBLIC_APP_URL || "https://kuas-meda.netlify.app").replace(/\/$/, "");
+const getFieldBookingUrl = (fieldId: string) => `${PUBLIC_APP_URL}/booknow?fieldId=${encodeURIComponent(fieldId)}`;
+
 const hourOptions = Array.from({ length: 24 }, (_, hour) => ({
   value: hour,
   label: `${String(hour).padStart(2, "0")}:00`,
@@ -131,6 +134,26 @@ const FieldsPage: React.FC = () => {
       await fetchAllFields();
     } catch (err: any) {
       message.error(err.response?.data?.message || "Could not approve field.");
+    }
+  };
+
+  const downloadFieldQr = async (field: Field) => {
+    const qrUrl = "https://quickchart.io/qr?size=1200&margin=4&format=png&text=" + encodeURIComponent(getFieldBookingUrl(field.id));
+    try {
+      const response = await fetch(qrUrl);
+      if (!response.ok) throw new Error("QR image request failed");
+      const blob = await response.blob();
+      if (!blob.type.includes("image")) throw new Error("QR service did not return an image");
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = "kuas-meda-" + field.id + "-booking-qr.png";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch {
+      message.error("Could not download the QR code. Please try again.");
     }
   };
 
@@ -266,7 +289,7 @@ const FieldsPage: React.FC = () => {
         onCancel={() => setQrPreviewField(null)}
         footer={qrPreviewField ? [
           <Button key="close" onClick={() => setQrPreviewField(null)}>Close</Button>,
-          <Button key="download" type="primary" href={"https://quickchart.io/qr?size=900&margin=3&format=png&text=" + encodeURIComponent(window.location.origin + "/booknow?fieldId=" + qrPreviewField.id)} download={"kuas-meda-" + qrPreviewField.id + "-booking-qr.png"} target="_blank">Download QR</Button>,
+          <Button key="download" type="primary" onClick={() => void downloadFieldQr(qrPreviewField)}>Download QR</Button>,
         ] : null}
         destroyOnClose
       >
@@ -275,7 +298,7 @@ const FieldsPage: React.FC = () => {
             <div className="text-lg font-semibold">{qrPreviewField.field_name}</div>
             <div className="text-sm text-gray-500">{qrPreviewField.field_location}</div>
             <img className="h-64 w-64 rounded bg-white p-2"
-              src={"https://quickchart.io/qr?size=900&margin=3&format=png&text=" + encodeURIComponent(window.location.origin + "/booknow?fieldId=" + qrPreviewField.id)}
+              src={"https://quickchart.io/qr?size=900&margin=3&format=png&text=" + encodeURIComponent(getFieldBookingUrl(qrPreviewField.id))}
               alt={"Booking QR code for " + qrPreviewField.field_name} />
             <div className="text-sm font-medium">Scan to book this field</div>
           </div>
