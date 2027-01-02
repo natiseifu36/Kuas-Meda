@@ -1,11 +1,13 @@
 // frontend/src/pages/dashboard/DashboardPage.tsx
 import React, { useEffect } from "react";
+import { useParams } from "react-router-dom";
 import { useLoginStore } from "../../store/loginStore";
 import { useDashboardStore } from "../../store/useDashboardStore";
 import DashboardCard from "../../components/ui/DashboardCard";
 import { Spin, Alert } from "antd";
 
 export default function DashboardPage() {
+  const { fieldSlug } = useParams<{ fieldSlug?: string }>();
   const { user } = useLoginStore();
   const { data, fetchDashboard, loading, error } = useDashboardStore();
 
@@ -174,6 +176,15 @@ export default function DashboardPage() {
         ],
       },
     );
+  }
+
+  if (role === "Owner" && fieldSlug) {
+    const fieldDashboardBase = `/${fieldSlug}/dashboard`;
+    cards.forEach((card) => {
+      if (card.link.startsWith("/dashboard")) {
+        card.link = `${fieldDashboardBase}${card.link.slice("/dashboard".length)}`;
+      }
+    });
   }
 
   return (
