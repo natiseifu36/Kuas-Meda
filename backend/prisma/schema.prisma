@@ -12,6 +12,7 @@ enum UserRole {
   Admin
   Owner
   Agent
+  Employee
   User
 }
 
@@ -36,6 +37,11 @@ enum FieldInspectionStatus {
   FAILED
 }
 
+enum EmployeeRole {
+  FIELD_MANAGER
+  FIELD_ATTENDANT
+}
+
 model User {
   id                   String    @id @default(uuid())
   full_name            String
@@ -49,6 +55,13 @@ model User {
   inspectionVerifiedAt DateTime?
   agreementAcceptedAt  DateTime?
   fields               Field[]
+  employees            User[] @relation("OwnerEmployees")
+  employeeOwnerId      String?
+  employeeOwner        User? @relation("OwnerEmployees", fields: [employeeOwnerId], references: [id], onDelete: SetNull)
+  employeeRole         EmployeeRole?
+  isActive             Boolean @default(true)
+  employeeFieldAssignments EmployeeFieldAssignment[]
+  bookingCheckIns      BookingCheckIn[] @relation("EmployeeBookingCheckIns")
   agentLatitude        Float?
   agentLongitude       Float?
   agentAvailableForInspections Boolean @default(true)
@@ -119,6 +132,8 @@ model Field {
   slots     Slot[]
   slotLocks SlotLock[]
   payments  Payment[]
+  employeeAssignments EmployeeFieldAssignment[]
+  bookingCheckIns BookingCheckIn[]
 
   @@index([ownerId])
   @@index([createdAt])
@@ -193,12 +208,39 @@ model Booking {
   slots BookingSlot[]
   needsOpponents Boolean @default(false)
   user  User? @relation(fields: [userId], references: [id])
+  checkIn BookingCheckIn?
 
   @@index([fieldId])
   @@index([slotId])
   @@index([userId])
   @@index([status])
   @@index([date])
+}
+
+model BookingCheckIn {
+  id          String   @id @default(uuid())
+  bookingId   String   @unique
+  fieldId     String
+  employeeId  String
+  scannedAt   DateTime @default(now())
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  field       Field    @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  employee    User     @relation("EmployeeBookingCheckIns", fields: [employeeId], references: [id])
+
+  @@index([fieldId, scannedAt])
+  @@index([employeeId, scannedAt])
+}
+
+model EmployeeFieldAssignment {
+  id         String   @id @default(uuid())
+  employeeId String
+  fieldId    String
+  createdAt  DateTime @default(now())
+  employee   User     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  field      Field    @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, fieldId])
+  @@index([fieldId])
 }
 
 model BookingSlot {
