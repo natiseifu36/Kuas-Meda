@@ -8,7 +8,7 @@ import {
   getFields, createField, updateField, deleteField,
 } from "../../services/field.service";
 import { getApprovedOwners, ApprovedOwner } from "../../services/owner.service";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useLoginStore } from "../../store/loginStore";
 import baseAPI from "../../api/baseAPI";
 
@@ -53,6 +53,7 @@ function getHour(value?: string | null): number | undefined {
 }
 
 const FieldsPage: React.FC = () => {
+  const { fieldSlug } = useParams<{ fieldSlug?: string }>();
   const user = useLoginStore((state) => state.user);
   const [fields, setFields] = useState<Field[]>([]);
   const [approvedOwners, setApprovedOwners] = useState<ApprovedOwner[]>([]);
@@ -69,14 +70,14 @@ const FieldsPage: React.FC = () => {
   const fetchAllFields = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await getFields();
+      const data = await getFields(isAdmin ? undefined : fieldSlug);
       setFields(data);
     } catch (err: any) {
       message.error(err.response?.data?.message || "Failed to fetch fields");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAdmin, fieldSlug]);
 
   useEffect(() => {
     if (!user) return;
@@ -89,7 +90,7 @@ const FieldsPage: React.FC = () => {
         .then((response) => setAgents(response.data))
         .catch((err: any) => message.error(err.response?.data?.message || "Failed to load agents"));
     }
-  }, [user, isAdmin, fetchAllFields]);
+  }, [user, isAdmin, fieldSlug, fetchAllFields]);
 
   const handleSubmit = async (values: any) => {
     try {
