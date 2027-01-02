@@ -22,6 +22,9 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onMobileClose }) => {
   const location = useLocation();
   const { user } = useLoginStore();
 
+  const fieldDashboardMatch = location.pathname.match(/^\/([^/]+)\/dashboard(?:\/.*)?$/);
+  const dashboardPrefix = user?.role === "Owner" && fieldDashboardMatch ? `/${fieldDashboardMatch[1]}/dashboard` : "/dashboard";
+
   // Define all menu items
   const menuItems = [
     { key: "/dashboard", icon: <DashboardOutlined />, label: "Dashboard" },
@@ -62,11 +65,13 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onMobileClose }) => {
   });
 
   const handleNavigate = (key: string) => {
-    navigate(key);
+    const destination = dashboardPrefix === "/dashboard" ? key : `${dashboardPrefix}${key.slice("/dashboard".length)}`;
+    navigate(destination);
     onMobileClose();
   };
+  const selectedMenuKey = dashboardPrefix === "/dashboard" ? location.pathname : location.pathname.replace(dashboardPrefix, "/dashboard");
   const menu = (
-    <Menu theme="dark" mode="inline" selectedKeys={[location.pathname]}
+    <Menu theme="dark" mode="inline" selectedKeys={[selectedMenuKey]}
       onClick={(e) => handleNavigate(e.key)} items={filteredMenuItems} className="border-0" />
   );
   return (
