@@ -1,6 +1,6 @@
 # Kuas-Meda Employee Management — Implementation Plan
 
-Status: **Prepared for implementation**. This document records the agreed requirements; it does not claim that the feature has been implemented.
+Status: **Partially implemented on the development branch**. Employee accounts and customer QR check-in are implemented in code; GPS attendance, walk-in bookings, and activity reporting remain planned.
 
 Target branch: `kuas-meda/completion-audit`
 
@@ -54,14 +54,17 @@ The existing booking QR payload is understood to be:
 
 `KUAS-MEDA|BOOKING|<bookingId>`
 
-Before implementation, inspect the actual QR generator and current booking status lifecycle. The backend must:
+The existing generator was inspected. It encodes `KUAS-MEDA|BOOKING|<bookingId>`; confirmed bookings create a `CONFIRMED` payment. The backend now:
 - Parse the QR payload but never trust it as proof by itself.
 - Fetch and validate the booking from the database.
 - Confirm it belongs to a field assigned to that employee.
 - Confirm the booking is in an eligible confirmed/paid state and within the approved check-in time window.
 - Reject invalid, cancelled, expired or already checked-in bookings.
-- Record check-in timestamp and employee ID.
+- Record check-in timestamp and employee ID in `BookingCheckIn`.
+- Change booking status from `confirmed` to `in_progress` only after a successful scan.
 - Return only the minimum useful booking summary to the employee.
+- Serialize scans with a booking-row lock and unique booking check-in record to reject duplicates.
+- Check-in is accepted from 60 minutes before the first selected slot through the end of the final selected slot.
 
 ## 5. Walk-in bookings and payment
 
@@ -107,12 +110,12 @@ A basic daily task/report feature may be added after the core attendance, check-
 
 1. Inspect the current schema, authentication/authorization middleware, booking lifecycle, QR generation, payment/OTP flow, frontend routing and test setup.
 2. Design Prisma relations and migration for employee ownership/field assignment, attendance shifts/events, booking check-ins, employee attribution, cash records and activity log.
-3. Implement backend role/tenant authorization and employee account management.
-4. Implement GPS attendance and validation.
-5. Implement QR check-in with database verification.
-6. Implement walk-in booking with both online and cash payment paths.
-7. Build responsive employee portal and owner employee/activity pages.
-8. Add automated tests for ownership boundaries, attendance validation, duplicate check-in, booking conflicts, payment attribution and employee deactivation.
+3. Implemented on development branch: backend employee ownership/field authorization, employee account create/list/activate/deactivate, login, scanner page, and QR check-in with booking/payment verification.
+4. Implemented on development branch: persisted check-in audit, confirmed-to-in_progress transition, and owner calendar status display.
+5. Remaining: GPS attendance and validation.
+6. Remaining: walk-in booking with online and cash payment paths.
+7. Remaining: owner activity reports and employee credential reset.
+8. Add targeted automated tests and perform manual camera/booking end-to-end checks after applying the migration to a non-production database.
 9. Run Prisma generation, migration validation, typecheck, build and tests. Prepare a preview for manual testing.
 
 ## 8. Database and deployment safety
@@ -125,17 +128,22 @@ A basic daily task/report feature may be added after the core attendance, check-
 
 ## 9. Acceptance checklist
 
-- [ ] Owner can create and manage up to two active employee accounts.
-- [ ] Employee login and first-login password change work.
-- [ ] Employee cannot access another owner's data or owner-only settings.
+- [x] Owner can create and manage up to two active employee accounts (create, list, deactivate/reactivate; server-side owner and field checks).
+- [x] Employee login is role-restricted, inactive/unassigned accounts are rejected, and first-login password change is required.
+- [x] Employee cannot check in bookings outside their owner's assigned fields.
+- [x] Customer QR check-in validates the QR payload, confirmed booking, confirmed payment, assigned field, and one-time check-in.
+- [x] Successful scan records employee, field and timestamp, then changes booking status from `confirmed` to `in_progress`.
+- [x] Owner slot calendar displays `IN PROGRESS` only after successful QR check-in.
+- [ ] Employee camera scanning tested on real target devices/browsers.
+- [ ] Migration applied to a non-production database and full end-to-end check-in exercised with a real booking.
+- [ ] Employee credential reset.
 - [ ] Clock-in/out succeeds only with a valid location fix within the configured radius.
 - [ ] Duplicate or invalid attendance events are rejected.
-- [ ] QR check-in validates the real booking and prevents duplicate check-in.
 - [ ] Employee can create a walk-in booking for an available slot without race-condition double booking.
 - [ ] Online walk-in bookings use the existing verification flow.
 - [ ] Cash walk-in bookings require explicit cash-received confirmation and are attributed to the employee.
 - [ ] Owner can review daily attendance, activity, check-ins, walk-in bookings and cash totals.
-- [ ] Automated checks pass and remaining manual tests are documented.
+- [x] GitHub CI passes Prisma validation, backend typecheck/tests, frontend lint/build for the employee QR feature code before the final account-limit safeguard; re-run after that final change.
 
 ## 10. Items to verify during implementation
 
@@ -146,3 +154,16 @@ These are codebase inspection tasks, not requests for the owner to decide now:
 - Whether all existing fields have verified GPS coordinates.
 - Exact currency and cash reconciliation fields already present in the payment schema.
 - Existing browser-camera/scanner dependencies and supported device behavior.
+
+
+## 11. Current implementation notes (2027-01-02)
+
+- New migration: `20270102080000_employee_qr_checkin`.
+- The migration has been committed but **has not been applied to any database**.
+- Employee QR scanner route: `/employee/check-in`.
+- Owner employee management route: `/:fieldSlug/dashboard/employees`.
+- Backend endpoints are under `/api/owner/employees` and `/api/employee/check-in`.
+- The employee QR scan is an authenticated action; the email QR alone cannot change a booking.
+- A successful scan updates the booking to `in_progress`; before the scan the booking remains `confirmed`.
+- Camera QR scanning uses the browser BarcodeDetector API where supported; a manual QR-text fallback is provided where the camera decoder is unavailable.
+- The code is still development-only. The backend route and schema change are not live until the migration is applied and the backend is deployed.
