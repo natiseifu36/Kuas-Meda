@@ -133,7 +133,7 @@ export const assignIssue = async (req: Request, res: Response) => {
 // ======================
 export const resolveIssue = async (req: Request, res: Response) => {
   const user = (req as AuthenticatedRequest).user;
-  if (!user || ![UserRole.Admin, UserRole.Owner].includes(user.role)) {
+  if (!user || (user.role !== UserRole.Admin && user.role !== UserRole.Owner)) {
     res.status(403).json({ message: "Only the field owner or admin may resolve an issue." });
     return;
   }
