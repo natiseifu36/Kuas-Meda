@@ -13,6 +13,7 @@ const RegistrationForm: React.FC = () => {
   const [formData, setFormData] = useState<any>({});
   const [agreement, setAgreement] = useState<{version:string;content:string}|null>(null);
   const [agreementOpen, setAgreementOpen] = useState(false);
+  const [agreementAccepted, setAgreementAccepted] = useState(false);
   const [agreementCanAccept, setAgreementCanAccept] = useState(false);
   const [agreementLoading, setAgreementLoading] = useState(false);
   const agreementContentRef = useRef<HTMLDivElement>(null);
@@ -22,6 +23,7 @@ const RegistrationForm: React.FC = () => {
       fields: [{ slotDurationMinutes: 60, minBookingSlots: 1, maxBookingSlots: 4 }],
       agreementAccepted: false,
     });
+    setAgreementAccepted(false);
   }, [form]);
 
   const loadAgreement = useCallback(async () => {
@@ -63,6 +65,7 @@ const RegistrationForm: React.FC = () => {
 
   const acceptAgreement = () => {
     form.setFieldsValue({ agreementAccepted: true });
+    setAgreementAccepted(true);
     setAgreementOpen(false);
     message.success("Owner agreement accepted. You can continue your registration.");
   };
@@ -141,14 +144,26 @@ const RegistrationForm: React.FC = () => {
                   message="Temporary test agreement"
                   description="This Lorem Ipsum text is only a placeholder to test registration. It is not a legal agreement and will be replaced after the final terms are prepared." />
               )}
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col items-start gap-3">
                 <Button onClick={openAgreement} loading={agreementLoading} disabled={!agreement}>
-                  I Agree
+                  Read agreement
                 </Button>
-                {form.getFieldValue("agreementAccepted") ? (
-                  <Typography.Text type="success">Agreement accepted</Typography.Text>
-                ) : (
-                  <Typography.Text type="secondary">Read the agreement in the popup and accept it to continue.</Typography.Text>
+                <Checkbox
+                  checked={agreementAccepted}
+                  disabled={!agreement}
+                  onChange={(event) => {
+                    if (event.target.checked) {
+                      openAgreement();
+                    } else {
+                      setAgreementAccepted(false);
+                      form.setFieldsValue({ agreementAccepted: false });
+                    }
+                  }}
+                >
+                  I have read and agree to the Owner Terms and Agreement
+                </Checkbox>
+                {!agreementAccepted && (
+                  <Typography.Text type="secondary">Read the agreement in the popup, then select this checkbox by accepting it.</Typography.Text>
                 )}
               </div>
               <Form.Item
