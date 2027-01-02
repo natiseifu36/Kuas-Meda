@@ -9,6 +9,7 @@ import {
   ExclamationCircleOutlined,
   DollarOutlined,
   TeamOutlined,
+  QrcodeOutlined,
 } from "@ant-design/icons";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useLoginStore } from "../../store/loginStore";
@@ -27,6 +28,7 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onMobileClose }) => {
     { key: "/dashboard", icon: <DashboardOutlined />, label: "Dashboard" },
     { key: "/dashboard/owners", icon: <UserOutlined />, label: "Owners" },
     { key: "/dashboard/fields", icon: <FieldTimeOutlined />, label: "Fields" },
+    { key: "/dashboard/field-qr-codes", icon: <QrcodeOutlined />, label: "Field QR Codes" },
     { key: "/dashboard/bookings", icon: <BookOutlined />, label: "Bookings" },
     { key: "/dashboard/payments", icon: <DollarOutlined />, label: "Payments" },
     {
