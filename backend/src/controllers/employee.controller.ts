@@ -70,8 +70,13 @@ export const createOwnerEmployee = async (req: Request, res: Response) => {
   const email = String(req.body?.email ?? "").trim().toLowerCase();
   const phone = String(req.body?.phone ?? "").replace(/[\s-]/g, "");
   const employeeRole = req.body?.employeeRole as EmployeeRole;
-  const fieldIds = Array.isArray(req.body?.fieldIds)
-    ? [...new Set(req.body.fieldIds.map((value: unknown) => String(value).trim()).filter(Boolean))]
+  const rawFieldIds: unknown = req.body?.fieldIds;
+  const fieldIds: string[] = Array.isArray(rawFieldIds)
+    ? [...new Set<string>(
+        rawFieldIds
+          .map((value: unknown) => String(value).trim())
+          .filter((value: string) => value.length > 0),
+      )]
     : [];
 
   if (!full_name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
