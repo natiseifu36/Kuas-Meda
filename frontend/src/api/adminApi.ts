@@ -104,9 +104,10 @@ export const rejectOwner = async (id: string): Promise<void> => {
   await baseAPI.post(`admin/owners/${id}/reject`);
 };
 
-export const getFieldsWithBookingStatus = async (date: string) => {
+export const getFieldsWithBookingStatus = async (date: string, fieldSlug?: string) => {
   const res = await baseAPI.get<FieldWithBookingStatus[]>(
-    `/admin/fields?date=${date}`,
+    "/admin/fields",
+    { params: { date, ...(fieldSlug ? { fieldSlug } : {}) } },
   );
   return res.data;
 };
