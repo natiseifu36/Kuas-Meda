@@ -7,6 +7,7 @@ export interface LoggedInUser {
   email: string;
   role?: string;
   firstTimeLogin?: boolean;
+  defaultFieldSlug?: string | null;
 }
 
 interface LoginState {
