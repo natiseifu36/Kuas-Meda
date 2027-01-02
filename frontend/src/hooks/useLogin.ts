@@ -1,6 +1,6 @@
 // frontend/src/hooks/useLogin.ts
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../services/login.service";
 import { useLoginStore, LoggedInUser } from "../store/loginStore";
 
@@ -8,6 +8,9 @@ export const useLogin = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = new URLSearchParams(location.search).get("returnTo");
+  const safeReturnTo = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/dashboard";
 
   const setUser = useLoginStore((state) => state.setUser);
 
@@ -28,9 +31,9 @@ export const useLogin = () => {
       setUser(loggedInUser, token);
 
       if (loggedInUser.firstTimeLogin) {
-        navigate("/change-password");
+        navigate(`/change-password?returnTo=${encodeURIComponent(safeReturnTo)}`);
       } else {
-        navigate("/dashboard");
+        navigate(safeReturnTo);
       }
     } catch (err: any) {
       console.error("Login error:", err);
