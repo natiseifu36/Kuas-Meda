@@ -55,6 +55,7 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onMobileClose }) => {
     { key: "/dashboard/bookings", icon: <BookOutlined />, label: "Bookings" },
     { key: "/dashboard/payments", icon: <DollarOutlined />, label: "Earnings & Payments" },
     { key: "/dashboard/issues", icon: <ExclamationCircleOutlined />, label: "Customer Issues" },
+    { key: "/dashboard/employees", icon: <TeamOutlined />, label: "Employees" },
   ];
 
   const agentItems = [
