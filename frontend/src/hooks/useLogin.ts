@@ -24,21 +24,26 @@ export const useLogin = () => {
       const loggedInUser: LoggedInUser = {
         id: user.id,
         email: user.email,
-        role: user.role, // ✅ IMPORTANT
+        name: user.full_name,
+        role: user.role,
         firstTimeLogin: user.firstTimeLogin,
         defaultFieldSlug: user.defaultFieldSlug ?? null,
       };
 
       setUser(loggedInUser, token);
 
-      const roleHome = loggedInUser.role === "Owner" && loggedInUser.defaultFieldSlug
-        ? `/${loggedInUser.defaultFieldSlug}/dashboard`
-        : "/dashboard";
+      const roleHome = loggedInUser.role === "Employee"
+        ? "/employee/check-in"
+        : loggedInUser.role === "Owner" && loggedInUser.defaultFieldSlug
+          ? `/${loggedInUser.defaultFieldSlug}/dashboard`
+          : "/dashboard";
       const destination = safeReturnTo || roleHome;
       const ownerDestination = /^\/[a-z0-9-]+\/dashboard(?:\/|$)/i.test(destination);
-      const roleSafeDestination = loggedInUser.role === "Owner"
-        ? (ownerDestination ? destination : roleHome)
-        : (destination.startsWith("/dashboard") ? destination : roleHome);
+      const roleSafeDestination = loggedInUser.role === "Employee"
+        ? (destination === "/employee/check-in" ? destination : roleHome)
+        : loggedInUser.role === "Owner"
+          ? (ownerDestination ? destination : roleHome)
+          : (destination.startsWith("/dashboard") ? destination : roleHome);
 
       if (loggedInUser.firstTimeLogin) {
         navigate(`/change-password?returnTo=${encodeURIComponent(roleSafeDestination)}`);
