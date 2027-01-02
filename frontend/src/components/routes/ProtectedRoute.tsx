@@ -23,6 +23,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
     return <Navigate to={`/change-password?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`} replace />;
   }
 
+  if (user.role === "Owner" && window.location.pathname.startsWith("/dashboard") && user.defaultFieldSlug) {
+    const target = "/" + user.defaultFieldSlug + window.location.pathname;
+    return <Navigate to={target} replace />;
+  }
+
   if (allowedRoles && !allowedRoles.includes(user.role as "Admin" | "Owner" | "Agent")) {
     return <Navigate to="/dashboard" replace />;
   }
