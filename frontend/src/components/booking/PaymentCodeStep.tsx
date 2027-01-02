@@ -1,6 +1,6 @@
 // frontend/src/components/booking/PaymentCodeStep.tsx
 import React, { useEffect, useState } from "react";
-import { Input, Button, Card, Typography } from "antd";
+import { Input, Button, Card, Typography, Alert } from "antd";
 import { useBooking } from "../../hooks/useBooking";
 
 export default function PaymentCodeStep() {
@@ -53,8 +53,17 @@ export default function PaymentCodeStep() {
   return (
     <Card className="shadow-md dark:bg-slate-800 dark:border-slate-700 dark:text-gray-100">
       <h3 className="text-lg font-bold mb-3">Confirm your booking</h3>
+      <Alert
+        className="mb-4"
+        type={expiresIn > 0 ? "info" : "warning"}
+        showIcon
+        message={expiresIn > 0 ? "Your selected slot(s) are temporarily reserved" : "Your temporary slot reservation has expired"}
+        description={expiresIn > 0
+          ? `These slots are held exclusively for you. Other customers cannot book them while you verify your email. Your reservation expires in ${formatTime(expiresIn)} unless you complete verification or resend the code.`
+          : "The temporary reservation has ended and the slots may now be available to other customers. Please start a new booking to select an available time."}
+      />
       <Typography.Paragraph>
-        Check {userInfo?.email ? <strong>{userInfo.email}</strong> : "your email"} for the six-digit code. It expires in 10 minutes.
+        Check {userInfo?.email ? <strong>{userInfo.email}</strong> : "your email"} for the six-digit code.
       </Typography.Paragraph>
       <Input
         aria-label="Six-digit booking code"
@@ -70,7 +79,7 @@ export default function PaymentCodeStep() {
         type="primary"
         onClick={handleVerify}
         loading={submitting}
-        disabled={code.length !== 6 || submitting}
+        disabled={code.length !== 6 || submitting || expiresIn <= 0}
         block
         className="mt-4"
       >
@@ -78,7 +87,7 @@ export default function PaymentCodeStep() {
       </Button>
       <div className="mt-4 flex flex-col gap-2">
         <Typography.Text type="secondary">
-          {expiresIn > 0 ? `Code expires in ${formatTime(expiresIn)}.` : "Your verification session expired. Start the booking again to request a new code."}
+          {expiresIn > 0 ? `Reservation and code expire in ${formatTime(expiresIn)}.` : "Your verification session expired. Start the booking again to request a new code."}
         </Typography.Text>
         <Button onClick={handleResend} loading={resending} disabled={resending || resendIn > 0 || expiresIn <= 0} block>
           {resendIn > 0 ? `Send code again in ${formatTime(resendIn)}` : "Send code again"}
