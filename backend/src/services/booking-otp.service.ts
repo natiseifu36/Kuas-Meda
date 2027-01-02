@@ -195,13 +195,25 @@ export class BookingOtpService {
       const ids = request.slotIds.length ? request.slotIds : [request.slotId];
       const locked = await tx.$queryRaw<Array<{id:string}>>`SELECT "id" FROM "Slot" WHERE "id" = ANY(${ids}) ORDER BY "id" FOR UPDATE`;
       if (locked.length !== ids.length) throw new Error("One or more selected slots no longer exist.");
+
+      // Claim the OTP exactly once after acquiring the slot locks. This also
+      // re-checks expiry after any time spent waiting for a concurrent request.
+      // The delete is part of this transaction, so any later validation error
+      // rolls it back and leaves the customer's verification request usable.
+      const now = new Date();
+      const claimedOtp = await tx.bookingOtp.deleteMany({
+        where: { id: requestId, codeHash: request.codeHash, expiresAt: { gt: now } },
+      });
+      if (claimedOtp.count !== 1) {
+        throw new Error("This verification code has expired or has already been used. Please start the booking again.");
+      }
+
       const slots = await tx.slot.findMany({ where: { id: { in: ids }, fieldId: request.fieldId }, orderBy: { startTime: "asc" }, include: { field: { include: { owner: true } } } });
       if (slots.length !== ids.length) throw new Error("One or more selected slots no longer exist.");
       const field = slots[0].field;
       if (field.owner.approval !== "approved" || field.owner.first_login) throw new Error("This field is not currently available for public booking.");
       if (ids.length < field.minBookingSlots || ids.length > field.maxBookingSlots) throw new Error("The selected booking duration no longer meets this field's rules.");
       assertContinuous(slots, field.slotDurationMinutes);
-      const now = new Date();
       if (slots[0].startTime.getTime() < now.getTime() + MINIMUM_NOTICE_MS) throw new Error("Bookings must be made at least one hour before the start time.");
       await tx.slotLock.deleteMany({ where: { id: { startsWith: requestId + ":" } } });
       for (const s of slots) {
@@ -245,7 +257,6 @@ export class BookingOtpService {
       } else {
         await tx.slot.updateMany({ where: { id: { in: ids } }, data: { userId: userId ?? booking.id } });
       }
-      await tx.bookingOtp.delete({ where: { id: requestId } });
       return { booking, payment };
     });
 
