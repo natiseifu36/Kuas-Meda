@@ -5,8 +5,10 @@ import { create } from "zustand";
 export interface LoggedInUser {
   id: string;
   email: string;
+  name?: string;
   role?: string;
   firstTimeLogin?: boolean;
+  defaultFieldSlug?: string | null;
 }
 
 interface LoginState {

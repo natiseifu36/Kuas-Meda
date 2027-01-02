@@ -1,7 +1,6 @@
 // frontend/src/components/forms/PublicIssueModal.tsx
 import React, { useEffect, useState } from "react";
-import { Modal, Form, Input, Select, Upload, Button, message } from "antd";
-import { UploadOutlined } from "@ant-design/icons";
+import { Modal, Form, Input, Select, Button, message } from "antd";
 import { createIssue } from "../../api/issueApi";
 import dayjs from "dayjs";
 import {
@@ -28,6 +27,8 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
 
   useEffect(() => {
     if (!open) return;
+    form.resetFields();
+    setSlots([]);
     const loadFields = async () => {
       setLoadingFields(true);
       try {
@@ -40,7 +41,7 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
       }
     };
     loadFields();
-  }, [open]);
+  }, [open, form]);
 
   const handleFieldChange = async (fieldId: string) => {
     form.setFieldValue("slotId", undefined);
@@ -67,8 +68,8 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
 
       form.resetFields();
       onClose();
-    } catch (error) {
-      message.error("Failed to submit issue. Please try again.");
+    } catch (error: any) {
+      message.error(error?.response?.data?.message || error?.message || "Failed to submit issue. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -86,13 +87,13 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
         <Form.Item
           label="Your Email"
           name="email"
-          rules={[{ required: true, message: "Email is required" }]}
+          rules={[{ required: true, type: "email", message: "Enter a valid email address." }]}
         >
           <Input placeholder="Enter your email" />
         </Form.Item>
 
-        <Form.Item label="Phone Number" name="phone">
-          <Input placeholder="Optional phone number" />
+        <Form.Item label="Phone Number" name="phone" rules={[{ pattern: /^(\+251|0)9\d{8}$/, message: "Use 09XXXXXXXX or +2519XXXXXXXX." }]}>
+          <Input placeholder="Optional phone number" maxLength={13} />
         </Form.Item>
 
         <Form.Item
@@ -149,15 +150,10 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
           <Select placeholder="Select category">
             <Select.Option value="booking">Booking Issue</Select.Option>
             <Select.Option value="payment">Payment Issue</Select.Option>
-            <Select.Option value="technical">Technical Issue</Select.Option>
+            <Select.Option value="technical">System / Platform Issue</Select.Option>
           </Select>
         </Form.Item>
 
-        <Form.Item name="attachments" label="Attachments">
-          <Upload>
-            <Button icon={<UploadOutlined />}>Upload File</Button>
-          </Upload>
-        </Form.Item>
 
         <Button
           type="primary"

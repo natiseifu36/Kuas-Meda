@@ -2,8 +2,8 @@
 import baseApi from "./baseAPI";
 
 // Fetch all issues
-export const getAllIssues = async () => {
-  const response = await baseApi.get("/issues/list");
+export const getAllIssues = async (fieldSlug?: string) => {
+  const response = await baseApi.get("/issues/list", { params: fieldSlug ? { fieldSlug } : undefined });
   return response.data;
 };
 

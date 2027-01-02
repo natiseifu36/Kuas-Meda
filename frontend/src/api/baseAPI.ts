@@ -1,8 +1,8 @@
 import axios from "axios";
 
-// In development, connect through the laptop's local network IP.
-// In production, use the relative API path.
-const baseURL = import.meta.env.DEV ? "http://192.168.1.3:5000/api" : "/api";
+// Use Vite's same-origin proxy by default. Set VITE_API_URL only when a
+// separate API origin is intentionally required (for example, a LAN test).
+const baseURL = import.meta.env.VITE_API_URL?.trim() || "/api";
 const baseAPI = axios.create({
   baseURL,
   withCredentials: true,
@@ -10,11 +10,7 @@ const baseAPI = axios.create({
 
 baseAPI.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
-
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
@@ -24,9 +20,8 @@ baseAPI.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      window.location.href = "/login";
+      if (window.location.pathname !== "/login") window.location.href = "/login";
     }
-
     return Promise.reject(error);
   },
 );

@@ -1,17 +1,19 @@
 // frontend/src/pages/dashboard/DashboardPage.tsx
 import React, { useEffect } from "react";
+import { useParams } from "react-router-dom";
 import { useLoginStore } from "../../store/loginStore";
 import { useDashboardStore } from "../../store/useDashboardStore";
 import DashboardCard from "../../components/ui/DashboardCard";
 import { Spin, Alert } from "antd";
 
 export default function DashboardPage() {
+  const { fieldSlug } = useParams<{ fieldSlug?: string }>();
   const { user } = useLoginStore();
   const { data, fetchDashboard, loading, error } = useDashboardStore();
 
   useEffect(() => {
-    fetchDashboard();
-  }, [fetchDashboard]);
+    fetchDashboard(fieldSlug);
+  }, [fetchDashboard, fieldSlug]);
 
   if (!user) return <Alert type="error" title="No user logged in" />;
   if (loading) return <Spin size="large" className="m-6" />;
@@ -25,7 +27,8 @@ export default function DashboardPage() {
     if (!data?.fields) return { totalFields: 0, booked: 0, notBooked: 0 };
     return {
       totalFields: data.fields.totalFields ?? 0,
-      registeredToday: data.fields.registeredToday ?? 0,
+      booked: data.fields.booked ?? 0,
+      notBooked: data.fields.notBooked ?? 0,
     };
   };
 
@@ -81,6 +84,11 @@ export default function DashboardPage() {
           { label: "Resolved", value: data?.issues?.resolved ?? 0 },
           { label: "In progress", value: data?.issues?.inProgress ?? 0 },
         ],
+      },
+      {
+        title: "Owner Agreement",
+        link: "/dashboard/owner-agreement",
+        stats: [{ label: "Manage", value: "Approved terms" }],
       },
       {
         title: "Agents",
@@ -142,8 +150,16 @@ export default function DashboardPage() {
     const stats = getFieldStats();
     cards.push(
       {
-        title: "Assigned Fields",
-        link: "/dashboard/fields",
+        title: "Field Inspections",
+        link: "/dashboard/inspections",
+        stats: [
+          { label: "Workflow", value: "Inspect and verify" },
+          { label: "Owner visit", value: "Agreement + training" },
+        ],
+      },
+      {
+        title: "Assigned Field Inspections",
+        link: "/dashboard/inspections",
         stats: [
           { label: "Total assigned", value: stats.totalFields },
           { label: "Booked today", value: stats.booked },
@@ -162,10 +178,19 @@ export default function DashboardPage() {
     );
   }
 
+  if (role === "Owner" && fieldSlug) {
+    const fieldDashboardBase = `/${fieldSlug}/dashboard`;
+    cards.forEach((card) => {
+      if (card.link.startsWith("/dashboard")) {
+        card.link = `${fieldDashboardBase}${card.link.slice("/dashboard".length)}`;
+      }
+    });
+  }
+
   return (
-    <div className="p-6 bg-slate-100/60 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+    <div className="w-full min-w-0 bg-slate-100/60 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
       <h1 className="text-2xl font-bold mb-6">{role} Dashboard</h1>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
         {cards.map((card, idx) => (
           <DashboardCard
             key={idx}

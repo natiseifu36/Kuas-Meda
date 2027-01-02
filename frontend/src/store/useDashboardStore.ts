@@ -20,7 +20,7 @@ interface DashboardState {
   ownersCounts?: OwnersCounts; // only counts, no pendingList
   loading: boolean;
   error?: string;
-  fetchDashboard: () => Promise<void>;
+  fetchDashboard: (fieldSlug?: string) => Promise<void>;
 }
 
 export const useDashboardStore = create<DashboardState>((set, get) => ({
@@ -29,7 +29,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   loading: false,
   error: undefined,
 
-  fetchDashboard: async () => {
+  fetchDashboard: async (fieldSlug?: string) => {
     const user = useLoginStore.getState().user;
 
     if (!user) {
@@ -51,7 +51,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
           data = await getAdminDashboard();
           break;
         case "Owner":
-          data = await getOwnerDashboard(user.id);
+          data = await getOwnerDashboard(user.id, fieldSlug);
           break;
         case "Agent":
           data = await getAgentDashboard(user.id);
@@ -65,6 +65,8 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
         totalFields: 0,
         registeredToday: 0,
         unRegisteredToday: 0,
+        booked: 0,
+        notBooked: 0,
       };
 
       const fields = (data.fields ?? {}) as Partial<DashboardData["fields"]>;
@@ -75,6 +77,8 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
           fields.registeredToday ?? defaultFields.registeredToday,
         unRegisteredToday:
           fields.unRegisteredToday ?? defaultFields.unRegisteredToday,
+        booked: fields.booked ?? defaultFields.booked,
+        notBooked: fields.notBooked ?? defaultFields.notBooked,
       };
 
       // --- Extract owner counts only (no pending list) ---

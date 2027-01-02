@@ -9,12 +9,14 @@ import {
   Statistic,
   DatePicker,
   Select,
+  Input,
   message,
 } from "antd";
 import dayjs, { Dayjs } from "dayjs";
 import { LineChart, Line, XAxis, YAxis, Tooltip, Legend } from "recharts";
 import { getPayments } from "../../services/payment.service";
 import { useLoginStore } from "../../store/loginStore";
+import { useParams } from "react-router-dom";
 
 const { RangePicker } = DatePicker;
 
@@ -26,7 +28,10 @@ interface Payment {
   status: string;
   createdAt: string;
   booking: {
-    user: { full_name: string };
+    user: { full_name: string } | null;
+    customerFullName: string;
+    customerEmail: string;
+    customerPhone: string;
     field: {
       id?: string;
       field_name: string;
@@ -39,6 +44,7 @@ interface Payment {
 }
 
 const PaymentPage: React.FC = () => {
+  const { fieldSlug } = useParams<{ fieldSlug?: string }>();
   const user = useLoginStore((state) => state.user);
   const role = user?.role as "Admin" | "Owner" | undefined;
   const isAdmin = role === "Admin";
@@ -48,15 +54,16 @@ const PaymentPage: React.FC = () => {
   const [filtered, setFiltered] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<
-    "ALL" | "CONFIRMED" | "PENDING"
+    "ALL" | "CONFIRMED" | "PENDING" | "FAILED"
   >("ALL");
   const [dateRange, setDateRange] = useState<[Dayjs, Dayjs] | null>(null);
   const [fieldFilter, setFieldFilter] = useState<string>("ALL");
+  const [searchTerm, setSearchTerm] = useState("");
 
   const fetchPayments = async () => {
     try {
       setLoading(true);
-      const res = await getPayments();
+      const res = await getPayments(isOwner ? { fieldSlug } : undefined);
       if (Array.isArray(res)) {
         setData(res);
         setFiltered(res);
@@ -74,7 +81,7 @@ const PaymentPage: React.FC = () => {
 
   useEffect(() => {
     fetchPayments();
-  }, []);
+  }, [fieldSlug, isOwner]);
 
   const getPaymentDate = (p: Payment) => p.booking?.date ?? p.createdAt;
   const getFieldKey = (p: Payment) =>
@@ -102,6 +109,17 @@ const PaymentPage: React.FC = () => {
       temp = temp.filter((p) => normalizeStatus(p.status) === statusFilter);
     }
 
+    if (searchTerm.trim()) {
+      const query = searchTerm.trim().toLowerCase();
+      temp = temp.filter((p) => [
+        p.booking?.customerFullName,
+        p.booking?.customerEmail,
+        p.booking?.customerPhone,
+        p.booking?.user?.full_name,
+        p.booking?.field?.field_name,
+      ].some((value) => String(value || "").toLowerCase().includes(query)));
+    }
+
     if (dateRange) {
       temp = temp.filter((p) => {
         const date = dayjs(getPaymentDate(p));
@@ -115,7 +133,7 @@ const PaymentPage: React.FC = () => {
     }
 
     setFiltered(temp);
-  }, [statusFilter, dateRange, fieldFilter, data, isOwner, user?.id]);
+  }, [statusFilter, dateRange, fieldFilter, searchTerm, data, isOwner, user?.id]);
 
   const fieldOptions = (() => {
     if (!data.length) return [];
@@ -153,7 +171,7 @@ const PaymentPage: React.FC = () => {
   const adminTableData = (() => {
     if (!isAdmin) return [];
 
-    const grouped = confirmedPayments.reduce(
+    const grouped = filtered.reduce(
       (acc, curr) => {
         const fieldKey = getFieldKey(curr);
         const fieldName = curr.booking?.field?.field_name ?? "Unknown Field";
@@ -165,14 +183,23 @@ const PaymentPage: React.FC = () => {
             totalRevenue: 0,
             totalProfit: 0,
             totalTransactions: 0,
+            pendingTransactions: 0,
+            failedTransactions: 0,
             details: [],
           };
         }
 
-        // Add confirmed payments only
-        acc[fieldKey].totalRevenue += Number(curr.total ?? 0);
-        acc[fieldKey].totalProfit += Number(curr.serviceCharge ?? 0);
-        acc[fieldKey].totalTransactions += 1;
+        // Revenue/profit include confirmed payments only; the detail list
+        // respects the selected status filter so pending records remain visible.
+        if (normalizeStatus(curr.status) === "CONFIRMED") {
+          acc[fieldKey].totalRevenue += Number(curr.total ?? 0);
+          acc[fieldKey].totalProfit += Number(curr.serviceCharge ?? 0);
+          acc[fieldKey].totalTransactions += 1;
+        } else if (normalizeStatus(curr.status) === "PENDING") {
+          acc[fieldKey].pendingTransactions += 1;
+        } else if (normalizeStatus(curr.status) === "FAILED") {
+          acc[fieldKey].failedTransactions += 1;
+        }
         acc[fieldKey].details.push(curr);
 
         return acc;
@@ -185,6 +212,8 @@ const PaymentPage: React.FC = () => {
           totalRevenue: number;
           totalProfit: number;
           totalTransactions: number;
+          pendingTransactions: number;
+          failedTransactions: number;
           details: Payment[];
         }
       >,
@@ -243,13 +272,22 @@ const PaymentPage: React.FC = () => {
     },
     {
       title: "User",
-      render: (_: any, r: Payment) => r.booking?.user?.full_name ?? "-",
+      render: (_: any, r: Payment) =>
+        r.booking?.customerFullName ?? r.booking?.user?.full_name ?? "-",
     },
     {
       title: "Payment code",
       render: (_: any, r: Payment) =>
         r.booking?.paymentCode ?? (r as any).paymentCode ?? "-",
     },
+  ];
+
+  const adminDetailColumns = [
+    { title: "Date", render: (_: unknown, r: Payment) => dayjs(getPaymentDate(r)).format("YYYY-MM-DD") },
+    { title: "Customer", render: (_: unknown, r: Payment) => r.booking?.customerFullName ?? r.booking?.user?.full_name ?? "—" },
+    { title: "Total paid", render: (_: unknown, r: Payment) => `ETB ${Number(r.total ?? 0)}` },
+    { title: "Status", render: (_: unknown, r: Payment) => <Tag color={normalizeStatus(r.status) === "CONFIRMED" ? "green" : "orange"}>{normalizeStatus(r.status)}</Tag> },
+    { title: "Payment code", render: (_: unknown, r: Payment) => r.booking?.paymentCode ?? (r as any).paymentCode ?? "—" },
   ];
 
   const adminColumns = [
@@ -266,7 +304,17 @@ const PaymentPage: React.FC = () => {
       key: "totalTransactions",
     },
     {
-      title: "Total Profit",
+      title: "Pending",
+      dataIndex: "pendingTransactions",
+      key: "pendingTransactions",
+    },
+    {
+      title: "Failed",
+      dataIndex: "failedTransactions",
+      key: "failedTransactions",
+    },
+    {
+      title: "Confirmed Profit",
       dataIndex: "totalProfit",
       key: "totalProfit",
       render: (v: number) => `ETB ${Number(v)}`,
@@ -274,7 +322,7 @@ const PaymentPage: React.FC = () => {
   ];
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="w-full min-w-0 space-y-5">
       {/* Header */}
       <div>
         <h2 className="text-2xl font-semibold">Payment Analytics</h2>
@@ -282,13 +330,13 @@ const PaymentPage: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm flex flex-row gap-4 items-center">
+      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm flex flex-wrap gap-4 items-center">
         <RangePicker
           value={dateRange}
           onChange={(values) =>
             setDateRange(values ? (values as [Dayjs, Dayjs]) : null)
           }
-          className="flex-1"
+          className="min-w-0 flex-1"
         />
         <Select
           placeholder={isAdmin ? "Filter by field" : "Your fields"}
@@ -296,18 +344,19 @@ const PaymentPage: React.FC = () => {
           value={fieldFilter}
           onChange={(val) => setFieldFilter(val ?? "ALL")}
           options={fieldOptions}
-          className="w-64"
+          className="w-full sm:w-64"
         />
         <Select
           placeholder="Status"
           allowClear
           onChange={(val) => setStatusFilter((val as any) ?? "ALL")}
-          className="w-44"
+          className="w-full sm:w-44"
           value={statusFilter}
           options={[
             { label: "All", value: "ALL" },
             { label: "Confirmed", value: "CONFIRMED" },
             { label: "Pending", value: "PENDING" },
+            { label: "Failed", value: "FAILED" },
           ]}
         />
       </div>
@@ -379,9 +428,10 @@ const PaymentPage: React.FC = () => {
               expandedRowRender: (record) => (
                 <Table
                   rowKey={(r) => r.id}
-                  columns={ownerColumns}
+                  columns={adminDetailColumns}
                   dataSource={record.details}
                   pagination={false}
+                  scroll={{ x: "max-content" }}
                   locale={{ emptyText: "No transactions in this field" }}
                 />
               ),
@@ -398,9 +448,10 @@ const PaymentPage: React.FC = () => {
           <Table
             rowKey={(record) => record.id}
             columns={ownerColumns}
-            dataSource={confirmedPayments} // ✅ only confirmed
+            dataSource={filtered}
             pagination={{ pageSize: 8 }}
             loading={loading}
+            scroll={{ x: "max-content" }}
             locale={{ emptyText: "No transactions available" }}
           />
         </div>

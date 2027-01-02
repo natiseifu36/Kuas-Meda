@@ -6,6 +6,13 @@ export interface Field {
   field_location: string;
   field_latitude?: number;
   field_longitude?: number;
+  capacity: number;
+  hasFloodlights: boolean;
+  hasShower: boolean;
+  hasLockerRoom: boolean;
+  slotDurationMinutes: number;
+  minBookingSlots: number;
+  maxBookingSlots: number;
   opening_time: number;
   closing_time: number;
   break_start?: number;

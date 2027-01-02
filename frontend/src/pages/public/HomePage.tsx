@@ -1,6 +1,6 @@
 // frontend/src/pages/public/HomePage.tsx
 import React, { useEffect } from "react";
-import Banner from "../../components/ui/banner";
+import Banner from "../../components/ui/Banner";
 import ContactSection from "../../components/ui/Contact";
 import Sponsors from "../../components/ui/Sponsors";
 

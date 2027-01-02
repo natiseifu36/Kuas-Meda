@@ -1,0 +1,14 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Local database backups
+.cursor/backup.sql
+*.dump
+*.backup
+
+# Local dependencies and build output
+node_modules/
+dist/
+coverage/

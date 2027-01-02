@@ -27,5 +27,12 @@ export function resolvePaymentDetails(slot: Slot | null): Payment | null {
   if (slot.payment) return slot.payment;
 
   // slot.price = field base price per hour (from public field list)
-  return calculatePayment(slot.price, slot.startTime, slot.endTime);
+  const payment = calculatePayment(slot.price, slot.startTime, slot.endTime);
+  if (!slot.needsOpponents) return payment;
+  return {
+    amount: payment.amount * 0.5,
+    vat: payment.vat * 0.5,
+    serviceCharge: payment.serviceCharge * 0.5,
+    total: payment.total * 0.5,
+  };
 }

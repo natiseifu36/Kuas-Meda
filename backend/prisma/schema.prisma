@@ -1,6 +1,7 @@
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 generator client {
@@ -11,6 +12,7 @@ enum UserRole {
   Admin
   Owner
   Agent
+  Employee
   User
 }
 
@@ -20,24 +22,82 @@ enum IssueStatus {
   RESOLVED
 }
 
+enum FieldOnboardingStatus {
+  PENDING_INSPECTION
+  INSPECTION_IN_PROGRESS
+  CHANGES_REQUIRED
+  INSPECTED
+  APPROVED
+  REJECTED
+}
+
+enum FieldInspectionStatus {
+  PASSED
+  CHANGES_REQUIRED
+  FAILED
+}
+
+enum EmployeeRole {
+  FIELD_MANAGER
+  FIELD_ATTENDANT
+}
+
 model User {
-  id               String    @id @default(uuid())
-  full_name        String
-  email            String    @unique
-  phone            String    @unique
-  password         String?
-  additional_phone String?   @unique
-  first_login      Boolean   @default(true)
-  role             UserRole  @default(User)
-  approval         String    @default("pending")
-  fields           Field[] // One-to-many: user owns fields
-  bookings         Booking[] // One-to-many: user bookings
-  issues           Issue[]   @relation("UserCreatedIssues") // One-to-many: user issues
-  assignedIssues   Issue[]   @relation("AgentAssignedIssues")
-  createdAt        DateTime  @default(now())
+  id                   String    @id @default(uuid())
+  full_name            String
+  email                String    @unique
+  phone                String    @unique
+  password             String?
+  additional_phone     String?   @unique
+  first_login          Boolean   @default(true)
+  role                 UserRole  @default(User)
+  approval             String    @default("pending")
+  inspectionVerifiedAt DateTime?
+  agreementAcceptedAt  DateTime?
+  fields               Field[]
+  employees            User[] @relation("OwnerEmployees")
+  employeeOwnerId      String?
+  employeeOwner        User? @relation("OwnerEmployees", fields: [employeeOwnerId], references: [id], onDelete: SetNull)
+  employeeRole         EmployeeRole?
+  isActive             Boolean @default(true)
+  employeeFieldAssignments EmployeeFieldAssignment[]
+  bookingCheckIns      BookingCheckIn[] @relation("EmployeeBookingCheckIns")
+  agentLatitude        Float?
+  agentLongitude       Float?
+  agentAvailableForInspections Boolean @default(true)
+  onboardingCompletedByAgentId String?
+  onboardingCompletedByAgent User? @relation("AgentOwnerOnboarding", fields: [onboardingCompletedByAgentId], references: [id])
+  completedOwnerOnboardings User[] @relation("AgentOwnerOnboarding")
+  onlineAgreementAcceptedAt DateTime?
+  onlineAgreementVersion String?
+  paperAgreementSignedAt DateTime?
+  trainingCompletedAt DateTime?
+  trainedEmployeeCount Int @default(0)
+  referredByAgentId    String?
+  referredByAgent      User? @relation("AgentReferredOwners", fields: [referredByAgentId], references: [id])
+  referredOwners       User[] @relation("AgentReferredOwners")
+  bookings             Booking[]
+  issues               Issue[]   @relation("UserCreatedIssues")
+  assignedIssues       Issue[]   @relation("AgentAssignedIssues")
+  assignedFields       Field[]   @relation("AssignedFieldAgent")
+  fieldInspections     FieldInspection[] @relation("AgentFieldInspections")
+  createdAt            DateTime  @default(now())
 
   @@index([role])
   @@index([approval])
+  @@index([referredByAgentId])
+  @@index([agentLatitude, agentLongitude])
+  @@index([agentAvailableForInspections])
+  @@index([onboardingCompletedByAgentId])
+}
+
+model OwnerAgreementTemplate {
+  id String @id @default(uuid())
+  version String @unique
+  content String
+  isActive Boolean @default(false)
+  approvedAt DateTime @default(now())
+  createdAt DateTime @default(now())
 }
 
 model Field {
@@ -54,16 +114,55 @@ model Field {
   break_end       DateTime? @db.Time
   size            Int
   price           Int
+  slotDurationMinutes Int @default(60)
+  minBookingSlots Int @default(1)
+  maxBookingSlots Int @default(4)
+  hasFloodlights Boolean @default(false)
+  hasShower Boolean @default(false)
+  hasLockerRoom Boolean @default(false)
+  capacity Int?
+  onboardingStatus FieldOnboardingStatus @default(PENDING_INSPECTION)
+  assignedAgentId String?
+  assignedAgent User? @relation("AssignedFieldAgent", fields: [assignedAgentId], references: [id])
+  inspections FieldInspection[]
   createdAt       DateTime  @default(now())
 
-  bookings  Booking[] // One-to-many: field bookings
-  issues    Issue[] // One-to-many: field issues
-  slots     Slot[] // One-to-many: slots
-  slotLocks SlotLock[] // One-to-many: slot locks
+  bookings  Booking[]
+  issues    Issue[]
+  slots     Slot[]
+  slotLocks SlotLock[]
   payments  Payment[]
+  employeeAssignments EmployeeFieldAssignment[]
+  bookingCheckIns BookingCheckIn[]
 
   @@index([ownerId])
   @@index([createdAt])
+  @@index([assignedAgentId])
+  @@index([onboardingStatus])
+}
+
+model FieldInspection {
+  id String @id @default(uuid())
+  fieldId String
+  field Field @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  agentId String
+  agent User @relation("AgentFieldInspections", fields: [agentId], references: [id])
+  status FieldInspectionStatus
+  verifiedHasFloodlights Boolean
+  verifiedHasShower Boolean
+  verifiedHasLockerRoom Boolean
+  verifiedCapacity Int
+  verifiedSize Int
+  verifiedOpeningHour Int
+  verifiedClosingHour Int
+  discrepancyNotes String?
+  evidence Json?
+  inspectedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  @@index([fieldId, inspectedAt])
+  @@index([agentId, inspectedAt])
+  @@index([status])
 }
 
 model Slot {
@@ -72,11 +171,12 @@ model Slot {
   field     Field    @relation(fields: [fieldId], references: [id])
   startTime DateTime
   endTime   DateTime
-  userId    String? // optional, assign when booked
+  userId    String?
   createdAt DateTime @default(now())
 
-  bookings  Booking[] // opposite relation to Booking
-  slotLocks SlotLock[] // opposite relation to SlotLock
+  bookings  Booking[]
+  bookingSlots BookingSlot[]
+  slotLocks SlotLock[]
   issues    Issue[]
 
   @@unique([fieldId, startTime, endTime])
@@ -86,28 +186,73 @@ model Slot {
 }
 
 model Booking {
-  id          String    @id @default(uuid())
-  fieldId     String
-  slotId      String
-  userId      String
-  totalPrice  Float
-  paymentCode String? // 6-digit payment verification code
-  status      String    @default("pending") // pending / confirmed / cancelled
-  date        DateTime // booking date
-  payments    Payment[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id              String    @id @default(uuid())
+  fieldId         String
+  slotId          String
+  userId          String?
+  customerFullName String
+  customerEmail    String
+  customerPhone    String
+  totalPrice      Float
+  paymentCode     String?
+  termsAccepted   Boolean   @default(false)
+  emailVerifiedAt DateTime?
+  status          String    @default("pending")
+  date            DateTime
+  payments        Payment[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  // Relations
   field Field @relation(fields: [fieldId], references: [id])
   slot  Slot  @relation(fields: [slotId], references: [id])
-  user  User  @relation(fields: [userId], references: [id])
+  slots BookingSlot[]
+  needsOpponents Boolean @default(false)
+  user  User? @relation(fields: [userId], references: [id])
+  checkIn BookingCheckIn?
 
   @@index([fieldId])
   @@index([slotId])
   @@index([userId])
   @@index([status])
   @@index([date])
+}
+
+model BookingCheckIn {
+  id          String   @id @default(uuid())
+  bookingId   String   @unique
+  fieldId     String
+  employeeId  String
+  scannedAt   DateTime @default(now())
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  field       Field    @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  employee    User     @relation("EmployeeBookingCheckIns", fields: [employeeId], references: [id])
+
+  @@index([fieldId, scannedAt])
+  @@index([employeeId, scannedAt])
+}
+
+model EmployeeFieldAssignment {
+  id         String   @id @default(uuid())
+  employeeId String
+  fieldId    String
+  createdAt  DateTime @default(now())
+  employee   User     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  field      Field    @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, fieldId])
+  @@index([fieldId])
+}
+
+model BookingSlot {
+  id        String  @id @default(uuid())
+  bookingId String
+  slotId    String
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  slot      Slot    @relation(fields: [slotId], references: [id])
+
+  @@unique([bookingId, slotId])
+  @@index([slotId])
+  @@index([bookingId])
 }
 
 model SlotLock {
@@ -118,7 +263,6 @@ model SlotLock {
   lockedUntil DateTime
   createdAt   DateTime @default(now())
 
-  // Relations
   field Field @relation(fields: [fieldId], references: [id])
   slot  Slot  @relation(fields: [slotId], references: [id])
 
@@ -137,6 +281,9 @@ model Issue {
   slotId      String
   slot        Slot        @relation(fields: [slotId], references: [id])
   attachments Json?
+  reporterEmail String?
+  reporterPhone String?
+  category String?
 
   userId String?
   user   User?   @relation("UserCreatedIssues", fields: [userId], references: [id])
@@ -166,4 +313,24 @@ model Payment {
 
   @@index([bookingId])
   @@index([status])
+}
+
+
+model BookingOtp {
+  id              String   @id @default(uuid())
+  fullName        String
+  email           String
+  phone           String
+  additionalPhone String?
+  fieldId         String
+  slotId          String
+  slotIds         String[] @default([])
+  needsOpponents  Boolean @default(false)
+  termsAccepted   Boolean  @default(false)
+  codeHash        String
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  @@index([email, slotId])
+  @@index([expiresAt])
 }

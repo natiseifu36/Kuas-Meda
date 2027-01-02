@@ -3,16 +3,17 @@ import React from "react";
 import { Form, Input, Button, Alert } from "antd";
 import { useLogin } from "../../hooks/useLogin";
 import { Link } from "react-router-dom";
+import footballFieldImage from "../../assets/images/football_field.jpg";
 
 const LoginPage: React.FC = () => {
   const { handleLogin, submitting, error } = useLogin();
 
   return (
-    <div className="min-h-screen grid md:grid-cols-2 bg-gray-50 dark:bg-slate-900 transition-colors duration-300">
+    <div className="auth-screen min-h-screen grid md:grid-cols-2 bg-gray-50 dark:bg-slate-900 transition-colors duration-300">
       {/* Left Side - Image Section */}
       <div className="hidden md:flex relative">
         <img
-          src="src/assets/images/football_field.jpg"
+          src={footballFieldImage}
           alt="football stadium"
           className="w-full h-full object-cover"
         />
@@ -28,8 +29,8 @@ const LoginPage: React.FC = () => {
       </div>
 
       {/* Right Side - Form */}
-      <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-white dark:bg-slate-800 p-10 rounded-2xl shadow-xl transition-colors duration-300">
+      <div className="flex items-center justify-center px-4 py-8 sm:p-6">
+        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl transition-colors duration-300 dark:bg-slate-800 sm:p-10">
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
             Login to Your Account
           </h2>

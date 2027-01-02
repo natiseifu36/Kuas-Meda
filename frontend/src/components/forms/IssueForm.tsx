@@ -5,7 +5,7 @@ import baseAPI from "../../api/baseAPI";
 
 export default function IssueForm() {
   const onFinish = async (values: any) => {
-    await baseAPI.post("/issues", values);
+    await baseAPI.post("/issues/create", values);
   };
 
   return (

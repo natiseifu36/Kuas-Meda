@@ -13,12 +13,20 @@ export interface Field {
   break_start_hour?: number;
   break_end_hour?: number;
   size?: number;
+  capacity?: number;
+  hasFloodlights?: boolean;
+  hasShower?: boolean;
+  hasLockerRoom?: boolean;
   price: number;
+  slotDurationMinutes?: number;
+  minBookingSlots?: number;
+  maxBookingSlots?: number;
+  onboardingStatus?: string;
 }
 
 // Unified fetch for admin & owner
-export const getFields = async (): Promise<Field[]> => {
-  const res = await baseAPI.get("/fields");
+export const getFields = async (fieldSlug?: string): Promise<Field[]> => {
+  const res = await baseAPI.get("/fields", { params: fieldSlug ? { fieldSlug } : undefined });
   return res.data;
 };
 
