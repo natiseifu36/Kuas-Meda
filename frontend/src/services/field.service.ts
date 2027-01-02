@@ -25,8 +25,8 @@ export interface Field {
 }
 
 // Unified fetch for admin & owner
-export const getFields = async (): Promise<Field[]> => {
-  const res = await baseAPI.get("/fields");
+export const getFields = async (fieldSlug?: string): Promise<Field[]> => {
+  const res = await baseAPI.get("/fields", { params: fieldSlug ? { fieldSlug } : undefined });
   return res.data;
 };
 
