@@ -14,7 +14,7 @@ export const getFields = async (
     if (!req.user) return res.status(401).json({ message: "Unauthorized" });
     const role = req.user.role.toLowerCase();
     const publicFields = await prisma.field.findMany({
-      where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
+      where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved" } },
       select: { id: true, field_name: true },
     });
     const slugCounts = new Map<string, number>();
