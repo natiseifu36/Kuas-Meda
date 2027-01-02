@@ -1,5 +1,6 @@
 // frontend/src/store/useDashboardStore.ts
 import { create } from "zustand";
+import { useLocation } from "react-router-dom";
 import {
   getAdminDashboard,
   getOwnerDashboard,
@@ -20,7 +21,7 @@ interface DashboardState {
   ownersCounts?: OwnersCounts; // only counts, no pendingList
   loading: boolean;
   error?: string;
-  fetchDashboard: () => Promise<void>;
+  fetchDashboard: (fieldSlug?: string) => Promise<void>;
 }
 
 export const useDashboardStore = create<DashboardState>((set, get) => ({
@@ -29,7 +30,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
   loading: false,
   error: undefined,
 
-  fetchDashboard: async () => {
+  fetchDashboard: async (fieldSlug?: string) => {
     const user = useLoginStore.getState().user;
 
     if (!user) {
@@ -51,7 +52,7 @@ export const useDashboardStore = create<DashboardState>((set, get) => ({
           data = await getAdminDashboard();
           break;
         case "Owner":
-          data = await getOwnerDashboard(user.id);
+          data = await getOwnerDashboard(user.id, fieldSlug);
           break;
         case "Agent":
           data = await getAgentDashboard(user.id);
