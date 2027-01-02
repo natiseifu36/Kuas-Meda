@@ -211,7 +211,7 @@ export const getIssues = async (req: Request, res: Response) => {
         if (!selected) return res.status(404).json({ message: "Field website not found." });
         if (selected.ownerId !== user.id) return res.status(403).json({ message: "You do not own this field website." });
         issues = await prisma.issue.findMany({
-          where: { fieldId: selected.id, category: { not: "technical" } },
+          where: { fieldId: selected.id, OR: [{ category: null }, { category: { not: "technical" } }] },
           include: { user: true, field: true, slot: true },
           orderBy: { createdAt: "desc" },
         });
