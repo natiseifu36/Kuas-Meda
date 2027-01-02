@@ -150,12 +150,23 @@ export default function BookingForm() {
           <p className="mb-3 text-sm text-gray-700 dark:text-gray-300">
             Review the temporary booking policies before continuing. The current Lorem Ipsum content is only for testing and is not the final cancellation, refund, or legal policy.
           </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={openTerms}>I Agree</Button>
-            {termsAccepted ? (
-              <Typography.Text type="success">Booking terms accepted</Typography.Text>
-            ) : (
-              <Typography.Text type="secondary">Open and accept the terms to continue.</Typography.Text>
+          <div className="flex flex-col items-start gap-3">
+            <Button onClick={openTerms}>Read agreement</Button>
+            <Checkbox
+              checked={termsAccepted}
+              onChange={(event) => {
+                if (event.target.checked) {
+                  openTerms();
+                } else {
+                  setTermsAccepted(false);
+                  form.setFieldsValue({ termsAccepted: false });
+                }
+              }}
+            >
+              I have read and agree to the Kuas-Meda Booking Terms and Policies
+            </Checkbox>
+            {!termsAccepted && (
+              <Typography.Text type="secondary">Read the agreement in the popup, then select this checkbox by accepting it.</Typography.Text>
             )}
           </div>
           <Form.Item
