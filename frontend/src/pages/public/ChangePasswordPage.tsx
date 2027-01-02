@@ -2,11 +2,14 @@
 import React, { useState } from "react";
 import { Form, Input, Button, message } from "antd";
 import { changePasswordService } from "../../services/changePassword.service";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const ChangePasswordPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = new URLSearchParams(location.search).get("returnTo");
+  const safeReturnTo = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/dashboard";
 
   const handleChangePassword = async (values: any) => {
     setSubmitting(true);
@@ -16,7 +19,7 @@ const ChangePasswordPage: React.FC = () => {
         newPassword: values.newPassword,
       });
       message.success("Password changed successfully!");
-      navigate("/login");
+      navigate(`/login?returnTo=${encodeURIComponent(safeReturnTo)}`);
     } catch (err: any) {
       message.error(err.response?.data?.message || "Failed to change password");
     } finally {
