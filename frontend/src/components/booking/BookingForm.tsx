@@ -38,6 +38,9 @@ export default function BookingForm() {
     if (userInfo) {
       form.setFieldsValue(userInfo);
       setTermsAccepted(userInfo.termsAccepted === true);
+    } else {
+      form.setFieldsValue({ termsAccepted: false });
+      setTermsAccepted(false);
     }
   }, [userInfo, form]);
 
