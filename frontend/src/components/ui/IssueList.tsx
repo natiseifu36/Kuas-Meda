@@ -45,7 +45,7 @@ export function IssueList({ issues, agents, onUpdated, canManage = false, canRes
       </div>
     )},
     { title: "Field", key: "field", render: (_: unknown, record: Issue) => record.field?.field_name || "—" },
-    { title: "Category", dataIndex: "category", key: "category", render: (value?: string | null) => value ? value[0].toUpperCase() + value.slice(1) : "—" },
+    { title: "Category", dataIndex: "category", key: "category", render: (value?: string | null) => value === "technical" ? "System / Platform" : value ? value[0].toUpperCase() + value.slice(1) : "General" },
     { title: "Reporter contact", key: "reporter", render: (_: unknown, record: Issue) => (
       <div><div>{record.reporterEmail || "No email"}</div><Typography.Text type="secondary">{record.reporterPhone || "No phone"}</Typography.Text></div>
     )},
