@@ -145,11 +145,15 @@ export const approveOwner = async (req: Request, res: Response) => {
 
     if (owner.email) {
       try {
+        const frontendUrl = (process.env.FRONTEND_URL || "https://kuas-meda.netlify.app").replace(/\/+$/, "");
+        const loginUrl = frontendUrl + "/login";
+        const safeOwnerName = owner.full_name.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
         await emailService.sendEmail({
           from: process.env.FROM_EMAIL,
           to: owner.email,
-          subject: "Your Request Has Been Approved",
-          html: `<h2>Hello ${owner.full_name},</h2><p>Your request has been approved.</p><p>Your temporary password is:</p><h1>${otp}</h1><p>Please log in and change it immediately.</p><strong>Kuas-Meda Team</strong>`,
+          subject: "Your Kuas-Meda Field Has Been Approved",
+          text: "Hello " + owner.full_name + ", your field registration has been approved. Sign in at " + loginUrl + " using your temporary password: " + otp + ". You will be asked to change it after signing in.",
+          html: '<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#172033;line-height:1.6"><h2 style="color:#15803d">Your field is approved!</h2><p>Hello ' + safeOwnerName + ',</p><p>Your Kuas-Meda field registration has been approved. You can now sign in to manage your field and bookings.</p><p style="margin:24px 0"><a href="' + loginUrl + '" style="display:inline-block;background:#15803d;color:#fff;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:600">Log in to Kuas-Meda</a></p><p>Your temporary password:</p><p style="font-size:24px;font-weight:700;letter-spacing:2px;background:#f1f5f9;padding:14px;border-radius:8px;display:inline-block">' + otp + '</p><p>For security, change this password immediately after signing in.</p><p>If the button does not work, copy this link into your browser:<br/><a href="' + loginUrl + '">' + loginUrl + '</a></p><p>Regards,<br/><strong>Kuas-Meda Team</strong></p></div>',
         });
       } catch (emailError) {
         console.error("Owner approved but temporary-password email failed:", emailError);

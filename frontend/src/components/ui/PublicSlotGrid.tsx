@@ -46,6 +46,7 @@ const PublicSlotGrid: React.FC<Props> = ({
         .filter(
           (slot) =>
             !slot.isMissed &&
+            !slot.isBooked &&
             (slot.customerCount ?? 0) < 2 &&
             new Date(slot.startTime).getTime() >=
               now + 60 * 60 * 1000,
@@ -160,12 +161,10 @@ const PublicSlotGrid: React.FC<Props> = ({
           ? slot.isOpponentJoinable
             ? "Join match · 50% each"
             : "We need opponents · 50% each"
-          : slot.isBooked
-            ? "BOOKED"
-            : "AVAILABLE";
+          : "AVAILABLE";
 
   const style = (slot: Slot) =>
-    isFullyJoined(slot) || slot.isBooked
+    isFullyJoined(slot)
       ? "bg-gray-500 cursor-not-allowed"
       : isOpponentSlot(slot)
           ? selected.includes(slot.id)
@@ -188,7 +187,7 @@ const PublicSlotGrid: React.FC<Props> = ({
     selected.length <= maxBookingSlots;
 
   return (
-    <div>
+    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
@@ -214,7 +213,6 @@ const PublicSlotGrid: React.FC<Props> = ({
       <div className="mb-3 flex flex-wrap gap-3 text-sm">
         <span className="text-green-700">● Available</span>
         <span className="text-amber-600">● We need opponents</span>
-        <span className="text-gray-500">● Booked</span>
       </div>
 
       <p className="mb-3 text-sm">
@@ -237,7 +235,7 @@ const PublicSlotGrid: React.FC<Props> = ({
             key={slot.id}
             disabled={isUnavailable(slot)}
             onClick={() => toggle(slot)}
-            className={`rounded-xl p-3 text-center font-bold text-white transition ${style(slot)}`}
+            className={`min-h-24 rounded-xl border border-white/10 p-3 text-center font-bold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${style(slot)}`}
           >
             <div>
               {dayjs(slot.startTime).format("HH:mm")} –{" "}
@@ -270,7 +268,7 @@ const PublicSlotGrid: React.FC<Props> = ({
           setSelected([]);
           setSelectionNotice("");
         }}
-        className="mt-5 rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white disabled:opacity-40"
+        className="mt-5 w-full rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
       >
         Continue with {selected.length} slot(s)
       </button>

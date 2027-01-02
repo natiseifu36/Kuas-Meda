@@ -19,7 +19,7 @@ const Banner: React.FC = () => {
   }, []);
 
   return (
-    <div className="relative w-full h-[75vh] overflow-hidden">
+    <div className="relative w-full h-[62vh] min-h-[420px] max-h-[700px] overflow-hidden sm:h-[68vh]">
       {images.map((img, index) => (
         <div
           key={img}
@@ -33,18 +33,18 @@ const Banner: React.FC = () => {
             className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-linear-to-r from-black/70 via-black/40 to-black/60 flex items-center">
-            <div className="max-w-7xl mx-auto px-6 text-white">
-              <h1 className="text-4xl md:text-6xl font-bold leading-tight mb-6">
+            <div className="mx-auto w-full max-w-7xl px-5 text-white sm:px-8">
+              <h1 className="mb-5 max-w-3xl text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl md:text-6xl">
                 Find Your Field <br /> Book Your Match
               </h1>
-              <p className="text-lg md:text-xl mb-8 text-gray-200 max-w-xl">
+              <p className="mb-8 max-w-xl text-base leading-relaxed text-gray-100 sm:text-lg md:text-xl">
                 Choose an available football field and reserve your match in advance.
               </p>
               <Link to="/booknow">
                 <Button
                   type="primary"
                   size="large"
-                  className="h-12 px-8 rounded-xl font-semibold shadow-lg"
+                  className="h-12 rounded-xl px-8 font-semibold shadow-lg transition-transform hover:-translate-y-0.5"
                 >
                   Book a Field
                 </Button>

@@ -26,10 +26,10 @@ const Navbar: React.FC = () => {
 
   return (
     <nav className="sticky top-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-gray-200 dark:border-slate-700">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3">
         <Link
           to="/"
-          className="text-2xl font-bold text-green-600 dark:text-green-400"
+          className="shrink-0 text-xl sm:text-2xl font-bold tracking-tight text-green-600 dark:text-green-400"
         >
           ⚽ KuasMeda
         </Link>
@@ -49,21 +49,17 @@ const Navbar: React.FC = () => {
           </a>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-2 sm:gap-3">
           <Button onClick={() => setDarkMode(!darkMode)}>
             {darkMode ? "☀️" : "🌙"}
           </Button>
 
-          <Link to="/login">
-            <Button size="small">Login</Button>
-          </Link>
-
           <Link to="/register" className="ml-1">
-            <Button size="small">Register</Button>
+            <Button size="middle">Register</Button>
           </Link>
 
           <Link to="/booknow">
-            <Button type="primary" size="small">Book Now</Button>
+            <Button type="primary" size="middle" className="font-semibold">Book Now</Button>
           </Link>
         </div>
       </div>
