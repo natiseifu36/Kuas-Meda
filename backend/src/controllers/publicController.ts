@@ -11,8 +11,9 @@ export const availableFields = async (req: Request, res: Response) => {
   try {
     const date = String(req.query.date || "");
     const time = req.query.time ? String(req.query.time) : undefined;
+    const fieldId = req.query.fieldId ? String(req.query.fieldId) : undefined;
     if (!date) return res.status(400).json({ message: "Date is required." });
-    const fields = await getAvailableFields(date, time);
+    const fields = await getAvailableFields(date, time, fieldId);
     return res.json(fields);
   } catch (error) {
     return res.status(400).json({

@@ -28,9 +28,11 @@ export interface FieldSummary {
 export const getAvailableFields = async (
   date: string,
   time?: string,
+  fieldId?: string,
 ): Promise<FieldSummary[]> => {
   const params: { date: string; time?: string } = { date };
   if (time) params.time = time;
+  if (fieldId) params.fieldId = fieldId;
 
   const res = await baseAPI.get<any[]>("/public/available-fields", { params });
   const data = Array.isArray(res.data) ? res.data : [];

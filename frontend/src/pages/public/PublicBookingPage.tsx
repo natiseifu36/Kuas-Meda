@@ -53,7 +53,7 @@ const PublicBookingPage: React.FC = () => {
   const fetchFields = async () => {
     setLoadingFields(true);
     try {
-      const availableFields = await getAvailableFields(date.format("YYYY-MM-DD"), time?.format("HH:00"));
+      const availableFields = await getAvailableFields(date.format("YYYY-MM-DD"), time?.format("HH:00"), requestedFieldId || undefined);
       setFields(availableFields);
     } catch {
       message.error("Failed to fetch fields.");
@@ -62,19 +62,19 @@ const PublicBookingPage: React.FC = () => {
     }
   };
 
-  const handleViewSlots = async (field: FieldSummary) => {
+  const handleViewSlots = (field: FieldSummary) => {
     setSelectedField(field);
     setView("slots");
-    setLoadingSlots(true);
-    try {
-      const slotsData = await getSlotsByField(field.id, date.format("YYYY-MM-DD"));
-      setSlots(slotsData);
-    } catch {
-      message.error("Failed to fetch slots.");
-    } finally {
-      setLoadingSlots(false);
-    }
   };
+
+  useEffect(() => {
+    if (view !== "slots" || !selectedField) return;
+    setLoadingSlots(true);
+    void getSlotsByField(selectedField.id, date.format("YYYY-MM-DD"))
+      .then(setSlots)
+      .catch(() => message.error("Failed to fetch slots."))
+      .finally(() => setLoadingSlots(false));
+  }, [date, selectedField?.id, view]);
 
   useEffect(() => {
     if (!requestedFieldId || !fields.length || view !== "list") return;
@@ -85,11 +85,6 @@ const PublicBookingPage: React.FC = () => {
     }
     setSelectedField(requestedField);
     setView("slots");
-    setLoadingSlots(true);
-    void getSlotsByField(requestedField.id, date.format("YYYY-MM-DD"))
-      .then(setSlots)
-      .catch(() => message.error("Could not load this field's available slots."))
-      .finally(() => setLoadingSlots(false));
   }, [fields, requestedFieldId, view, date]);
 
   const shareField = async (field: FieldSummary) => {
@@ -289,7 +284,10 @@ const PublicBookingPage: React.FC = () => {
                 <img src={`https://quickchart.io/qr?size=180&text=${encodeURIComponent(`${window.location.origin}/booknow?fieldId=${selectedField.id}`)}`} alt={`Booking QR code for ${selectedField.field_name}`} className="h-20 w-20 rounded bg-white p-1" />
                 <div><p className="font-semibold">{selectedField.field_name}</p><p className="text-sm text-gray-500">Scan or share this field’s direct booking link.</p></div>
               </div>
-              <Button icon={<ShareAltOutlined />} onClick={() => void shareField(selectedField)}>Share this field</Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <DatePicker value={date} onChange={(nextDate) => { if (nextDate) setDate(nextDate); }} disabledDate={(current) => current && current < dayjs().startOf("day")} />
+                <Button icon={<ShareAltOutlined />} onClick={() => void shareField(selectedField)}>Share this field</Button>
+              </div>
             </div>
             <div className="mb-4 flex flex-col items-start justify-between gap-3 rounded-xl bg-white p-4 shadow-sm dark:bg-slate-800 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3">

@@ -36,7 +36,7 @@ function countAvailableSlots(slots: SlotRow[], now: Date, time?: string): number
   return available.length;
 }
 
-export const getAvailableFields = async (date: string, time?: string) => {
+export const getAvailableFields = async (date: string, time?: string, fieldId?: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new Error("Date must use YYYY-MM-DD format.");
   }
@@ -45,7 +45,7 @@ export const getAvailableFields = async (date: string, time?: string) => {
   const now = new Date();
 
   const fields = await prisma.field.findMany({
-    where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
+    where: { ...(fieldId ? { id: fieldId } : {}), onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
     select: {
       id: true,
       field_name: true,
@@ -95,7 +95,7 @@ export const getAvailableFields = async (date: string, time?: string) => {
     }
 
     const slotsCount = countAvailableSlots(daySlots, now, time);
-    if (slotsCount > 0) {
+    if (slotsCount > 0 || fieldId === field.id) {
       results.push({
         id: field.id,
         field_name: field.field_name,
