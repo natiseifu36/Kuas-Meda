@@ -30,7 +30,7 @@ export const useBooking = () => {
       setRequestId(result.requestId);
       setOtpTimers(result.codeExpiresInSeconds ?? 600, result.resendAfterSeconds ?? 60);
       setStep(2);
-      message.success("Verification code sent. Enter it to confirm your booking.");
+      message.success("Your selected slots are temporarily reserved for 10 minutes while you verify your email.");
     } catch (error: any) {
       message.error(error.response?.data?.message || error.message || "Could not send verification code.");
     }
