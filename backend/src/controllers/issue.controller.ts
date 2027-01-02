@@ -94,7 +94,7 @@ export const assignIssue = async (req: Request, res: Response) => {
 
     const existingIssue = await prisma.issue.findUnique({
       where: { id: issueId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, category: true },
     });
     if (!existingIssue) {
       res.status(404).json({ message: "Issue not found." });
