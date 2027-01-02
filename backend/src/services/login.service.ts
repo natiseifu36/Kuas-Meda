@@ -33,6 +33,18 @@ export async function loginUser({ email, password }: LoginRequest) {
   if (user.role === "Agent" && user.approval !== "approved") {
     throw new Error("Your agent account is not active.");
   }
+  if (user.role === "Employee") {
+    if (!user.isActive || user.approval !== "approved" || !user.employeeOwnerId) {
+      throw new Error("Your employee account is inactive. Contact the field owner.");
+    }
+    const owner = await prisma.user.findFirst({
+      where: { id: user.employeeOwnerId, role: "Owner", approval: "approved", isActive: true },
+      select: { id: true },
+    });
+    if (!owner) throw new Error("Your field owner's account is not active.");
+    const assignmentCount = await prisma.employeeFieldAssignment.count({ where: { employeeId: user.id } });
+    if (!assignmentCount) throw new Error("Your account has no assigned field. Contact the field owner.");
+  }
 
   const token = jwt.sign(
     { id: user.id, email: user.email, role: user.role },
