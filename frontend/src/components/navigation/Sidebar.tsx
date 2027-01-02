@@ -23,6 +23,17 @@ const Sidebar: React.FC<SidebarProps> = ({ mobileOpen, onMobileClose }) => {
   const location = useLocation();
   const { user } = useLoginStore();
 
+  // The dashboard sidebar must never appear on public pages (home or field booking).
+  // Only render it for the admin route or a field-specific owner dashboard route.
+  const isDashboardPath =
+    location.pathname === "/dashboard" ||
+    location.pathname.startsWith("/dashboard/") ||
+    /^\/[^/]+\/dashboard(?:\/|$)/.test(location.pathname);
+
+  if (!isDashboardPath || !["Admin", "Owner", "Agent"].includes(user?.role ?? "")) {
+    return null;
+  }
+
   const fieldDashboardMatch = location.pathname.match(/^\/([^/]+)\/dashboard(?:\/.*)?$/);
   const isOwnerWebsite = user?.role === "Owner" && Boolean(fieldDashboardMatch);
   const dashboardPrefix = isOwnerWebsite ? `/${fieldDashboardMatch![1]}/dashboard` : "/dashboard";
