@@ -30,7 +30,7 @@ export const getAvailableFields = async (
   time?: string,
   fieldId?: string,
 ): Promise<FieldSummary[]> => {
-  const params: { date: string; time?: string } = { date };
+  const params: { date: string; time?: string; fieldId?: string } = { date };
   if (time) params.time = time;
   if (fieldId) params.fieldId = fieldId;
 

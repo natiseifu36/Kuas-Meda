@@ -58,6 +58,7 @@ const FieldsPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingField, setEditingField] = useState<Field | null>(null);
+  const [qrPreviewField, setQrPreviewField] = useState<Field | null>(null);
   const [form] = Form.useForm();
   const isAdmin = user?.role === "Admin";
 
@@ -194,6 +195,13 @@ const FieldsPage: React.FC = () => {
       ),
     }] : []),
     {
+      title: "QR Code",
+      key: "qrCode",
+      render: (_: unknown, record: Field) => record.onboardingStatus === "APPROVED"
+        ? <Button type="link" size="small" onClick={() => setQrPreviewField(record)}>Preview QR</Button>
+        : <span className="text-gray-400">Available after approval</span>,
+    },
+    {
       title: "Actions",
       key: "actions",
       render: (_: unknown, record: Field) => (
@@ -250,6 +258,29 @@ const FieldsPage: React.FC = () => {
       <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm p-4">
         <Table rowKey="id" columns={columns} dataSource={fields} loading={loading} scroll={{ x: "max-content" }} pagination={{ pageSize: 8 }} />
       </div>
+
+
+      <Modal
+        title={qrPreviewField ? "Booking QR — " + qrPreviewField.field_name : "Booking QR Preview"}
+        open={Boolean(qrPreviewField)}
+        onCancel={() => setQrPreviewField(null)}
+        footer={qrPreviewField ? [
+          <Button key="close" onClick={() => setQrPreviewField(null)}>Close</Button>,
+          <Button key="download" type="primary" href={"https://quickchart.io/qr?size=900&margin=3&format=png&text=" + encodeURIComponent(window.location.origin + "/booknow?fieldId=" + qrPreviewField.id)} download={"kuas-meda-" + qrPreviewField.id + "-booking-qr.png"} target="_blank">Download QR</Button>,
+        ] : null}
+        destroyOnClose
+      >
+        {qrPreviewField && (
+          <div className="flex flex-col items-center gap-2 py-3 text-center">
+            <div className="text-lg font-semibold">{qrPreviewField.field_name}</div>
+            <div className="text-sm text-gray-500">{qrPreviewField.field_location}</div>
+            <img className="h-64 w-64 rounded bg-white p-2"
+              src={"https://quickchart.io/qr?size=900&margin=3&format=png&text=" + encodeURIComponent(window.location.origin + "/booknow?fieldId=" + qrPreviewField.id)}
+              alt={"Booking QR code for " + qrPreviewField.field_name} />
+            <div className="text-sm font-medium">Scan to book this field</div>
+          </div>
+        )}
+      </Modal>
 
       <Modal title={editingField ? "Edit Field" : "Create Field"} open={modalOpen}
         onCancel={() => setModalOpen(false)} onOk={() => form.submit()} destroyOnClose>
