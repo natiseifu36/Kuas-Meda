@@ -1,6 +1,7 @@
 // backend/src/controllers/issue.controller.ts
 import { Request, Response } from "express";
 import { PrismaClient, UserRole, IssueStatus } from "@prisma/client";
+import { createFieldSlug, normalizeFieldSlug } from "../utils/fieldSlug";
 
 const prisma = new PrismaClient();
 
@@ -43,6 +44,13 @@ export const createIssue = async (req: Request, res: Response) => {
   }
 
   try {
+    const [field, slot] = await Promise.all([
+      prisma.field.findUnique({ where: { id: String(fieldId) }, select: { id: true } }),
+      prisma.slot.findUnique({ where: { id: String(slotId) }, select: { id: true, fieldId: true } }),
+    ]);
+    if (!field || !slot || slot.fieldId !== field.id) {
+      return res.status(400).json({ message: "The selected slot does not belong to this field." });
+    }
     const issue = await prisma.issue.create({
       data: {
         title,
@@ -182,18 +190,30 @@ export const getIssues = async (req: Request, res: Response) => {
         });
         break;
 
-      case UserRole.Owner:
-        const fields = await prisma.field.findMany({
-          where: { ownerId: user.id },
-          select: { id: true },
+      case UserRole.Owner: {
+        const requestedSlug = normalizeQueryParam(req.query.fieldSlug as string | string[] | undefined)?.trim().toLowerCase();
+        if (!requestedSlug) return res.status(400).json({ message: "Field website slug is required." });
+        const publicFields = await prisma.field.findMany({
+          where: { onboardingStatus: "APPROVED", owner: { role: "Owner", approval: "approved", first_login: false } },
+          select: { id: true, ownerId: true, field_name: true },
         });
-        const fieldIds = fields.map((f) => f.id);
-
+        const counts = new Map<string, number>();
+        publicFields.forEach((field) => {
+          const base = normalizeFieldSlug(field.field_name);
+          counts.set(base, (counts.get(base) ?? 0) + 1);
+        });
+        const selected = publicFields.find((field) =>
+          createFieldSlug(field.field_name, field.id, (counts.get(normalizeFieldSlug(field.field_name)) ?? 0) > 1) === requestedSlug
+        );
+        if (!selected) return res.status(404).json({ message: "Field website not found." });
+        if (selected.ownerId !== user.id) return res.status(403).json({ message: "You do not own this field website." });
         issues = await prisma.issue.findMany({
-          where: { fieldId: { in: fieldIds } },
-          include: { user: true, agent: true, field: true, slot: true },
+          where: { fieldId: selected.id, category: { not: "technical" } },
+          include: { user: true, field: true, slot: true },
+          orderBy: { createdAt: "desc" },
         });
         break;
+      }
 
       default:
         res.status(403).json({ message: "Unauthorized" });
