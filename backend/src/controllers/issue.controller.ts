@@ -100,6 +100,10 @@ export const assignIssue = async (req: Request, res: Response) => {
       res.status(404).json({ message: "Issue not found." });
       return;
     }
+    if (existingIssue.category !== "technical") {
+      res.status(403).json({ message: "Only system/technical issues may be assigned to an agent." });
+      return;
+    }
     if (existingIssue.status === IssueStatus.RESOLVED) {
       res.status(409).json({ message: "A resolved issue cannot be reassigned." });
       return;
@@ -121,14 +125,25 @@ export const assignIssue = async (req: Request, res: Response) => {
 // ======================
 export const resolveIssue = async (req: Request, res: Response) => {
   const user = (req as AuthenticatedRequest).user;
-  if (!user || user.role !== UserRole.Admin) {
-    res.status(403).json({ message: "Unauthorized" });
+  if (!user || ![UserRole.Admin, UserRole.Owner].includes(user.role)) {
+    res.status(403).json({ message: "Only the field owner or admin may resolve an issue." });
     return;
   }
 
   const { issueId } = req.params as { issueId: string };
 
   try {
+    const existing = await prisma.issue.findUnique({
+      where: { id: issueId },
+      select: { id: true, category: true, field: { select: { ownerId: true } } },
+    });
+    if (!existing) return res.status(404).json({ message: "Issue not found." });
+    if (user.role === UserRole.Owner && existing.field.ownerId !== user.id) {
+      return res.status(403).json({ message: "You cannot manage another field's issues." });
+    }
+    if (user.role === UserRole.Owner && existing.category === "technical") {
+      return res.status(403).json({ message: "System issues are handled by Kuas-Meda support." });
+    }
     const issue = await prisma.issue.update({
       where: { id: issueId },
       data: { status: IssueStatus.RESOLVED },
@@ -162,7 +177,7 @@ export const getIssues = async (req: Request, res: Response) => {
 
       case UserRole.Agent:
         issues = await prisma.issue.findMany({
-          where: { agentId: user.id },
+          where: { agentId: user.id, category: "technical" },
           include: { user: true, agent: true, field: true, slot: true },
         });
         break;
