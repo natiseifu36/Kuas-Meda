@@ -22,9 +22,10 @@ import {
 } from "../../api/adminApi";
 import SlotGrid from "../../components/ui/SlotGrid";
 import { bookSlot } from "../../services/slot.service";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 const BookingPage: React.FC = () => {
+  const { fieldSlug } = useParams<{ fieldSlug?: string }>();
   const user = useLoginStore((state) => state.user);
   const role = user?.role;
 
@@ -53,7 +54,7 @@ const BookingPage: React.FC = () => {
 
   useEffect(() => {
     if (user) fetchFields(date);
-  }, [date, user]);
+  }, [date, user, fieldSlug]);
 
   // ---------- Graph (daily bookings) ----------
   useEffect(() => {
@@ -72,7 +73,7 @@ const BookingPage: React.FC = () => {
         const results = await Promise.all(
           days.map(async (d) => {
             let fields = await getFieldsWithBookingStatus(
-              d.format("YYYY-MM-DD"),
+              d.format("YYYY-MM-DD"), fieldSlug,
             );
 
             if (!Array.isArray(fields)) fields = [];
@@ -114,14 +115,14 @@ const BookingPage: React.FC = () => {
     };
 
     fetchGraph();
-  }, [date, user, isOwner]);
+  }, [date, user, isOwner, fieldSlug]);
 
   // ---------- Fetch Fields ----------
   const fetchFields = async (selectedDate: Dayjs) => {
     try {
       setLoading(true);
       let data = await getFieldsWithBookingStatus(
-        selectedDate.format("YYYY-MM-DD"),
+        selectedDate.format("YYYY-MM-DD"), fieldSlug,
       );
 
       if (!Array.isArray(data)) data = [];
