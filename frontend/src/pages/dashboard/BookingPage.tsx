@@ -237,16 +237,19 @@ const BookingPage: React.FC = () => {
 
   // ---------- Slots View ----------
   if (view === "slots" && selectedField) {
-    const normalizedSlots = selectedFieldSlots.map((slot) => {
-      const now = dayjs();
-      const inProgress = dayjs(slot.startTime).isBefore(now) && dayjs(slot.endTime).isAfter(now);
-      return {
-        ...slot,
-        // Preserve the backend's configured slot end time; slot durations are owner-defined.
-        userId: slot.isBooked ? "booked" : slot.isMissed ? "missed" : null,
-        status: slot.isMissed ? "missed" : slot.isBooked ? "booked" : inProgress ? "in-progress" : "available",
-      };
-    });
+    const normalizedSlots = selectedFieldSlots.map((slot) => ({
+      ...slot,
+      // "In progress" is a check-in state, not a clock calculation. A booking
+      // reaches it only after an assigned employee scans the customer's QR.
+      userId: slot.isBooked ? "booked" : slot.isMissed ? "missed" : null,
+      status: slot.bookingStatus === "in_progress"
+        ? "in-progress"
+        : slot.isMissed
+          ? "missed"
+          : slot.isBooked
+            ? "booked"
+            : "available",
+    }));
     const filteredSlots = slotStatusFilter === "all"
       ? normalizedSlots
       : normalizedSlots.filter((slot) => slot.status === slotStatusFilter);
