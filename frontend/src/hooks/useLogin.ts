@@ -10,7 +10,7 @@ export const useLogin = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = new URLSearchParams(location.search).get("returnTo");
-  const safeReturnTo = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/dashboard";
+  const safeReturnTo = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : null;
 
   const setUser = useLoginStore((state) => state.setUser);
 
@@ -26,14 +26,24 @@ export const useLogin = () => {
         email: user.email,
         role: user.role, // ✅ IMPORTANT
         firstTimeLogin: user.firstTimeLogin,
+        defaultFieldSlug: user.defaultFieldSlug ?? null,
       };
 
       setUser(loggedInUser, token);
 
+      const roleHome = loggedInUser.role === "Owner" && loggedInUser.defaultFieldSlug
+        ? `/${loggedInUser.defaultFieldSlug}/dashboard`
+        : "/dashboard";
+      const destination = safeReturnTo || roleHome;
+      const ownerDestination = /^\/[a-z0-9-]+\/dashboard(?:\/|$)/i.test(destination);
+      const roleSafeDestination = loggedInUser.role === "Owner"
+        ? (ownerDestination ? destination : roleHome)
+        : (destination.startsWith("/dashboard") ? destination : roleHome);
+
       if (loggedInUser.firstTimeLogin) {
-        navigate(`/change-password?returnTo=${encodeURIComponent(safeReturnTo)}`);
+        navigate(`/change-password?returnTo=${encodeURIComponent(roleSafeDestination)}`);
       } else {
-        navigate(safeReturnTo);
+        navigate(roleSafeDestination);
       }
     } catch (err: any) {
       console.error("Login error:", err);
