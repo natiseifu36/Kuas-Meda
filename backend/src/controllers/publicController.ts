@@ -27,7 +27,7 @@ export const fieldBySlug = async (req: Request, res: Response) => {
   try {
     const slug = String(req.query.slug || "").trim().toLowerCase();
     const date = String(req.query.date || "");
-    if (!slug || !date || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+    if (!slug || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return res.status(400).json({ message: "A valid field slug and date are required." });
     }
     const fields = await prisma.field.findMany({

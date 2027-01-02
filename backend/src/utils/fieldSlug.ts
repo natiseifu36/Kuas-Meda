@@ -1,5 +1,5 @@
 export const normalizeFieldSlug = (fieldName: string): string => {
-  const normalized = fieldName.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  const normalized = fieldName.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
   return normalized || "field";
 };
 
