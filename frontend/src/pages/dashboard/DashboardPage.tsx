@@ -12,7 +12,7 @@ export default function DashboardPage() {
   const { data, fetchDashboard, loading, error } = useDashboardStore();
 
   useEffect(() => {
-    fetchDashboard();
+    fetchDashboard(fieldSlug);
   }, [fetchDashboard]);
 
   if (!user) return <Alert type="error" title="No user logged in" />;
