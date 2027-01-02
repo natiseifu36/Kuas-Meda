@@ -183,17 +183,30 @@ export const getSlotsForField = async (req: Request, res: Response) => {
     const slots = await prisma.slot.findMany({
       where: { fieldId, startTime: { gte: startOfDay, lt: endOfDay } },
       orderBy: { startTime: "asc" },
-      select: { id: true, startTime: true, endTime: true, userId: true },
+      include: {
+        bookings: { select: { id: true, status: true } },
+        bookingSlots: { include: { booking: { select: { id: true, status: true } } } },
+      },
     });
     const now = new Date();
-    return res.json(slots.map((slot) => ({
-      id: slot.id,
-      startTime: slot.startTime,
-      endTime: slot.endTime,
-      userId: slot.userId,
-      isBooked: !!slot.userId,
-      isMissed: slot.endTime <= now && !slot.userId,
-    })));
+    return res.json(slots.map((slot) => {
+      const relatedBookings = [
+        ...slot.bookings,
+        ...slot.bookingSlots.map((entry) => entry.booking),
+      ];
+      const bookingStatus = relatedBookings.some((booking) => booking.status === "in_progress")
+        ? "in_progress"
+        : relatedBookings[0]?.status ?? null;
+      return {
+        id: slot.id,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        userId: slot.userId,
+        bookingStatus,
+        isBooked: !!slot.userId,
+        isMissed: slot.endTime <= now && !slot.userId,
+      };
+    }));
   } catch (error) {
     console.error("Error fetching slots:", error);
     return res.status(500).json({ message: "Failed to fetch slots" });
