@@ -20,9 +20,10 @@ interface IssueListProps {
   agents: { id: string; full_name: string }[];
   onUpdated: () => void;
   canManage?: boolean;
+  canResolve?: boolean;
 }
 
-export function IssueList({ issues, agents, onUpdated, canManage = false }: IssueListProps) {
+export function IssueList({ issues, agents, onUpdated, canManage = false, canResolve = false }: IssueListProps) {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null);
 
@@ -51,15 +52,15 @@ export function IssueList({ issues, agents, onUpdated, canManage = false }: Issu
       <Tag color={status === "OPEN" ? "green" : status === "IN_PROGRESS" ? "orange" : "blue"}>{status?.replaceAll("_", " ")}</Tag>
     )},
     { title: "Assigned agent", key: "agent", render: (_: unknown, record: Issue) => record.agent?.full_name || "Unassigned" },
-    ...(canManage ? [{
+    ...((canManage || canResolve) ? [{
       title: "Actions",
       key: "actions",
       render: (_: unknown, record: Issue) => (
         <>
-          <Button type="primary" size="small" onClick={() => { setSelectedIssue(record); setModalVisible(true); }}>
+          {canManage && record.category === "technical" && <Button type="primary" size="small" onClick={() => { setSelectedIssue(record); setModalVisible(true); }}>
             {record.agent ? "Reassign" : "Assign"}
-          </Button>
-          {record.status !== "RESOLVED" && <Button danger size="small" className="ml-2" onClick={() => void handleClose(record.id)}>Resolve</Button>}
+          </Button>}
+          {record.status !== "RESOLVED" && (canManage || (canResolve && record.category !== "technical")) && <Button danger size="small" className="ml-2" onClick={() => void handleClose(record.id)}>Resolve</Button>}
         </>
       ),
     }] : []),
