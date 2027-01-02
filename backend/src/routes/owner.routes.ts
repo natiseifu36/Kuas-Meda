@@ -8,6 +8,6 @@ const router = Router();
 
 router.use(authMiddleware);
 
-router.get("/dashboard", requireRoles(UserRole.Owner), getOwnerDashboard);
+router.get("/dashboard/:fieldSlug", requireRoles(UserRole.Owner), getOwnerDashboard);
 
 export default router; 
