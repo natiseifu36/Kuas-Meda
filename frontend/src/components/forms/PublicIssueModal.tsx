@@ -150,7 +150,7 @@ const PublicIssueModal: React.FC<Props> = ({ open, onClose }) => {
           <Select placeholder="Select category">
             <Select.Option value="booking">Booking Issue</Select.Option>
             <Select.Option value="payment">Payment Issue</Select.Option>
-            <Select.Option value="technical">Technical Issue</Select.Option>
+            <Select.Option value="technical">System / Platform Issue</Select.Option>
           </Select>
         </Form.Item>
 
