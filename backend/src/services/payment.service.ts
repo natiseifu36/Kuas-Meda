@@ -15,13 +15,14 @@ interface CreatePaymentInput {
 export const getAllPayments = async (
   query: { status?: string; startDate?: string | Date; endDate?: string | Date },
   ownerId?: string,
+  fieldId?: string,
 ) => {
   const { status, startDate, endDate } = query;
 
   return prisma.payment.findMany({
     where: {
       status,
-      ...(ownerId ? { booking: { field: { ownerId } } } : {}),
+      ...(ownerId ? { booking: { field: { ownerId }, ...(fieldId ? { fieldId } : {}) } } : {}),
       createdAt: {
         gte: startDate ? new Date(startDate) : undefined,
         lte: endDate ? new Date(endDate) : undefined,
