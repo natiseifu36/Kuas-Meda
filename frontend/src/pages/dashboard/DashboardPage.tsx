@@ -13,7 +13,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchDashboard(fieldSlug);
-  }, [fetchDashboard]);
+  }, [fetchDashboard, fieldSlug]);
 
   if (!user) return <Alert type="error" title="No user logged in" />;
   if (loading) return <Spin size="large" className="m-6" />;
