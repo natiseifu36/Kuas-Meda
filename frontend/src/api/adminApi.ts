@@ -64,6 +64,7 @@ export interface SlotWithStatus {
   userId?: string | null;
   isBooked: boolean;
   isMissed: boolean;
+  bookingStatus?: string | null;
 }
 
 export interface FieldWithBookingStatus {
