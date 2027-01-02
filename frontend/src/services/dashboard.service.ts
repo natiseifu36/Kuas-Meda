@@ -49,8 +49,9 @@ export const getAdminDashboard = async (): Promise<DashboardData> => {
   return response.data;
 };
 
-export const getOwnerDashboard = async (_ownerId: string): Promise<DashboardData> => {
-  const response = await baseApi.get("/owner/dashboard");
+export const getOwnerDashboard = async (_ownerId: string, fieldSlug?: string): Promise<DashboardData> => {
+  if (!fieldSlug) throw new Error("Your field website link is missing. Open your assigned field dashboard URL.");
+  const response = await baseApi.get(`/owner/dashboard/${encodeURIComponent(fieldSlug)}`);
   return response.data;
 };
 
